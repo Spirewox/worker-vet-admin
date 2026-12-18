@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
-import { Briefcase, CheckCircle2, Clock, FileText, Linkedin, Mail, MapPin, MessageSquare, Phone, TrendingUp, UserRound, XCircle } from "lucide-react"
+import { Briefcase, CheckCircle2, Clock, FileText, Linkedin, Mail, MapPin, MessageSquare, Phone, Send, TrendingUp, UserRound, XCircle } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
 import { Skeleton } from "../../ui/skeleton"
@@ -18,6 +18,8 @@ import { formatDate, formatDuration, formatPercent, initials, scoreClass, STATUS
 import { StatusBadge, StatusControl } from "./StatusControl"
 import { SkillRadar } from "./SkillRadar"
 import { useAdminPermissions } from "../../../lib/adminLevel"
+import { InviteStatusList } from "./InviteStatusList"
+import { InviteToJobDialog } from "./InviteToJobDialog"
 import {
   AVAILABILITY_LABEL,
   EDUCATION_LABEL,
@@ -49,6 +51,8 @@ interface CandidateDrawerProps {
 export function CandidateDrawer({ candidate, onClose, attemptId, initialTab = "overview" }: CandidateDrawerProps) {
   const [tab, setTab] = useState<string>(initialTab)
   const [reviewId, setReviewId] = useState<string | null>(attemptId ?? null)
+  const [inviting, setInviting] = useState(false)
+  const { canManageHiring } = useAdminPermissions()
 
   useEffect(() => {
     setTab(attemptId ? "answers" : initialTab)
@@ -95,6 +99,11 @@ export function CandidateDrawer({ candidate, onClose, attemptId, initialTab = "o
                       )}
                     </div>
                   </SheetDescription>
+                  {canManageHiring && (
+                    <Button size="sm" variant="outline" className="mt-2" onClick={() => setInviting(true)}>
+                      <Send className="w-3.5 h-3.5 mr-1.5" /> Invite to…
+                    </Button>
+                  )}
                 </div>
               </div>
             </SheetHeader>
@@ -181,12 +190,23 @@ export function CandidateDrawer({ candidate, onClose, attemptId, initialTab = "o
                   ) : (
                     applications.map(app => <ApplicationCard key={app._id} application={app} candidate={candidate} />)
                   )}
+                  <section className="pt-2">
+                    <SectionTitle icon={<Send className="w-4 h-4" />}>Invitations</SectionTitle>
+                    <InviteStatusList candidateId={candidate._id} compact />
+                  </section>
                 </TabsContent>
               </div>
             </Tabs>
           </>
         )}
       </SheetContent>
+      {candidate && (
+        <InviteToJobDialog
+          open={inviting}
+          onClose={() => setInviting(false)}
+          candidates={[{ _id: candidate._id, full_name: candidate.full_name }]}
+        />
+      )}
     </Sheet>
   )
 }
@@ -400,6 +420,11 @@ function ApplicationCard({ application, candidate }: { application: CandidateApp
           <div className="flex flex-wrap items-center gap-2">
             <h5 className="font-semibold text-slate-900">{application.job?.job_title ?? "Deleted job"}</h5>
             <StatusBadge status={application.status} />
+            {application.source === "invited" && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">
+                <Mail className="w-3 h-3" /> Invited
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
             {application.job?.department_name ?? "—"} · Applied {formatDate(application.createdAt)}
@@ -456,7 +481,7 @@ function ApplicationCard({ application, candidate }: { application: CandidateApp
             {application.notes.map(n => (
               <li key={n._id} className="rounded-md bg-slate-50 p-2 text-xs">
                 <p className="text-slate-800 whitespace-pre-line">{n.text}</p>
-                <p className="text-slate-400 mt-1">{n.by_admin?.full_name ?? "Admin"} · {formatDate(n.at, true)}</p>
+                <p className="text-slate-400 mt-1">{n.by_admin?.full_name ?? "Candidate"} · {formatDate(n.at, true)}</p>
               </li>
             ))}
           </ul>

@@ -18,6 +18,8 @@ export interface JobRes{
 export interface JobApplicant {
   _id: string;
   status: PipelineStatus;
+  /** Spec 6: `invited` when the candidate applied by accepting an invitation. */
+  source?: "direct" | "invited";
   is_certified: boolean;
   createdAt: string;
   updatedAt?: string;

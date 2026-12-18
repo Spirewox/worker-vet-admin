@@ -68,13 +68,3 @@ export const initials = (name?: string) =>
     .join("")
     .substring(0, 2)
     .toUpperCase()
-
-export const interviewMailto = (candidate: { full_name: string; email: string }, jobTitle?: string) => {
-  const subject = encodeURIComponent(jobTitle ? `Interview Invitation - ${jobTitle}` : "Interview Invitation - Workervet")
-  const body = encodeURIComponent(
-    jobTitle
-      ? `Dear ${candidate.full_name},\n\nThank you for applying for the ${jobTitle} role on Workervet. We would like to invite you for an interview to discuss your application further.\n\nPlease let us know your availability for the coming week.\n\nBest regards,\nThe Hiring Team`
-      : `Dear ${candidate.full_name},\n\nWe were impressed with your recent assessment results on Workervet. We would like to invite you for an interview to discuss potential opportunities.\n\nPlease let us know your availability for the coming week.\n\nBest regards,\nThe Hiring Team`,
-  )
-  return `mailto:${candidate.email}?subject=${subject}&body=${body}`
-}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowDown, ArrowUp, FileText, Search, Users, X } from "lucide-react"
+import { ArrowDown, ArrowUp, FileText, Mail, Search, Sparkles, Users, X } from "lucide-react"
 import { Button } from "../../ui/button"
 import { Input } from "../../ui/input"
 import { Skeleton } from "../../ui/skeleton"
@@ -13,6 +13,11 @@ import { PageControls } from "./PageControls"
 import { StatusBadge, StatusControl } from "./StatusControl"
 import { SkillBars } from "./SkillBars"
 import { formatDate, formatPercent, PIPELINE_STATUSES, scoreClass, STATUS_LABEL } from "./pipeline"
+import { RecommendedList } from "./RecommendedList"
+import { InviteStatusList } from "./InviteStatusList"
+import { useInvitations, useRecommended } from "../../../hooks/useInvitations"
+
+type PanelTab = "applicants" | "recommended" | "invited"
 
 const SORTS: { value: ApplicantSort; label: string }[] = [
   { value: "score", label: "Score" },
@@ -31,6 +36,10 @@ export function JobApplicantsPanel({ job, onClose }: { job: IJob; onClose: () =>
   const [search, setSearch] = useState("")
   const [debounced, setDebounced] = useState("")
   const [drawer, setDrawer] = useState<{ candidate: DrawerCandidate; attemptId: string | null } | null>(null)
+  const [tab, setTab] = useState<PanelTab>("applicants")
+  // Tab counts (spec 6): who passed but hasn't applied, and invites sent for this job.
+  const { data: recommendedCount } = useRecommended(job._id, { page: 1, limit: 1 })
+  const { data: invitedCount } = useInvitations({ job: job._id, page: 1, limit: 1 })
 
   useEffect(() => {
     const t = setTimeout(() => { setDebounced(search); setPage(1) }, 300)
@@ -91,6 +100,19 @@ export function JobApplicantsPanel({ job, onClose }: { job: IJob; onClose: () =>
           </Button>
         </div>
 
+        <div className="px-4 sm:px-5 pt-3 shrink-0 flex gap-1 border-b border-slate-100" role="tablist" aria-label="Applicants, recommended and invited">
+          <PanelTabButton active={tab === "applicants"} onClick={() => setTab("applicants")} icon={<Users className="w-4 h-4" />} label="Applicants" count={summary?.total} />
+          <PanelTabButton active={tab === "recommended"} onClick={() => setTab("recommended")} icon={<Sparkles className="w-4 h-4" />} label="Recommended" count={recommendedCount?.summary.eligible} />
+          <PanelTabButton active={tab === "invited"} onClick={() => setTab("invited")} icon={<Mail className="w-4 h-4" />} label="Invited" count={invitedCount?.summary.total} />
+        </div>
+
+        {tab === "recommended" ? (
+          <RecommendedList job={job as { _id: string; job_title: string; is_active?: boolean }} onOpenCandidate={(candidate, attemptId) => setDrawer({ candidate, attemptId })} />
+        ) : tab === "invited" ? (
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4">
+            <InviteStatusList jobId={job._id} />
+          </div>
+        ) : (<>
         {/* Status filter: wrapping pills with counts (no sideways scrolling). */}
         <div className="px-4 sm:px-5 pt-4 shrink-0 flex flex-wrap gap-1.5" role="group" aria-label="Filter by pipeline status">
           <StatusPill label="All" count={summary?.total} active={status === ""} onClick={() => { setStatus(""); setPage(1) }} />
@@ -149,6 +171,11 @@ export function JobApplicantsPanel({ job, onClose }: { job: IJob; onClose: () =>
                         {row.applicant.full_name}
                       </button>
                       <StatusBadge status={row.status} />
+                      {row.source === "invited" && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700" title="Applied by accepting an invitation">
+                          <Mail className="w-3 h-3" /> Invited
+                        </span>
+                      )}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
                       <span className="truncate max-w-full">{row.applicant.email}</span>
@@ -202,6 +229,7 @@ export function JobApplicantsPanel({ job, onClose }: { job: IJob; onClose: () =>
             noun="applicants"
           />
         </div>
+        </>)}
       </div>
 
       {/* Stop clicks inside the drawer from closing the panel underneath. */}
@@ -231,6 +259,25 @@ function StatusPill({ label, count, active, onClick }: { label: string; count?: 
       <span className={`min-w-5 rounded-full px-1.5 text-xs font-semibold tabular-nums ${active ? "bg-indigo-100" : "bg-slate-100"}`}>
         {count === undefined ? "…" : count}
       </span>
+    </button>
+  )
+}
+
+function PanelTabButton({ active, onClick, icon, label, count }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; count?: number }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+        active ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-900"
+      }`}
+    >
+      {icon} {label}
+      {count !== undefined && (
+        <span className={`min-w-5 rounded-full px-1.5 text-xs font-semibold tabular-nums ${active ? "bg-indigo-100" : "bg-slate-100"}`}>{count}</span>
+      )}
     </button>
   )
 }

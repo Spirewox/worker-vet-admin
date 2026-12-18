@@ -327,6 +327,9 @@ export interface AdminRef { _id: string; full_name: string }
 export interface CandidateApplication {
   _id: string
   status: PipelineStatus
+  /** Spec 6: `invited` when created by accepting an invitation. */
+  source?: "direct" | "invited"
+  invitation_id?: string | null
   createdAt: string
   updatedAt: string
   job: { _id: string; job_title: string; is_active: boolean; department_id: string; department_name: string | null } | null
@@ -353,8 +356,12 @@ const invalidatePipeline = (queryClient: ReturnType<typeof useQueryClient>) => {
 export const useUpdateApplicationStatus = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (vars: { applicationId: string; status: PipelineStatus; note?: string }) =>
-      (await axiosPost(`jobs/applications/${vars.applicationId}/status`, { status: vars.status, note: vars.note }, true)) as CandidateApplication,
+    mutationFn: async (vars: { applicationId: string; status: PipelineStatus; note?: string; notify?: boolean }) =>
+      (await axiosPost(
+        `jobs/applications/${vars.applicationId}/status`,
+        { status: vars.status, note: vars.note, notify: vars.notify },
+        true,
+      )) as CandidateApplication & { email?: { sent: boolean; error: string | null } },
     onSuccess: () => invalidatePipeline(queryClient),
   })
 }

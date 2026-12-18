@@ -4,7 +4,7 @@ import { Send } from "lucide-react"
 import { Button } from "../../ui/button"
 import { useUpdateApplicationStatus } from "../../../hooks/useCandidates"
 import type { PipelineStatus } from "../../../hooks/useCandidates"
-import { ALLOWED_TRANSITIONS, interviewMailto, STATUS_CLASS, STATUS_LABEL } from "./pipeline"
+import { ALLOWED_TRANSITIONS, STATUS_CLASS, STATUS_LABEL } from "./pipeline"
 import { useAdminPermissions } from "../../../lib/adminLevel"
 
 export function StatusBadge({ status }: { status: PipelineStatus | null | undefined }) {
@@ -28,7 +28,8 @@ interface StatusControlProps {
 
 /**
  * Pipeline status picker for one application. Only allowed moves are offered; the backend checks
- * again. "Invite to Interview" records the move to `interview`, then opens the email draft.
+ * again. "Invite to Interview" records the move to `interview` and the server emails the candidate
+ * (spec 6; no more `mailto:` drafts).
  */
 export function StatusControl(props: StatusControlProps) {
   // Viewers see the status but cannot move applicants.
@@ -43,10 +44,14 @@ function EditableStatusControl({ applicationId, status, candidate, jobTitle, sho
   const [pending, setPending] = useState<PipelineStatus | null>(null)
   const options = ALLOWED_TRANSITIONS[status]
 
-  const apply = async (to: PipelineStatus, withNote?: string) => {
+  const apply = async (to: PipelineStatus, withNote?: string, notify = false) => {
     try {
-      await update.mutateAsync({ applicationId, status: to, note: withNote || undefined })
-      toast.success(`${candidate.full_name}: ${STATUS_LABEL[to]}`)
+      const res = await update.mutateAsync({ applicationId, status: to, note: withNote || undefined, notify: notify || undefined })
+      if (notify && res.email && !res.email.sent) {
+        toast.warn(`${candidate.full_name} moved to ${STATUS_LABEL[to]}, but the email failed: ${res.email.error ?? "unknown error"}`)
+      } else {
+        toast.success(notify ? `${candidate.full_name}: ${STATUS_LABEL[to]} · invitation emailed` : `${candidate.full_name}: ${STATUS_LABEL[to]}`)
+      }
       setPending(null)
       setNote("")
       return true
@@ -57,8 +62,7 @@ function EditableStatusControl({ applicationId, status, candidate, jobTitle, sho
   }
 
   const invite = async () => {
-    const ok = await apply("interview", jobTitle ? `Interview invite sent for ${jobTitle}` : "Interview invite sent")
-    if (ok) window.location.href = interviewMailto(candidate, jobTitle)
+    await apply("interview", jobTitle ? `Interview invite emailed for ${jobTitle}` : "Interview invite emailed", true)
   }
 
   return (

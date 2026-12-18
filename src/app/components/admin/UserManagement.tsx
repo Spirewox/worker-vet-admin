@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, MapPin, Phone, RotateCcw, Search, Users } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, MapPin, Phone, RotateCcw, Search, Send, Users } from "lucide-react"
 import { toast } from "react-toastify"
 import { Input } from "../ui/input"
 import { Button } from "../ui/button"
@@ -14,6 +14,9 @@ import { PageControls } from "./hiring/PageControls"
 import { StatusBadge } from "./hiring/StatusControl"
 import { formatDate, formatPercent, PIPELINE_STATUSES, scoreClass, STATUS_LABEL } from "./hiring/pipeline"
 import { formatExperience } from "../../lib/candidateProfile"
+import { useAdminPermissions } from "../../lib/adminLevel"
+import { InviteToJobDialog } from "./hiring/InviteToJobDialog"
+import { MAX_INVITES } from "../../hooks/useInvitations"
 
 type Draft = {
   search: string
@@ -88,6 +91,18 @@ const UserManagementModule: React.FC = () => {
   const [exporting, setExporting] = useState(false)
   // Phones: filters fold behind a toggle so the list is reachable without scrolling past them.
   const [showFilters, setShowFilters] = useState(false)
+  // Spec 6: multi-select → "Invite to job…" (kept across pages and filters until cleared).
+  const { canManageHiring } = useAdminPermissions()
+  const [picked, setPicked] = useState<Map<string, string>>(new Map())
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const togglePick = (row: CandidateRow) =>
+    setPicked(prev => {
+      const next = new Map(prev)
+      if (next.has(row._id)) next.delete(row._id)
+      else if (next.size < MAX_INVITES) next.set(row._id, row.full_name)
+      else toast.info(`You can invite up to ${MAX_INVITES} candidates at a time`)
+      return next
+    })
 
   // Debounce typing; selects apply on the next tick too, which keeps one code path.
   useEffect(() => {
@@ -141,7 +156,15 @@ const UserManagementModule: React.FC = () => {
   // A skill being filtered or sorted on gets its own column; the rest stay in the compact strip.
   const focusSkillId = sort.startsWith("skill:") ? sort.slice(6) : filters.skill
   const focusSkill = skills.find(s => s._id === focusSkillId)
-  const columnCount = 6 + (focusSkill ? 1 : 0)
+  const columnCount = 6 + (focusSkill ? 1 : 0) + (canManageHiring ? 1 : 0)
+  const pageAllPicked = rows.length > 0 && rows.every(r => picked.has(r._id))
+  const togglePagePicks = () =>
+    setPicked(prev => {
+      const next = new Map(prev)
+      if (pageAllPicked) rows.forEach(r => next.delete(r._id))
+      else rows.forEach(r => { if (next.size < MAX_INVITES) next.set(r._id, r.full_name) })
+      return next
+    })
 
   const sortOptions = [
     { value: "best_score", label: "Best score" },
@@ -266,7 +289,18 @@ const UserManagementModule: React.FC = () => {
       {/* Table */}
       <div className={`rounded-xl border border-slate-200 bg-white overflow-hidden transition-opacity ${isFetching && !isLoading ? "opacity-70" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-sm text-slate-600">
-          <span>{data ? `${data.meta.total} candidate${data.meta.total === 1 ? "" : "s"}` : "Loading…"}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            {data ? `${data.meta.total} candidate${data.meta.total === 1 ? "" : "s"}` : "Loading…"}
+            {canManageHiring && picked.size > 0 && (
+              <span className="inline-flex flex-wrap items-center gap-2 rounded-md bg-indigo-50 px-2 py-1 text-indigo-800">
+                <strong>{picked.size} selected</strong>
+                <Button size="sm" className="h-7 bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => setInviteOpen(true)}>
+                  <Send className="w-3.5 h-3.5 mr-1" /> Invite to job…
+                </Button>
+                <button type="button" className="text-xs underline" onClick={() => setPicked(new Map())}>Clear</button>
+              </span>
+            )}
+          </span>
           <label className="flex items-center gap-2">
             Sort by
             <select className={selectClass} value={sort} onChange={e => { const v = e.target.value; setSort(v); setOrder(v === "name" || v === "target_department" ? "asc" : "desc"); setPage(1) }}>
@@ -280,6 +314,11 @@ const UserManagementModule: React.FC = () => {
         <table className="hidden sm:table w-full table-fixed text-sm text-left">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide border-b border-slate-200">
             <tr>
+              {canManageHiring && (
+                <th className="w-10 px-3 py-2.5">
+                  <input type="checkbox" checked={pageAllPicked} onChange={togglePagePicks} disabled={rows.length === 0} aria-label="Select all candidates on this page" />
+                </th>
+              )}
               <SortHeader label="Candidate" field="name" sort={sort} order={order} onSort={toggleSort} />
               <SortHeader label="Target dept." field="target_department" sort={sort} order={order} onSort={toggleSort} className="hidden lg:table-cell w-44" />
               <SortHeader label="Best score" field="best_score" sort={sort} order={order} onSort={toggleSort} className="w-36 lg:w-44" />
@@ -315,7 +354,12 @@ const UserManagementModule: React.FC = () => {
               rows.map(row => {
                 const focusPct = focusSkill ? row.skills.find(k => k.skill_id === focusSkill._id)?.percentage ?? null : null
                 return (
-                  <tr key={row._id} className="hover:bg-slate-50 cursor-pointer align-top" onClick={() => open(row)}>
+                  <tr key={row._id} className={`hover:bg-slate-50 cursor-pointer align-top ${picked.has(row._id) ? "bg-indigo-50/40" : ""}`} onClick={() => open(row)}>
+                    {canManageHiring && (
+                      <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                        <input type="checkbox" checked={picked.has(row._id)} onChange={() => togglePick(row)} aria-label={`Select ${row.full_name}`} />
+                      </td>
+                    )}
                     <td className="px-3 py-3 min-w-0">
                       <button type="button" className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-indigo-700" onClick={e => { e.stopPropagation(); open(row) }}>
                         {row.full_name}
@@ -386,8 +430,11 @@ const UserManagementModule: React.FC = () => {
             </li>
           ) : (
             rows.map(row => (
-              <li key={row._id}>
-                <button type="button" onClick={() => open(row)} className="w-full text-left p-4 active:bg-slate-50">
+              <li key={row._id} className="flex items-start">
+                {canManageHiring && (
+                  <input type="checkbox" className="ml-4 mt-5 shrink-0" checked={picked.has(row._id)} onChange={() => togglePick(row)} aria-label={`Select ${row.full_name}`} />
+                )}
+                <button type="button" onClick={() => open(row)} className="flex-1 min-w-0 text-left p-4 active:bg-slate-50">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900 truncate">{row.full_name}</div>
@@ -431,6 +478,12 @@ const UserManagementModule: React.FC = () => {
           />
         </div>
       </div>
+
+      <InviteToJobDialog
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        candidates={[...picked].map(([_id, full_name]) => ({ _id, full_name }))}
+      />
 
       <CandidateDrawer
         candidate={selected}
