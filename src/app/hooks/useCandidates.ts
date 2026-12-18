@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import axios, { isAxiosError } from "axios"
 import { axiosGet, axiosPost } from "../lib/api"
+import type { CandidateProfileFacts } from "../lib/candidateProfile"
 
 /* ================= Candidate table ================= */
 
 export type PipelineStatus = "applied" | "shortlisted" | "interview" | "offer" | "hired" | "rejected"
 
-export interface CandidateRow {
+export interface CandidateRow extends CandidateProfileFacts {
   _id: string
   full_name: string
   email: string
@@ -55,6 +56,10 @@ export interface CandidateFilters {
   skill?: string
   min_skill?: number
   status?: PipelineStatus | "none"
+  /** Case-insensitive "contains" match on the candidate's location. */
+  location?: string
+  /** Minimum years of experience. */
+  min_experience?: number
   /** Column name or `skill:<skillId>`. */
   sort?: string
   order?: "asc" | "desc"

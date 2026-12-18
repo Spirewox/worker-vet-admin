@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
-import { Briefcase, CheckCircle2, Clock, FileText, Mail, MessageSquare, Phone, TrendingUp, XCircle } from "lucide-react"
+import { Briefcase, CheckCircle2, Clock, FileText, Linkedin, Mail, MapPin, MessageSquare, Phone, TrendingUp, UserRound, XCircle } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
 import { Skeleton } from "../../ui/skeleton"
@@ -17,8 +17,17 @@ import type { CandidateApplication, CandidateAttempt } from "../../../hooks/useC
 import { formatDate, formatDuration, formatPercent, initials, scoreClass, STATUS_LABEL } from "./pipeline"
 import { StatusBadge, StatusControl } from "./StatusControl"
 import { SkillRadar } from "./SkillRadar"
+import { useAdminPermissions } from "../../../lib/adminLevel"
+import {
+  AVAILABILITY_LABEL,
+  EDUCATION_LABEL,
+  formatExperience,
+  formatNaira,
+  safeLinkedIn,
+} from "../../../lib/candidateProfile"
+import type { CandidateProfileFacts } from "../../../lib/candidateProfile"
 
-export interface DrawerCandidate {
+export interface DrawerCandidate extends CandidateProfileFacts {
   _id: string
   full_name: string
   email: string
@@ -74,7 +83,10 @@ export function CandidateDrawer({ candidate, onClose, attemptId, initialTab = "o
                   <SheetDescription asChild>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
                       <span className="flex items-center gap-1"><Mail className="w-3.5 h-3.5" /> {candidate.email}</span>
-                      {candidate.phone && <span className="flex items-center gap-1"><Phone className="w-3.5 h-3.5" /> {candidate.phone}</span>}
+                      {candidate.phone && (
+                        <a href={`tel:${candidate.phone}`} className="flex items-center gap-1 hover:text-slate-800"><Phone className="w-3.5 h-3.5" /> {candidate.phone}</a>
+                      )}
+                      {candidate.location && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {candidate.location}</span>}
                       <span className="flex items-center gap-1"><Briefcase className="w-3.5 h-3.5" /> {candidate.target_department?.department_name ?? "No target department"}</span>
                       {candidate.cv?.url && (
                         <a href={candidate.cv.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 hover:underline">
@@ -103,6 +115,8 @@ export function CandidateDrawer({ candidate, onClose, attemptId, initialTab = "o
                     <Stat label="Pass rate" loading={skillsLoading} value={formatPercent(skills?.pass_rate ?? 0)} className="text-emerald-600" />
                     <Stat label="Avg. score" loading={skillsLoading} value={formatPercent(skills?.avg_score ?? 0)} className="text-blue-600" />
                   </div>
+
+                  <ProfileFacts candidate={candidate} />
 
                   <section>
                     <SectionTitle icon={<TrendingUp className="w-4 h-4" />}>Skill profile</SectionTitle>
@@ -290,7 +304,9 @@ function AnswerReview({ attemptId }: { attemptId: string }) {
                 <span className="flex items-center gap-1 text-xs font-semibold text-rose-700"><XCircle className="w-4 h-4" /> {q.answered ? "Incorrect" : "Not answered"}</span>
               )}
             </div>
-            {q.scenario && <p className="mt-2 text-sm text-slate-600 italic whitespace-pre-line">{q.scenario}</p>}
+            {q.scenario && q.scenario.trim() !== q.question_text?.trim() && (
+              <p className="mt-2 text-sm text-slate-600 italic whitespace-pre-line">{q.scenario}</p>
+            )}
             <p className="mt-2 text-sm font-medium text-slate-900 whitespace-pre-line">{q.question_text}</p>
             <ul className="mt-3 space-y-1.5">
               {q.options.map(o => {
@@ -319,7 +335,50 @@ function AnswerReview({ attemptId }: { attemptId: string }) {
   )
 }
 
+/** What the candidate told us about themselves (spec 4). Older accounts may have none of it. */
+function ProfileFacts({ candidate }: { candidate: DrawerCandidate }) {
+  const linkedin = safeLinkedIn(candidate.linkedin_url)
+  const facts: [string, string | null][] = [
+    ["Location", candidate.location || null],
+    ["Experience", formatExperience(candidate.years_experience)],
+    ["Education", candidate.highest_education ? EDUCATION_LABEL[candidate.highest_education] ?? candidate.highest_education : null],
+    ["Available", candidate.availability ? AVAILABILITY_LABEL[candidate.availability] ?? candidate.availability : null],
+    ["Expected pay", candidate.expected_salary != null ? `${formatNaira(candidate.expected_salary)}/month` : null],
+  ]
+  const missing = facts.every(([, v]) => !v) && !linkedin
+  return (
+    <section>
+      <SectionTitle icon={<UserRound className="w-4 h-4" />}>Profile</SectionTitle>
+      {missing ? (
+        <p className="text-sm text-slate-400">The candidate hasn't added profile details yet.</p>
+      ) : (
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 text-sm">
+          {facts.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs text-slate-500">{label}</dt>
+              <dd className={value ? "font-medium text-slate-800 truncate" : "text-slate-400"} title={value ?? undefined}>{value ?? "—"}</dd>
+            </div>
+          ))}
+          <div className="min-w-0">
+            <dt className="text-xs text-slate-500">LinkedIn</dt>
+            <dd>
+              {linkedin ? (
+                <a href={linkedin} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline">
+                  <Linkedin className="w-3.5 h-3.5" /> Profile
+                </a>
+              ) : (
+                <span className="text-slate-400">—</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      )}
+    </section>
+  )
+}
+
 function ApplicationCard({ application, candidate }: { application: CandidateApplication; candidate: DrawerCandidate }) {
+  const { canManageHiring } = useAdminPermissions()
   const addNote = useAddApplicationNote()
   const [text, setText] = useState("")
 
@@ -376,6 +435,7 @@ function ApplicationCard({ application, candidate }: { application: CandidateApp
 
         <div>
           <SectionTitle icon={<MessageSquare className="w-3.5 h-3.5" />}>Notes</SectionTitle>
+          {canManageHiring && (<>
           <div className="flex gap-2">
             <textarea
               className="min-h-16 flex-1 rounded-md border border-slate-200 p-2 text-sm"
@@ -390,6 +450,8 @@ function ApplicationCard({ application, candidate }: { application: CandidateApp
               Add note
             </Button>
           </div>
+          </>)}
+          {!canManageHiring && application.notes.length === 0 && <p className="text-xs text-slate-400">No notes yet.</p>}
           <ul className="mt-2 space-y-2">
             {application.notes.map(n => (
               <li key={n._id} className="rounded-md bg-slate-50 p-2 text-xs">

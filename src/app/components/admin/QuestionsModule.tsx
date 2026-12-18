@@ -18,9 +18,12 @@ import { ImportPreview } from './ImportPreview';
 import { axiosDelete, axiosPatch, axiosPost } from '../../lib/api';
 import { toast } from 'react-toastify';
 import ExcelJS from "exceljs";
+import { useAdminPermissions } from '../../lib/adminLevel';
 
 
 const QuestionsModule = () => {
+  // Only owners may change the question bank; everyone else sees it read-only.
+  const { canManageQuestionBank: canEdit } = useAdminPermissions();
   const [selectedDept, setSelectedDept] = useState<QBank | null>(null);
   const {data : questionsData,isLoading : questionDeptLoading,refetch : refetchQBank} = useQuestionBank()
   const {data : skillsData} = useSkills();
@@ -516,19 +519,21 @@ const QuestionsModule = () => {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-6">
            <div>
               <h2 className="text-2xl font-bold tracking-tight text-slate-900">Question Bank</h2>
-              <p className="text-slate-500 mt-1">Select a department to manage its scenario questions.</p>
+              <p className="text-slate-500 mt-1">
+                {canEdit ? 'Select a department to manage its scenario questions.' : 'Select a department to view its scenario questions. Only owners can change them.'}
+              </p>
            </div>
-           <Button 
+           {canEdit && <Button 
              variant={isImporting ? 'default' : 'outline'} 
              onClick={() => setIsImporting(!isImporting)}
              className={isImporting ? "bg-blue-600 hover:bg-blue-700 text-white border-transparent" : ""}
            >
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
              {isImporting ? 'Close Import' : 'Import Questions'}
-           </Button>
+           </Button>}
         </div>
 
-        {isImporting && (
+        {isImporting && canEdit && (
           <Card className="border-blue-200 bg-slate-50 mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
@@ -633,7 +638,7 @@ const QuestionsModule = () => {
            <h2 className="text-2xl font-bold tracking-tight">{selectedDept.department_name} Questions</h2>
            <p className="text-slate-500">Managing {departmentQuestions?.total} questions.</p>
         </div>
-        <div className="flex items-center gap-2">
+        {canEdit && <div className="flex items-center gap-2">
           <Button 
             variant={isImporting ? 'default' : 'outline'} 
             onClick={() => setIsImporting(!isImporting)}
@@ -651,10 +656,10 @@ const QuestionsModule = () => {
             {isAdding ? <X className="w-4 h-4 mr-2"/> : <Plus className="w-4 h-4 mr-2" />} 
             {isAdding ? 'Close Form' : 'Add Question'}
           </Button>
-        </div>
+        </div>}
       </div>
 
-      {isImporting && (
+      {isImporting && canEdit && (
           <Card className="border-blue-200 bg-slate-50 mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
@@ -700,7 +705,7 @@ const QuestionsModule = () => {
           </Card>
       )}
 
-      {isAdding && (
+      {isAdding && canEdit && (
         <Card className="border-blue-200 bg-blue-50/30">
           <CardHeader>
             <CardTitle>{editingId ? 'Edit Question' : 'New Question'}</CardTitle>
@@ -838,14 +843,14 @@ const QuestionsModule = () => {
         ) : (
           departmentQuestions?.questions?.map((q) => (
             <Card key={q._id} className="relative group hover:border-slate-300 transition-colors">
-              <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button size="icon" variant="ghost" onClick={() => handleEdit(q)} className="text-slate-400 hover:text-blue-600">
+              {canEdit && <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <Button size="icon" variant="ghost" onClick={() => handleEdit(q)} className="text-slate-400 hover:text-blue-600" aria-label="Edit question">
                   <Edit2 className="w-4 h-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(q._id!)} className="text-slate-400 hover:text-red-600">
+                <Button size="icon" variant="ghost" onClick={() => handleDelete(q._id!)} className="text-slate-400 hover:text-red-600" aria-label="Delete question">
                   <Trash2 className="w-4 h-4" />
                 </Button>
-              </div>
+              </div>}
               <CardContent className="p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <Badge variant="secondary">{(q.skill_category as Skill).skill_name}</Badge>
@@ -855,8 +860,11 @@ const QuestionsModule = () => {
                     </Badge>
                   )}
                 </div>
-                <p className="font-medium text-slate-800 mb-2">{q.scenario}</p>
-                <p className="text-sm text-slate-600 mb-4 font-medium">{q.question_text}</p>
+                {/* Many imported questions repeat the question as the scenario; show it once. */}
+                {q.scenario && q.scenario.trim() !== q.question_text?.trim() && (
+                  <p className="font-medium text-slate-800 mb-2 whitespace-pre-line">{q.scenario}</p>
+                )}
+                <p className="text-sm text-slate-600 mb-4 font-medium whitespace-pre-line">{q.question_text}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                   {q?.options?.map((opt, i) => (
                     <div key={i} className={`p-2 rounded border ${opt._id === q.correct_option_id ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-50 text-slate-500 border-transparent'}`}>

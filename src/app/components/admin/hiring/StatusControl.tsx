@@ -5,6 +5,7 @@ import { Button } from "../../ui/button"
 import { useUpdateApplicationStatus } from "../../../hooks/useCandidates"
 import type { PipelineStatus } from "../../../hooks/useCandidates"
 import { ALLOWED_TRANSITIONS, interviewMailto, STATUS_CLASS, STATUS_LABEL } from "./pipeline"
+import { useAdminPermissions } from "../../../lib/adminLevel"
 
 export function StatusBadge({ status }: { status: PipelineStatus | null | undefined }) {
   if (!status) return <span className="text-xs text-slate-400">—</span>
@@ -29,7 +30,14 @@ interface StatusControlProps {
  * Pipeline status picker for one application. Only allowed moves are offered; the backend checks
  * again. "Invite to Interview" records the move to `interview`, then opens the email draft.
  */
-export function StatusControl({ applicationId, status, candidate, jobTitle, showInvite = true, compact }: StatusControlProps) {
+export function StatusControl(props: StatusControlProps) {
+  // Viewers see the status but cannot move applicants.
+  const { canManageHiring } = useAdminPermissions()
+  if (!canManageHiring) return <StatusBadge status={props.status} />
+  return <EditableStatusControl {...props} />
+}
+
+function EditableStatusControl({ applicationId, status, candidate, jobTitle, showInvite = true, compact }: StatusControlProps) {
   const update = useUpdateApplicationStatus()
   const [note, setNote] = useState("")
   const [pending, setPending] = useState<PipelineStatus | null>(null)

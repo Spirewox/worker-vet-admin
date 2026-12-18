@@ -11,16 +11,47 @@ import { useAuth } from "../../context/AuthContext";
 import { axiosDelete, axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
+import axios, { isAxiosError } from "axios";
+import { ADMIN_LEVELS, effectiveLevel, levelLabel, useAdminPermissions } from "../../lib/adminLevel";
+import type { AdminLevel } from "../../lib/adminLevel";
+
+type LevelledAdmin = AdminUser & { admin_level?: AdminLevel | null };
+
+const LEVEL_BADGE: Record<AdminLevel, string> = {
+  owner: "border-violet-200 bg-violet-50 text-violet-700",
+  recruiter: "border-blue-200 bg-blue-50 text-blue-700",
+  viewer: "border-slate-200 bg-slate-50 text-slate-600",
+};
+
+/** PATCH users/admin/:id with the server's message on failure (owner-only on the API). */
+const patchAdmin = async (id: string, data: { admin_level: AdminLevel }) => {
+  try {
+    await axios.patch(`${import.meta.env.VITE_BASE_URL}users/admin/${id}`, data, { withCredentials: true });
+  } catch (error) {
+    if (isAxiosError(error)) {
+      const msg = error.response?.data?.message;
+      throw new Error(Array.isArray(msg) ? msg[0] : msg || error.message);
+    }
+    throw error;
+  }
+};
 
 const AdminsModule = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { data: admins, isLoading } = useAdmins(!!user && user.role === "admin");
+  const { data: adminsData, isLoading } = useAdmins(!!user && user.role === "admin");
+  const admins = adminsData as LevelledAdmin[] | undefined;
+  const { canManageAdmins } = useAdminPermissions();
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   // Invite modal state
   const [showInvite, setShowInvite] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState({ full_name: "", email: "" });
+  const [form, setForm] = useState<{ full_name: string; email: string; admin_level: AdminLevel }>({
+    full_name: "",
+    email: "",
+    admin_level: "recruiter",
+  });
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +59,7 @@ const AdminsModule = () => {
       setIsSubmitting(true);
       await axiosPost("users/admin", form, true);
       toast.success(`Invite sent to ${form.email}. A temporary password has been emailed to them.`);
-      setForm({ full_name: "", email: "" });
+      setForm({ full_name: "", email: "", admin_level: "recruiter" });
       setShowInvite(false);
       queryClient.invalidateQueries({ queryKey: ["admins"] });
     } catch (error) {
@@ -36,6 +67,20 @@ const AdminsModule = () => {
       else toast.error("Failed to invite admin");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleLevelChange = async (admin: LevelledAdmin, level: AdminLevel) => {
+    if (level === effectiveLevel(admin.admin_level)) return;
+    try {
+      setUpdatingId(admin._id);
+      await patchAdmin(admin._id, { admin_level: level });
+      toast.success(`${admin.full_name}: access level set to ${levelLabel(level)}`);
+      queryClient.invalidateQueries({ queryKey: ["admins"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to change the admin level");
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -58,12 +103,16 @@ const AdminsModule = () => {
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Admin Management</h2>
           <p className="text-slate-500 mt-1">
-            View and manage administrator accounts. Invite new admins — they receive a temporary password by email.
+            {canManageAdmins
+              ? "View and manage administrator accounts and their access level. Invite new admins — they receive a temporary password by email."
+              : "Administrator accounts. Only owners can invite, change or remove admins."}
           </p>
         </div>
-        <Button onClick={() => setShowInvite(true)} className="shrink-0">
-          <Plus className="w-4 h-4 mr-2" /> Invite Admin
-        </Button>
+        {canManageAdmins && (
+          <Button onClick={() => setShowInvite(true)} className="shrink-0">
+            <Plus className="w-4 h-4 mr-2" /> Invite Admin
+          </Button>
+        )}
       </div>
 
       {/* Admins Grid */}
@@ -105,6 +154,9 @@ const AdminsModule = () => {
                   key={admin._id}
                   admin={admin}
                   isSelf={admin._id === user?._id}
+                  canManage={canManageAdmins}
+                  updating={updatingId === admin._id}
+                  onLevelChange={handleLevelChange}
                   onDelete={handleDelete}
                 />
               ))}
@@ -114,7 +166,7 @@ const AdminsModule = () => {
       </Card>
 
       {/* Invite Modal */}
-      {showInvite && (
+      {showInvite && canManageAdmins && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           onClick={() => setShowInvite(false)}
@@ -162,6 +214,31 @@ const AdminsModule = () => {
                 />
               </div>
 
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium text-slate-700">Access level</legend>
+                {ADMIN_LEVELS.map((l) => (
+                  <label
+                    key={l.value}
+                    className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                      form.admin_level === l.value ? "border-blue-400 bg-blue-50/60" : "border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="admin_level"
+                      value={l.value}
+                      checked={form.admin_level === l.value}
+                      onChange={() => setForm((prev) => ({ ...prev, admin_level: l.value }))}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-slate-900">{l.label}</span>
+                      <span className="block text-xs text-slate-500">{l.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+
               <div className="flex gap-3 pt-2">
                 <Button
                   type="button"
@@ -196,12 +273,20 @@ export default AdminsModule;
 const AdminCard = ({
   admin,
   isSelf,
+  canManage,
+  updating,
+  onLevelChange,
   onDelete,
 }: {
-  admin: AdminUser;
+  admin: LevelledAdmin;
   isSelf: boolean;
+  canManage: boolean;
+  updating: boolean;
+  onLevelChange: (a: LevelledAdmin, level: AdminLevel) => void;
   onDelete: (a: AdminUser) => void;
-}) => (
+}) => {
+  const level = effectiveLevel(admin.admin_level);
+  return (
   <div className="flex items-start justify-between p-4 border border-slate-200 rounded-lg hover:shadow-md transition-shadow bg-white group">
     <div className="flex items-center gap-3 min-w-0">
       <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-white shadow-sm">
@@ -227,16 +312,40 @@ const AdminCard = ({
         <p className="text-[10px] text-slate-400 mt-1">
           Joined {new Date(admin.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
         </p>
+        {canManage && !isSelf ? (
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+            <span className="sr-only sm:not-sr-only">Level</span>
+            <select
+              value={level}
+              disabled={updating}
+              onChange={(e) => onLevelChange(admin, e.target.value as AdminLevel)}
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-60"
+              aria-label={`Access level for ${admin.full_name}`}
+            >
+              {ADMIN_LEVELS.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <Badge variant="outline" className={`mt-2 text-[10px] px-1.5 py-0 ${LEVEL_BADGE[level]}`}>
+            {levelLabel(level)}
+          </Badge>
+        )}
       </div>
     </div>
-    {!isSelf && (
+    {canManage && !isSelf && (
       <button
         onClick={() => onDelete(admin)}
-        className="ml-2 text-slate-300 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100"
+        className="ml-2 p-1 text-slate-400 hover:text-red-500 transition-colors shrink-0 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
         title="Remove admin"
+        aria-label={`Remove ${admin.full_name}`}
       >
         <Trash2 className="w-4 h-4" />
       </button>
     )}
   </div>
-);
+  );
+};

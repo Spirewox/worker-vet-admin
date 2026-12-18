@@ -8,11 +8,14 @@ import type { Department, Skill } from "../../interface/settings.interface";
 import { toast } from "react-toastify";
 import { axiosDelete, axiosPost } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
+import { useAdminPermissions } from "../../lib/adminLevel";
 
 const SettingsModule = () => {
     const {data : departments,refetch : refetchDepartments, isLoading : departmentsLoading} = useDepartments()
     const {data : skills,refetch : refetchskills, isLoading : skillsLoading} = useSkills()
     const { logout } = useAuth();
+    // Departments and skills are part of the question bank set-up: owners only. Everyone can change their password.
+    const { canManageQuestionBank: canEdit } = useAdminPermissions();
     const [newDept, setNewDept] = useState('');
     const [newSkill, setNewSkill] = useState('');
     const [isSubmittingSkill, setIsSubmittingSkill] = useState(false)
@@ -128,7 +131,11 @@ const SettingsModule = () => {
         <div className="space-y-8">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-slate-900">System Settings</h2>
-                <p className="text-slate-500 mt-1">Configure departments,skills and platform preferences.</p>
+                <p className="text-slate-500 mt-1">
+                    {canEdit
+                        ? "Configure departments, skills and your password."
+                        : "Departments and skills are managed by owners. You can change your password here."}
+                </p>
             </div>
 
             <Card>
@@ -137,7 +144,7 @@ const SettingsModule = () => {
                     <CardDescription>Manage the list of departments available for assessments and job postings.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <form onSubmit={handleAddDept} className="flex gap-2">
+                    {canEdit && <form onSubmit={handleAddDept} className="flex gap-2">
                         <Input 
                             placeholder="New Department Name" 
                             value={newDept} 
@@ -145,7 +152,7 @@ const SettingsModule = () => {
                             className="max-w-md"
                         />
                         <Button type="submit" disabled={!newDept || isSubmittingDept}>{isSubmittingDept ? "Submitting" : "Add Department"}</Button>
-                    </form>
+                    </form>}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                         {
@@ -156,12 +163,13 @@ const SettingsModule = () => {
                         departments?.map(dept => (
                             <div key={dept._id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
                                 <span className="font-medium text-slate-700">{dept.department_name}</span>
-                                <button 
+                                {canEdit && <button 
                                     onClick={() => handleDeleteDept(dept)}
                                     className="text-slate-400 hover:text-red-500 transition-colors"
+                                    aria-label={`Delete ${dept.department_name}`}
                                 >
                                     <Trash2 className="w-4 h-4" />
-                                </button>
+                                </button>}
                             </div>
                         ))}
                     </div>
@@ -176,7 +184,7 @@ const SettingsModule = () => {
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                <form onSubmit={handleAddSkill} className="flex gap-2">
+                {canEdit && <form onSubmit={handleAddSkill} className="flex gap-2">
                     <Input
                     placeholder="New Skill"
                     value={newSkill}
@@ -186,7 +194,7 @@ const SettingsModule = () => {
                     <Button type="submit" disabled={!newSkill || isSubmittingSkill}>
                     {isSubmittingSkill ? "Submitting skill" : "Add Skill"}
                     </Button>
-                </form>
+                </form>}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {
@@ -200,12 +208,13 @@ const SettingsModule = () => {
                         className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200"
                     >
                         <span className="font-medium text-slate-700">{skill.skill_name}</span>
-                        <button
+                        {canEdit && <button
                         onClick={() => handleDeleteSkill(skill)}
                         className="text-slate-400 hover:text-red-500 transition-colors"
+                        aria-label={`Delete ${skill.skill_name}`}
                         >
                         <Trash2 className="w-4 h-4" />
-                        </button>
+                        </button>}
                     </div>
                     ))}
                 </div>

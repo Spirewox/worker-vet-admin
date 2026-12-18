@@ -11,6 +11,7 @@ import { useEffect, useState } from "react"
 import { useJobs } from "../../hooks/useJobs";
 import { JobApplicantsPanel as ApplicantsPanel } from "./hiring/JobApplicantsPanel";
 import { useAuth } from "../../context/AuthContext";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import type { Department } from "../../interface/settings.interface";
 import { useDepartments } from "../../hooks/useSettings";
 import type { IJob } from "../../interface/job.interface";
@@ -28,6 +29,8 @@ const getDepartmentId = (department?: string | Department) => {
 const JobsModule = () => {
     const frontendJobsBaseUrl = "https://worker-vet.fudfarmerintelligence.com/jobs";
     const { user } = useAuth()
+    // Viewers browse jobs and applicants read-only; recruiters and owners can change them.
+    const { canManageHiring: canEdit } = useAdminPermissions()
     const [searchParams, setSearchParams] = useSearchParams();
     const editingJobId = searchParams.get('edit');
     const [page, setPage] = useState(1)
@@ -41,7 +44,7 @@ const JobsModule = () => {
     const totalPages = jobsData?.meta?.totalPages || 1;
 
     useEffect(() => {
-        if (!editingJobId || (isEditing && currentJob._id === editingJobId)) return;
+        if (!canEdit || !editingJobId || (isEditing && currentJob._id === editingJobId)) return;
 
         const jobToEdit = jobsData?.data?.find(job => job._id === editingJobId);
         if (!jobToEdit) return;
@@ -51,7 +54,7 @@ const JobsModule = () => {
             department: getDepartmentId(jobToEdit.department),
         });
         setIsEditing(true);
-    }, [currentJob._id, editingJobId, isEditing, jobsData?.data])
+    }, [canEdit, currentJob._id, editingJobId, isEditing, jobsData?.data])
 
     const setEditJobId = (jobId?: string, options?: { replace?: boolean }) => {
         const nextParams = new URLSearchParams(searchParams);
@@ -195,14 +198,14 @@ const JobsModule = () => {
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-6">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-slate-900">Job Board Management</h2>
-                    <p className="text-slate-500 mt-1">Create and manage job listings.</p>
+                    <p className="text-slate-500 mt-1">{canEdit ? 'Create and manage job listings.' : 'Job listings and their applicants (read-only).'}</p>
                 </div>
-                <Button onClick={() => { setEditJobId(undefined, { replace: true }); setCurrentJob({}); setIsEditing(true); }}>
+                {canEdit && <Button onClick={() => { setEditJobId(undefined, { replace: true }); setCurrentJob({}); setIsEditing(true); }}>
                     <Plus className="w-4 h-4 mr-2" /> Post New Job
-                </Button>
+                </Button>}
             </div>
 
-            {isEditing ? (
+            {isEditing && canEdit ? (
                 <Card className="max-w-3xl mx-auto">
                     <CardHeader>
                         <CardTitle>{currentJob._id ? 'Edit Job' : 'Post New Job'}</CardTitle>
@@ -313,7 +316,7 @@ const JobsModule = () => {
                                             </Badge>
                                         </div>
                                         <p className="text-sm text-slate-500 mb-3">{(job?.department as Department)?.department_name} • {job.location}</p>
-                                        <p className="text-sm text-slate-600 line-clamp-2 max-w-2xl">{job.job_description}</p>
+                                        <p className="text-sm text-slate-600 line-clamp-2 max-w-2xl whitespace-pre-line">{job.job_description}</p>
                                         <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
                                             <Users className="w-3.5 h-3.5" />
                                             <span>{job.application_count || 0} applicant{job.application_count === 1 ? '' : 's'}</span>
@@ -328,11 +331,11 @@ const JobsModule = () => {
                                         >
                                             <Users className="w-4 h-4 mr-2" /> Applicants
                                         </Button>
-                                        <Switch
+                                        {canEdit && <Switch
                                             checked={!!job.is_active}
                                             onCheckedChange={() => handleToggleActive(job as IJob)}
                                             aria-label={`Toggle active for ${job.job_title}`}
-                                        />
+                                        />}
                                         <Button
                                             variant="outline"
                                             size="sm"
@@ -341,12 +344,12 @@ const JobsModule = () => {
                                         >
                                             <Copy className="w-4 h-4" />
                                         </Button>
-                                        <Button variant="outline" size="sm" onClick={() => openJobEditor(job as IJob)}>
+                                        {canEdit && <Button variant="outline" size="sm" onClick={() => openJobEditor(job as IJob)} aria-label={`Edit ${job.job_title}`}>
                                             <Edit2 className="w-4 h-4" />
-                                        </Button>
-                                        <Button variant="destructive" size="sm" onClick={() => handleDelete(job._id!)}>
+                                        </Button>}
+                                        {canEdit && <Button variant="destructive" size="sm" onClick={() => handleDelete(job._id!)} aria-label={`Delete ${job.job_title}`}>
                                             <Trash2 className="w-4 h-4" />
-                                        </Button>
+                                        </Button>}
                                     </div>
                                 </div>
                             ))}

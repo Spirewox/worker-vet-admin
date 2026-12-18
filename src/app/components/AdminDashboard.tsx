@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { levelLabel, useAdminPermissions } from '../lib/adminLevel';
 
 interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type NavItem = { to: string; label: string; short: string; icon: React.ComponentType<{ className?: string }>; end?: boolean };
+type NavItem = { to: string; label: string; short: string; icon: React.ComponentType<{ className?: string }>; end?: boolean; ownerOnly?: boolean };
 
 // Daily hiring work first; account set-up after the divider.
 const PRIMARY_NAV: NavItem[] = [
@@ -33,13 +34,19 @@ const PRIMARY_NAV: NavItem[] = [
   { to: '/admin/questions', label: 'Question Bank', short: 'Questions', icon: FileText },
 ];
 const SECONDARY_NAV: NavItem[] = [
-  { to: '/admin/admins', label: 'Admins', short: 'Admins', icon: UserCog },
+  { to: '/admin/admins', label: 'Admins', short: 'Admins', icon: UserCog, ownerOnly: true },
   { to: '/admin/settings', label: 'Settings', short: 'Settings', icon: Settings },
 ];
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const { user } = useAuth();
   const displayName = user?.full_name?.trim() || 'Administrator';
+  const { level } = useAdminPermissions();
+  // Admin management is owner-only; recruiters and viewers do not see it.
+  const visible = (items: NavItem[]) => items.filter(item => !item.ownerOnly || level === 'owner');
+  const primaryNav = visible(PRIMARY_NAV);
+  const secondaryNav = visible(SECONDARY_NAV);
+  const allNav = [...primaryNav, ...secondaryNav];
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -58,16 +65,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
             {/* Desktop nav */}
             <nav aria-label="Admin sections" className="hidden lg:flex items-center gap-1">
-              {PRIMARY_NAV.map(item => <TopLink key={item.to} item={item} />)}
+              {primaryNav.map(item => <TopLink key={item.to} item={item} />)}
               <span className="mx-2 h-5 w-px bg-slate-800" aria-hidden />
-              {SECONDARY_NAV.map(item => <TopLink key={item.to} item={item} compact />)}
+              {secondaryNav.map(item => <TopLink key={item.to} item={item} compact />)}
             </nav>
           </div>
 
           <div className="flex items-center gap-3 min-w-0">
             <div className="hidden sm:flex lg:hidden xl:flex flex-col items-end min-w-0 leading-tight">
               <span className="text-sm text-slate-200 truncate max-w-48" title={user?.email}>{displayName}</span>
-              <span className="text-[11px] text-slate-500">Administrator</span>
+              <span className="text-[11px] text-slate-500">{levelLabel(level)}{level === 'viewer' ? ' · read-only' : ''}</span>
             </div>
             <div className="h-6 w-px bg-slate-800 hidden sm:block lg:hidden xl:block" aria-hidden></div>
             <Button
@@ -83,8 +90,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
         {/* Phones & tablets: every section visible at once (no hidden sideways scrolling). */}
         <nav aria-label="Admin sections" className="lg:hidden border-t border-slate-800/80">
-          <ul className="max-w-7xl mx-auto grid grid-cols-6 px-1">
-            {[...PRIMARY_NAV, ...SECONDARY_NAV].map(item => (
+          <ul
+            className="max-w-7xl mx-auto grid px-1"
+            style={{ gridTemplateColumns: `repeat(${allNav.length}, minmax(0, 1fr))` }}
+          >
+            {allNav.map(item => (
               <li key={item.to} className="min-w-0">
                 <NavLink
                   to={item.to}

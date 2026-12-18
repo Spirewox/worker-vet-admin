@@ -53,7 +53,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = async () => {
-    await axiosPost("auth/logout", {}, true);
+    // Admin-app logout only: a candidate session in the same browser stays.
+    await axiosPost("auth/admin/logout", {}, true);
     navigate("/admin/login");
   };
 

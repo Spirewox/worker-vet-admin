@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, RotateCcw, Search, Users } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, MapPin, Phone, RotateCcw, Search, Users } from "lucide-react"
 import { toast } from "react-toastify"
 import { Input } from "../ui/input"
 import { Button } from "../ui/button"
@@ -13,6 +13,7 @@ import { CandidateDrawer } from "./hiring/CandidateDrawer"
 import { PageControls } from "./hiring/PageControls"
 import { StatusBadge } from "./hiring/StatusControl"
 import { formatDate, formatPercent, PIPELINE_STATUSES, scoreClass, STATUS_LABEL } from "./hiring/pipeline"
+import { formatExperience } from "../../lib/candidateProfile"
 
 type Draft = {
   search: string
@@ -26,6 +27,8 @@ type Draft = {
   status: string
   submitted_from: string
   submitted_to: string
+  location: string
+  min_experience: string
 }
 
 const EMPTY: Draft = {
@@ -40,6 +43,8 @@ const EMPTY: Draft = {
   status: "",
   submitted_from: "",
   submitted_to: "",
+  location: "",
+  min_experience: "",
 }
 
 const num = (value: string) => (value.trim() === "" || Number.isNaN(Number(value)) ? undefined : Number(value))
@@ -57,6 +62,8 @@ const toFilters = (draft: Draft): CandidateFilters => ({
   status: (draft.status || undefined) as CandidateFilters["status"],
   submitted_from: draft.submitted_from || undefined,
   submitted_to: draft.submitted_to || undefined,
+  location: draft.location.trim() || undefined,
+  min_experience: num(draft.min_experience),
 })
 
 const selectClass = "h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
@@ -142,6 +149,7 @@ const UserManagementModule: React.FC = () => {
     { value: "name", label: "Name" },
     { value: "target_department", label: "Target department" },
     { value: "attempts", label: "Attempts" },
+    { value: "experience", label: "Years of experience" },
     { value: "status", label: "Pipeline stage" },
     { value: "registered", label: "Registered" },
     ...skills.map(s => ({ value: `skill:${s._id}`, label: `Skill: ${s.skill_name}` })),
@@ -166,7 +174,7 @@ const UserManagementModule: React.FC = () => {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
           <div className="relative sm:col-span-2 lg:col-span-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input placeholder="Search name, email, phone or department…" className="pl-9" value={draft.search} onChange={set("search")} />
+            <Input placeholder="Search name, email, phone, location or department…" className="pl-9" value={draft.search} onChange={set("search")} />
           </div>
           <Button
             type="button"
@@ -213,6 +221,16 @@ const UserManagementModule: React.FC = () => {
             </select>
             ≥
             <Input type="number" min={0} max={100} placeholder="%" className="h-9 w-20" value={draft.min_skill} onChange={set("min_skill")} disabled={!draft.skill} />
+          </label>
+          <label className="flex items-center gap-1.5 text-slate-600 min-w-0">
+            <MapPin className="w-4 h-4 text-slate-400 shrink-0" aria-hidden />
+            <span className="sr-only">Location</span>
+            <Input placeholder="Location, e.g. Lagos" className="h-9 w-44" value={draft.location} onChange={set("location")} maxLength={100} />
+          </label>
+          <label className="flex items-center gap-1.5 text-slate-600 min-w-0">
+            Experience ≥
+            <Input type="number" min={0} max={60} placeholder="yrs" className="h-9 w-20" value={draft.min_experience} onChange={set("min_experience")} />
+            <span className="text-xs text-slate-400">yrs</span>
           </label>
           <select className={selectClass} value={draft.has_cv} onChange={set("has_cv")} aria-label="CV">
             <option value="">CV: any</option>
@@ -303,6 +321,7 @@ const UserManagementModule: React.FC = () => {
                         {row.full_name}
                       </button>
                       <div className="text-xs text-slate-500 truncate">{row.email}</div>
+                      <ContactLine row={row} className="mt-0.5" />
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-400">
                         <span className="lg:hidden truncate">{row.target_department?.department_name ?? "No target"}</span>
                         {row.cv ? (
@@ -373,6 +392,7 @@ const UserManagementModule: React.FC = () => {
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900 truncate">{row.full_name}</div>
                       <div className="text-xs text-slate-500 truncate">{row.email}</div>
+                      <ContactLine row={row} className="mt-1" />
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
                         <span>{row.target_department?.department_name ?? "No target"}</span>
                         <span aria-hidden>·</span>
@@ -422,6 +442,23 @@ const UserManagementModule: React.FC = () => {
 }
 
 export default UserManagementModule
+
+/** Phone, location and experience under the candidate's name; dashes are left out when unknown. */
+function ContactLine({ row, className = "" }: { row: CandidateRow; className?: string }) {
+  const experience = formatExperience(row.years_experience)
+  if (!row.phone && !row.location && !experience) return null
+  return (
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 min-w-0 ${className}`}>
+      {row.phone && (
+        <span className="inline-flex items-center gap-0.5 whitespace-nowrap"><Phone className="w-3 h-3" aria-hidden /> {row.phone}</span>
+      )}
+      {row.location && (
+        <span className="inline-flex items-center gap-0.5 min-w-0"><MapPin className="w-3 h-3 shrink-0" aria-hidden /> <span className="truncate">{row.location}</span></span>
+      )}
+      {experience && <span className="whitespace-nowrap">{experience} exp.</span>}
+    </div>
+  )
+}
 
 function SortHeader({
   label,
