@@ -1,368 +1,483 @@
-import {useEffect, useState} from "react"
-import { Input } from "../ui/input";
-import { BarChart, Briefcase, Calendar, Mail, Search, Send, TrendingUp, Users, X } from "lucide-react";
-import { Card } from "../ui/card";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
-import { useCandidateAssessmentHistory, useCandidates, useCandidateSkills } from "../../hooks/useCandidates";
-import type { CandidateAct } from "../../hooks/useCandidates";
-import { useAuth } from "../../context/AuthContext";
-import { Link } from "react-router-dom";
-import { Skeleton } from "../ui/skeleton";
-import type { Department } from "../../interface/settings.interface";
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
+import { useEffect, useMemo, useState } from "react"
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, RotateCcw, Search, Users } from "lucide-react"
+import { toast } from "react-toastify"
+import { Input } from "../ui/input"
+import { Button } from "../ui/button"
+import { Badge } from "../ui/badge"
+import { Skeleton } from "../ui/skeleton"
+import { useAuth } from "../../context/AuthContext"
+import { downloadCandidatesCsv, useCandidates } from "../../hooks/useCandidates"
+import type { CandidateFilters, CandidateRow } from "../../hooks/useCandidates"
+import { useDepartments, useSkills } from "../../hooks/useSettings"
+import { CandidateDrawer } from "./hiring/CandidateDrawer"
+import { PageControls } from "./hiring/PageControls"
+import { StatusBadge } from "./hiring/StatusControl"
+import { formatDate, formatPercent, PIPELINE_STATUSES, scoreClass, STATUS_LABEL } from "./hiring/pipeline"
+
+type Draft = {
+  search: string
+  department: string
+  result: string
+  min_score: string
+  max_score: string
+  skill: string
+  min_skill: string
+  has_cv: string
+  status: string
+  submitted_from: string
+  submitted_to: string
+}
+
+const EMPTY: Draft = {
+  search: "",
+  department: "",
+  result: "",
+  min_score: "",
+  max_score: "",
+  skill: "",
+  min_skill: "",
+  has_cv: "",
+  status: "",
+  submitted_from: "",
+  submitted_to: "",
+}
+
+const num = (value: string) => (value.trim() === "" || Number.isNaN(Number(value)) ? undefined : Number(value))
+
+/** Turns the form state into API filters (empty fields are omitted). */
+const toFilters = (draft: Draft): CandidateFilters => ({
+  search: draft.search.trim() || undefined,
+  department: draft.department || undefined,
+  result: (draft.result || undefined) as CandidateFilters["result"],
+  min_score: num(draft.min_score),
+  max_score: num(draft.max_score),
+  skill: draft.skill || undefined,
+  min_skill: draft.skill ? num(draft.min_skill) : undefined,
+  has_cv: draft.has_cv === "" ? undefined : draft.has_cv === "yes",
+  status: (draft.status || undefined) as CandidateFilters["status"],
+  submitted_from: draft.submitted_from || undefined,
+  submitted_to: draft.submitted_to || undefined,
+})
+
+const selectClass = "h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
 
 const UserManagementModule: React.FC = () => {
-  const {user} = useAuth()
-  const [filter, setFilter] = useState<'all' | 'success'>('all');
-  const [search, setSearch] = useState('');
+  const { user } = useAuth()
+  const { data: departments } = useDepartments()
+  const { data: allSkills } = useSkills()
+  const skills = useMemo(
+    () => (allSkills ?? []).filter(s => s.is_active !== false).sort((a, b) => a.skill_name.localeCompare(b.skill_name)),
+    [allSkills],
+  )
+
+  const [draft, setDraft] = useState<Draft>(EMPTY)
+  const [filters, setFilters] = useState<CandidateFilters>({})
+  const [sort, setSort] = useState("best_score")
+  const [order, setOrder] = useState<"asc" | "desc">("desc")
   const [page, setPage] = useState(1)
-  const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const limit = 20
-  const [selectedUser, setSelectedUser] = useState<CandidateAct >({} as CandidateAct);
-  const {data : usersData} = useCandidates({
-    enabled : !!user && user.role == "admin",
-    search : debouncedSearch,
-    page,
-    limit
-  })
-  const totalPages = usersData?.meta?.totalPages || 1;
+  const [limit, setLimit] = useState(20)
+  const [selected, setSelected] = useState<CandidateRow | null>(null)
+  const [reviewAttempt, setReviewAttempt] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  // Phones: filters fold behind a toggle so the list is reachable without scrolling past them.
+  const [showFilters, setShowFilters] = useState(false)
 
-  const getPageNumbers = () => {
-    const pages = [];
-    for (let i = 1; i <= totalPages; i++) {
-      pages.push(i);
-    }
-    return pages;
-  };
-  const { data : candidateSkills, isLoading : candidateSkillsLoading, } = useCandidateSkills(selectedUser?._id)
-
-  const { data : assessmentHistory, isLoading : assessmentHistoryLoading, } = useCandidateAssessmentHistory(selectedUser?._id)
+  // Debounce typing; selects apply on the next tick too, which keeps one code path.
   useEffect(() => {
-    const handler = setTimeout(() =>{
-      setDebouncedSearch(search)
+    const handle = setTimeout(() => {
+      setFilters(toFilters(draft))
       setPage(1)
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [search]);
+    }, 300)
+    return () => clearTimeout(handle)
+  }, [draft])
 
+  const { data, isLoading, isFetching, error } = useCandidates({
+    enabled: !!user && user.role === "admin",
+    ...filters,
+    sort,
+    order,
+    page,
+    limit,
+  })
 
-  // Helper to calculate Skill stats for a user
+  const rows = data?.data ?? []
+  const set = (key: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setDraft(d => ({ ...d, [key]: e.target.value }))
+  const activeFilterCount = Object.entries(draft).filter(([k, v]) => v !== "" && k !== "search").length
 
+  const toggleSort = (key: string) => {
+    if (sort === key) setOrder(o => (o === "asc" ? "desc" : "asc"))
+    else {
+      setSort(key)
+      setOrder(key === "name" || key === "target_department" ? "asc" : "desc")
+    }
+    setPage(1)
+  }
 
+  const exportCsv = async () => {
+    setExporting(true)
+    try {
+      await downloadCandidatesCsv({ ...filters, sort, order })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export failed")
+    } finally {
+      setExporting(false)
+    }
+  }
 
-  const handleInvite = () => {
-    if (!selectedUser) return;
-    const subject = encodeURIComponent("Interview Invitation - Workervet");
-    const body = encodeURIComponent(`Dear ${selectedUser.full_name},\n\nWe were impressed with your recent assessment results on Workervet. We would like to invite you for an interview to discuss potential opportunities.\n\nPlease let us know your availability for the coming week.\n\nBest regards,\nThe Hiring Team`);
-    window.location.href = `mailto:${selectedUser.email}?subject=${subject}&body=${body}`;
-  };
+  const open = (row: CandidateRow, attemptId?: string | null) => {
+    setReviewAttempt(attemptId ?? null)
+    setSelected(row)
+  }
+
+  const scopeName = filters.department ? departments?.find(d => d._id === filters.department)?.department_name : null
+  // A skill being filtered or sorted on gets its own column; the rest stay in the compact strip.
+  const focusSkillId = sort.startsWith("skill:") ? sort.slice(6) : filters.skill
+  const focusSkill = skills.find(s => s._id === focusSkillId)
+  const columnCount = 6 + (focusSkill ? 1 : 0)
+
+  const sortOptions = [
+    { value: "best_score", label: "Best score" },
+    { value: "last_submitted", label: "Last submitted" },
+    { value: "name", label: "Name" },
+    { value: "target_department", label: "Target department" },
+    { value: "attempts", label: "Attempts" },
+    { value: "status", label: "Pipeline stage" },
+    { value: "registered", label: "Registered" },
+    ...skills.map(s => ({ value: `skill:${s._id}`, label: `Skill: ${s.skill_name}` })),
+  ]
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-end gap-4 border-b border-slate-200 pb-6">
+    <div className="space-y-5">
+      <div className="flex flex-col md:flex-row justify-between md:items-end gap-4 border-b border-slate-200 pb-5">
         <div>
-           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Candidate Management</h2>
-           <p className="text-slate-500 mt-1">Monitor candidate registrations, assessment history, and certifications.</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Candidates</h2>
+          <p className="text-slate-500 mt-1">
+            Rank, filter and compare candidates by their best submitted score. Click a candidate for details and answers.
+          </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-           <div className="relative">
-             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-             <Input 
-                placeholder="Search candidates..." 
-                className="pl-9 w-full sm:w-64"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-             />
-           </div>
-           <div className="flex p-1 bg-white border border-slate-200 rounded-lg shadow-sm">
-             <button 
-               onClick={() => setFilter('all')}
-               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${filter === 'all' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}
-             >
-               All
-             </button>
-             <button 
-               onClick={() => setFilter('success')}
-               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${filter === 'success' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-slate-900'}`}
-             >
-               Certified
-             </button>
-           </div>
-        </div>
+        <Button variant="outline" className="self-start md:self-auto" onClick={exportCsv} disabled={exporting || !data?.meta.total}>
+          <Download className="w-4 h-4 mr-2" /> {exporting ? "Exporting…" : `Export CSV${data?.meta.total ? ` (${data.meta.total})` : ""}`}
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {usersData?.data?.length === 0 ? (
-          <div className="col-span-full text-center py-20 bg-white rounded-xl border border-dashed border-slate-200">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-               <Users className="w-8 h-8 text-slate-300" />
-            </div>
-            <h3 className="text-lg font-medium text-slate-900">No candidates found</h3>
-            <p className="text-slate-500">Try adjusting your filters or search terms.</p>
+      {/* Filters */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div className="relative sm:col-span-2 lg:col-span-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input placeholder="Search name, email, phone or department…" className="pl-9" value={draft.search} onChange={set("search")} />
           </div>
-        ) : (
-          usersData?.data?.map((user, idx) => (
-            <Card key={idx} className="flex flex-col h-full hover:shadow-lg transition-all duration-200 border-slate-200 overflow-hidden group">
-              <div className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                   <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-lg ring-4 ring-white shadow-sm group-hover:bg-blue-100 group-hover:text-blue-700 transition-colors">
-                         {user.full_name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase()}
-                      </div>
-                      <div>
-                         <h3 className="font-bold text-base text-slate-900 leading-tight">{user.full_name}</h3>
-                         <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                           <Mail className="w-3 h-3" /> {user.email}
-                         </div>
-                      </div>
-                   </div>
-                </div>
-
-                <div className="space-y-3 mb-6">
-                   <div className="bg-slate-50 rounded-lg p-3 space-y-2 text-sm border border-slate-100">
-                      {user.target_department && (
-                        <div className="flex items-center justify-between">
-                           <span className="text-slate-500 text-xs uppercase tracking-wider font-semibold">Target</span>
-                           <span className="font-medium text-slate-700 text-right">{(user.target_department as Department).department_name}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between">
-                         <span className="text-slate-500 text-xs uppercase tracking-wider font-semibold">Phone</span>
-                         <span className="font-medium text-slate-700">{user.phone || 'N/A'}</span>
-                      </div>
-                      {user.cv.filename && (
-                         <div className="flex items-center justify-between">
-                            <span className="text-slate-500 text-xs uppercase tracking-wider font-semibold">CV</span>
-                            <Link to={user.cv.url} target="_blank" className="font-medium text-blue-600 truncate max-w-[120px]" title={user.cv.filename}>{user.cv.filename}</Link>
-                         </div>
-                      )}
-                   </div>
-                </div>
-                
-                <Button 
-                    variant="outline" 
-                    className="w-full text-indigo-600 border-indigo-100 hover:bg-indigo-50"
-                    onClick={() => setSelectedUser(()=> user)}
-                >
-                    <BarChart className="w-4 h-4 mr-2" /> View Performance
-                </Button>
-              </div>
-
-              <div className="mt-auto bg-slate-50/50 border-t border-slate-100 p-4">
-                 <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                   <Briefcase className="w-3 h-3" /> Recent Activity
-                 </h4>
-                 <div className="space-y-2 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-                    {user?.recent_activity ? ( <div className="flex items-center justify-between bg-white p-2.5 rounded border border-slate-200 shadow-sm">
-                           <div className="min-w-0 flex-1 mr-2">
-                              <div className="font-medium text-xs text-slate-900 truncate" title={user?.recent_activity.department_name}>
-                                 {user?.recent_activity.department_name}
-                              </div>
-                              <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                                 <Calendar className="w-3 h-3" /> {new Date(user?.recent_activity.submitted_at).toLocaleDateString()}
-                              </div>
-                           </div>
-                           <Badge variant={user?.recent_activity?.result == "pass" ? "success" : "destructive"} className="h-5 px-1.5 text-[9px] uppercase">
-                             {user?.recent_activity?.result == "pass" ? "Pass" : "Fail"}
-                           </Badge>
-                        </div>) : (
-                      <div className="text-center py-2 text-sm text-slate-400 italic bg-white rounded border border-dashed border-slate-200">
-                        No assessments taken
-                      </div>
-                    )}
-                 </div>
-              </div>
-            </Card>
-          ))
+          <Button
+            type="button"
+            variant="outline"
+            className="sm:hidden"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters(v => !v)}
+          >
+            {showFilters ? "Hide filters" : `Filters${activeFilterCount ? ` (${activeFilterCount})` : ""}`}
+          </Button>
+          <select className={`${selectClass} ${showFilters ? "" : "hidden sm:block"}`} value={draft.department} onChange={set("department")} aria-label="Department">
+            <option value="">All departments</option>
+            {departments?.map(d => (
+              <option key={d._id} value={d._id}>{d.department_name}</option>
+            ))}
+          </select>
+          <select className={`${selectClass} ${showFilters ? "" : "hidden sm:block"}`} value={draft.result} onChange={set("result")} aria-label="Result">
+            <option value="">Any result</option>
+            <option value="pass">Passed (certified)</option>
+            <option value="fail">Failed</option>
+            <option value="not_taken">Not taken</option>
+          </select>
+          <select className={`${selectClass} ${showFilters ? "" : "hidden sm:block"}`} value={draft.status} onChange={set("status")} aria-label="Pipeline status">
+            <option value="">Any pipeline status</option>
+            {PIPELINE_STATUSES.map(s => (
+              <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+            ))}
+            <option value="none">Not applied to a job</option>
+          </select>
+        </div>
+        <div className={`${showFilters ? "flex" : "hidden sm:flex"} flex-wrap items-center gap-x-5 gap-y-3 text-sm`}>
+          <label className="flex flex-wrap items-center gap-1.5 text-slate-600 min-w-0">
+            Score %
+            <Input type="number" min={0} max={100} placeholder="min" className="h-9 w-20" value={draft.min_score} onChange={set("min_score")} />
+            –
+            <Input type="number" min={0} max={100} placeholder="max" className="h-9 w-20" value={draft.max_score} onChange={set("max_score")} />
+          </label>
+          <label className="flex flex-wrap items-center gap-1.5 text-slate-600 min-w-0">
+            <select className={selectClass} value={draft.skill} onChange={set("skill")} aria-label="Skill">
+              <option value="">Skill…</option>
+              {skills.map(s => (
+                <option key={s._id} value={s._id}>{s.skill_name}</option>
+              ))}
+            </select>
+            ≥
+            <Input type="number" min={0} max={100} placeholder="%" className="h-9 w-20" value={draft.min_skill} onChange={set("min_skill")} disabled={!draft.skill} />
+          </label>
+          <select className={selectClass} value={draft.has_cv} onChange={set("has_cv")} aria-label="CV">
+            <option value="">CV: any</option>
+            <option value="yes">Has CV</option>
+            <option value="no">No CV</option>
+          </select>
+          <fieldset className="w-full sm:w-auto min-w-0">
+            <legend className="sr-only">Submitted between</legend>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1.5 text-slate-600">
+              <span className="hidden sm:inline">Submitted</span>
+              <label className="flex flex-col gap-1 sm:block min-w-0">
+                <span className="text-xs sm:sr-only">Submitted from</span>
+                <Input type="date" className="h-9 w-full sm:w-[10.5rem] pr-2 text-sm" value={draft.submitted_from} onChange={set("submitted_from")} />
+              </label>
+              <span className="hidden sm:inline" aria-hidden>–</span>
+              <label className="flex flex-col gap-1 sm:block min-w-0">
+                <span className="text-xs sm:sr-only">to</span>
+                <Input type="date" className="h-9 w-full sm:w-[10.5rem] pr-2 text-sm" value={draft.submitted_to} onChange={set("submitted_to")} />
+              </label>
+            </div>
+          </fieldset>
+          {(activeFilterCount > 0 || draft.search) && (
+            <Button variant="ghost" size="sm" onClick={() => setDraft(EMPTY)}>
+              <RotateCcw className="w-4 h-4 mr-1" /> Reset
+            </Button>
+          )}
+        </div>
+        {scopeName && (
+          <p className="text-xs text-slate-500">Scores, attempts and dates are for <strong>{scopeName}</strong> attempts only. Skill % always covers all submitted attempts.</p>
         )}
       </div>
 
-      {totalPages > 1 && (
-        <Pagination className="mt-2">
-          <PaginationPrevious
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-          />
-          <PaginationContent>
-            {getPageNumbers().map((num) => (
-              <PaginationItem key={num}>
-                <PaginationLink
-                  isActive={num === page}
-                  onClick={() => setPage(num)}
-                >
-                  {num}
-                </PaginationLink>
-              </PaginationItem>
-            ))}
-          </PaginationContent>
-          <PaginationNext
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          />
-        </Pagination>
-      )}
-
-      {/* Performance Modal */}
-      {(selectedUser?._id && !assessmentHistoryLoading && !candidateSkillsLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                    <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold">
-                            {selectedUser.full_name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase()}
-                        </div>
-                        <div>
-                            <h3 className="text-lg font-bold text-slate-900">{selectedUser.full_name}</h3>
-                            <p className="text-sm text-slate-500">{(selectedUser.target_department as Department).department_name || "No Dept"}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button onClick={handleInvite} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                          <Send className="w-4 h-4 mr-2" /> Invite to Interview
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
-                          <X className="w-5 h-5 text-slate-400 hover:text-slate-900" />
-                      </Button>
-                    </div>
-                </div>
-                
-                <div className="p-6 overflow-y-auto custom-scrollbar space-y-8">
-                    {/* Stats Row */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                          <p className="text-xs text-slate-500 uppercase font-semibold">Total Assessments</p>
-                          <p className="text-2xl font-bold text-slate-900 mt-1">{candidateSkills?.total_assessments || 0}</p>
-                      </div>
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                          <p className="text-xs text-slate-500 uppercase font-semibold">Pass Rate</p>
-                          <p className="text-2xl font-bold text-emerald-600 mt-1">{candidateSkills?.pass_rate || 0}%</p>
-                      </div>
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                          <p className="text-xs text-slate-500 uppercase font-semibold">Avg. Score</p>
-                          <p className="text-2xl font-bold text-blue-600 mt-1">{candidateSkills?.avg_score || 0}%</p>
-                      </div>
-                    </div>
-
-                    {/* Skill Breakdown */}
-                    <div>
-                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <TrendingUp className="w-4 h-4" /> Skill Competency Profile
-                        </h4>
-                        <div className="grid grid-cols-1 gap-4">
-                            {
-                            candidateSkillsLoading  ? Array.from({ length: 5 }).map((_, idx) => <SkillStatSkeleton key={idx} />) :
-                            candidateSkills?.skills?.map((stat) => (
-                                <div key={stat.skill_id} className="space-y-1.5">
-                                    <div className="flex justify-between text-sm">
-                                        <span className="font-medium text-slate-700">{stat.skill_name}</span>
-                                        <span className="text-slate-500 font-mono">{stat?.percentage?.toFixed(2) || 0}%</span>
-                                    </div>
-                                    <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                                        <div 
-                                            className={`h-full rounded-full transition-all duration-500 ${
-                                                stat.percentage! >= 80 ? 'bg-emerald-500' : 
-                                                stat.percentage! >= 60 ? 'bg-blue-500' : 
-                                                stat?.message ? 'bg-slate-300' : 'bg-amber-500'
-                                            }`} 
-                                            style={{ width: `${stat?.percentage || 0}%` }}
-                                        />
-                                    </div>
-                                    {stat?.message && <p className="text-[10px] text-slate-400">Not yet tested</p>}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* History Table */}
-                    <div>
-                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <Briefcase className="w-4 h-4" /> Assessment History
-                        </h4>
-                        <div className="border rounded-lg overflow-hidden">
-                            <table className="w-full text-sm text-left">
-                                <thead className="bg-slate-50 text-slate-500 font-medium">
-                                    <tr>
-                                        <th className="px-4 py-3">Date</th>
-                                        <th className="px-4 py-3">Context</th>
-                                        <th className="px-4 py-3">Score</th>
-                                        <th className="px-4 py-3 text-right">Result</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    {
-                                    assessmentHistoryLoading ?  Array.from({ length: 5 }).map((_, idx) => <AssessmentRowSkeleton key={idx} />) :
-                                    assessmentHistory?.length === 0 ? (
-                                        <tr><td colSpan={4} className="px-4 py-8 text-center text-slate-400">No history available</td></tr>
-                                    ) : (
-                                        assessmentHistory?.map((a,idx) => (
-                                            <tr key={idx} className="hover:bg-slate-50/50">
-                                                <td className="px-4 py-3 text-slate-600">{new Date(a.date).toLocaleDateString()}</td>
-                                                <td className="px-4 py-3 font-medium text-slate-900">
-                                                    {a.department_name}
-                                                    {a.job_name && <span className="ml-2 text-xs font-normal text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Job App</span>}
-                                                </td>
-                                                <td className="px-4 py-3 text-slate-600">{a.score} ({a.percentage}%)</td>
-                                                <td className="px-4 py-3 text-right">
-                                                    <Badge variant={a.result == "pass" ? "success" : "destructive"}>
-                                                        {a.result == "pass"  ? "PASS" : "FAIL"}
-                                                    </Badge>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
+      {/* Table */}
+      <div className={`rounded-xl border border-slate-200 bg-white overflow-hidden transition-opacity ${isFetching && !isLoading ? "opacity-70" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-sm text-slate-600">
+          <span>{data ? `${data.meta.total} candidate${data.meta.total === 1 ? "" : "s"}` : "Loading…"}</span>
+          <label className="flex items-center gap-2">
+            Sort by
+            <select className={selectClass} value={sort} onChange={e => { const v = e.target.value; setSort(v); setOrder(v === "name" || v === "target_department" ? "asc" : "desc"); setPage(1) }}>
+              {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <Button variant="outline" size="sm" aria-label="Toggle sort order" onClick={() => { setOrder(o => (o === "asc" ? "desc" : "asc")); setPage(1) }}>
+              {order === "asc" ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+            </Button>
+          </label>
         </div>
-      )}
-    </div>
-  );
-};
+        <table className="hidden sm:table w-full table-fixed text-sm text-left">
+          <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide border-b border-slate-200">
+            <tr>
+              <SortHeader label="Candidate" field="name" sort={sort} order={order} onSort={toggleSort} />
+              <SortHeader label="Target dept." field="target_department" sort={sort} order={order} onSort={toggleSort} className="hidden lg:table-cell w-44" />
+              <SortHeader label="Best score" field="best_score" sort={sort} order={order} onSort={toggleSort} className="w-36 lg:w-44" />
+              {focusSkill && (
+                <SortHeader label={focusSkill.skill_name} field={`skill:${focusSkill._id}`} sort={sort} order={order} onSort={toggleSort} className="w-24 bg-indigo-50/60 text-indigo-700" />
+              )}
+              <th className="hidden md:table-cell w-[16.5rem] px-3 py-2.5 font-medium">Skills</th>
+              <SortHeader label="Pipeline" field="status" sort={sort} order={order} onSort={toggleSort} className="w-28" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {isLoading ? (
+              Array.from({ length: 8 }).map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={columnCount} className="px-3 py-3"><Skeleton className="h-8 w-full" /></td>
+                </tr>
+              ))
+            ) : error ? (
+              <tr>
+                <td colSpan={columnCount} className="px-3 py-12 text-center text-rose-600">
+                  {error instanceof Error ? error.message : "Failed to load candidates"}
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={columnCount} className="px-3 py-16 text-center">
+                  <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="font-medium text-slate-900">No candidates match</p>
+                  <p className="text-slate-500">Try removing a filter.</p>
+                </td>
+              </tr>
+            ) : (
+              rows.map(row => {
+                const focusPct = focusSkill ? row.skills.find(k => k.skill_id === focusSkill._id)?.percentage ?? null : null
+                return (
+                  <tr key={row._id} className="hover:bg-slate-50 cursor-pointer align-top" onClick={() => open(row)}>
+                    <td className="px-3 py-3 min-w-0">
+                      <button type="button" className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-indigo-700" onClick={e => { e.stopPropagation(); open(row) }}>
+                        {row.full_name}
+                      </button>
+                      <div className="text-xs text-slate-500 truncate">{row.email}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-400">
+                        <span className="lg:hidden truncate">{row.target_department?.department_name ?? "No target"}</span>
+                        {row.cv ? (
+                          <a href={row.cv.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-blue-600 hover:underline" title={row.cv.filename} onClick={e => e.stopPropagation()}>
+                            <FileText className="w-3 h-3" /> CV
+                          </a>
+                        ) : (
+                          <span>No CV</span>
+                        )}
+                      </div>
+                      <SkillStrip skills={row.skills} className="mt-2 md:hidden" />
+                    </td>
+                    <td className="hidden lg:table-cell px-3 py-3 text-slate-700 truncate">{row.target_department?.department_name ?? "—"}</td>
+                    <td className="px-3 py-3">
+                      {row.best_score === null ? (
+                        <span className="text-xs text-slate-400">Not taken</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-left"
+                          title="Review answers of this attempt"
+                          onClick={e => { e.stopPropagation(); open(row, row.best_attempt_id) }}
+                        >
+                          <span className={`font-semibold tabular-nums ${scoreClass(row.best_score)}`}>{formatPercent(row.best_score)}</span>{" "}
+                          <Badge variant={row.best_result === "pass" ? "success" : "destructive"} className="h-4 px-1 text-[9px] uppercase align-middle">
+                            {row.best_result === "pass" ? "Pass" : "Fail"}
+                          </Badge>
+                          <div className="text-[11px] text-slate-400 truncate">
+                            {row.attempts} attempt{row.attempts === 1 ? "" : "s"} · {formatDate(row.last_submitted_at)}
+                          </div>
+                          {!filters.department && row.score_department && (
+                            <div className="text-[11px] text-slate-400 truncate">{row.score_department.department_name}</div>
+                          )}
+                        </button>
+                      )}
+                    </td>
+                    {focusSkill && (
+                      <td className={`px-3 py-3 bg-indigo-50/40 font-semibold tabular-nums ${scoreClass(focusPct)}`}>{formatPercent(focusPct)}</td>
+                    )}
+                    <td className="hidden md:table-cell px-3 py-3">
+                      <SkillStrip skills={row.skills} focus={focusSkill?._id} />
+                    </td>
+                    <td className="px-3 py-3"><StatusBadge status={row.pipeline_status} /></td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
 
+        {/* Phones: one card per candidate instead of a squeezed table. */}
+        <ul className="sm:hidden divide-y divide-slate-100">
+          {isLoading ? (
+            Array.from({ length: 5 }).map((_, i) => <li key={i} className="p-4"><Skeleton className="h-20 w-full" /></li>)
+          ) : error ? (
+            <li className="p-8 text-center text-rose-600">{error instanceof Error ? error.message : "Failed to load candidates"}</li>
+          ) : rows.length === 0 ? (
+            <li className="p-10 text-center">
+              <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p className="font-medium text-slate-900">No candidates match</p>
+              <p className="text-sm text-slate-500">Try removing a filter.</p>
+            </li>
+          ) : (
+            rows.map(row => (
+              <li key={row._id}>
+                <button type="button" onClick={() => open(row)} className="w-full text-left p-4 active:bg-slate-50">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">{row.full_name}</div>
+                      <div className="text-xs text-slate-500 truncate">{row.email}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                        <span>{row.target_department?.department_name ?? "No target"}</span>
+                        <span aria-hidden>·</span>
+                        <span>{row.cv ? "CV" : "No CV"}</span>
+                        {row.pipeline_status && <StatusBadge status={row.pipeline_status} />}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {row.best_score === null ? (
+                        <span className="text-xs text-slate-400">Not taken</span>
+                      ) : (
+                        <>
+                          <div className={`text-xl font-bold tabular-nums leading-none ${scoreClass(row.best_score)}`}>{formatPercent(row.best_score)}</div>
+                          <div className="mt-1 text-[11px] text-slate-400">
+                            {row.best_result === "pass" ? "Pass" : "Fail"} · {row.attempts} attempt{row.attempts === 1 ? "" : "s"}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <SkillStrip skills={row.skills} focus={focusSkill?._id} className="mt-3" />
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+        <div className="border-t border-slate-100 px-4 py-3">
+          <PageControls
+            page={page}
+            totalPages={data?.meta.totalPages ?? 1}
+            total={data?.meta.total ?? 0}
+            limit={limit}
+            onPage={setPage}
+            onLimit={l => { setLimit(l); setPage(1) }}
+            noun="candidates"
+          />
+        </div>
+      </div>
+
+      <CandidateDrawer
+        candidate={selected}
+        attemptId={reviewAttempt}
+        onClose={() => { setSelected(null); setReviewAttempt(null) }}
+      />
+    </div>
+  )
+}
 
 export default UserManagementModule
 
-
-function AssessmentRowSkeleton() {
+function SortHeader({
+  label,
+  field,
+  sort,
+  order,
+  onSort,
+  className = "",
+}: {
+  label: string
+  field: string
+  sort: string
+  order: "asc" | "desc"
+  onSort: (field: string) => void
+  className?: string
+}) {
+  const active = sort === field
+  const Icon = !active ? ArrowUpDown : order === "asc" ? ArrowUp : ArrowDown
   return (
-    <tr className="animate-pulse hover:bg-slate-50/50">
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-24" />
-      </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-48" />
-      </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-16" />
-      </td>
-      <td className="px-4 py-3 text-right">
-        <Skeleton className="h-5 w-12 rounded-full" />
-      </td>
-    </tr>
-  );
+    <th className={`px-3 py-2.5 font-medium whitespace-nowrap truncate ${className}`} aria-sort={active ? (order === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={`inline-flex items-center gap-1 uppercase hover:text-slate-900 ${active ? "text-slate-900" : ""}`}
+      >
+        {label}
+        <Icon className={`w-3 h-3 ${active ? "" : "opacity-40"}`} />
+      </button>
+    </th>
+  )
 }
 
+/** "Truth-Telling" → "TT", "Integrity" → "INT" (so "Trust" and "Truth-Telling" don't collide). */
+const skillAbbrev = (name: string) => {
+  const words = name.split(/[\s\-&/]+/).filter(Boolean)
+  return (words.length > 1 ? words.map(w => w[0]).join("").slice(0, 3) : name.slice(0, 3)).toUpperCase()
+}
 
-function SkillStatSkeleton() {
+/** All skills as one row of small colour-coded cells; hover (or screen reader) gives name and %. */
+function SkillStrip({ skills, focus, className = "" }: { skills: CandidateRow["skills"]; focus?: string; className?: string }) {
+  if (!skills.some(s => s.percentage !== null)) return <span className={`text-xs text-slate-400 ${className}`}>Not assessed</span>
+  const cell = (pct: number | null) =>
+    pct === null ? "bg-slate-50 text-slate-300" : pct >= 80 ? "bg-emerald-100 text-emerald-800" : pct >= 50 ? "bg-blue-50 text-blue-800" : "bg-rose-50 text-rose-700"
   return (
-    <div className="space-y-1.5 animate-pulse">
-      {/* Name and percentage row */}
-      <div className="flex justify-between text-sm">
-        <div className="h-3 w-24 bg-slate-200 rounded"></div>
-        <div className="h-3 w-10 bg-slate-200 rounded"></div>
-      </div>
-
-      {/* Progress bar */}
-      <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-        <div className="h-full w-3/4 bg-slate-300 rounded-full"></div>
-      </div>
-
-      {/* Optional message */}
-      <div className="h-3 w-16 bg-slate-200 rounded text-[10px]"></div>
-    </div>
-  );
+    <ul className={`flex flex-wrap gap-1 ${className}`} aria-label="Skill scores">
+      {skills.map(s => (
+        <li
+          key={s.skill_id}
+          title={`${s.skill_name}: ${s.percentage === null ? "not tested" : formatPercent(s.percentage)}`}
+          aria-label={`${s.skill_name} ${s.percentage === null ? "not tested" : formatPercent(s.percentage)}`}
+          className={`w-[1.6rem] rounded text-center leading-tight py-0.5 ${cell(s.percentage)} ${focus === s.skill_id ? "ring-2 ring-indigo-400" : ""}`}
+        >
+          <div className="text-[8px] uppercase tracking-tight opacity-70">{skillAbbrev(s.skill_name)}</div>
+          <div className="text-[10px] font-semibold tabular-nums">{s.percentage === null ? "–" : Math.round(s.percentage)}</div>
+        </li>
+      ))}
+    </ul>
+  )
 }

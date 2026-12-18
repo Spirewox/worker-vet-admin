@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
 import type { IJob } from "../interface/job.interface";
-import type { Department } from "../interface/settings.interface";
+import type { PipelineStatus } from "./useCandidates";
 
 export interface JobRes{ 
   data : IJob[],
@@ -14,10 +14,20 @@ export interface JobRes{
   }
 }
 
+/** One ranked applicant: best submitted score in the job's department + skill breakdown. */
 export interface JobApplicant {
   _id: string;
+  status: PipelineStatus;
   is_certified: boolean;
-  createdAt: Date;
+  createdAt: string;
+  updatedAt?: string;
+  rank: number | null;
+  best_score: number | null;
+  best_result: "pass" | "fail" | null;
+  best_attempt_id: string | null;
+  best_submitted_at: string | null;
+  attempts: number;
+  skills: { skill_id: string; skill_name: string; percentage: number | null }[];
   applicant: {
     _id: string;
     full_name: string;
@@ -26,22 +36,45 @@ export interface JobApplicant {
     cv?: {
       filename: string;
       url: string;
-    };
-    target_department: null | string | Department;
+    } | null;
+    target_department: null | { _id: string; department_name: string };
   };
+}
+
+export interface JobApplicantsSummary {
+  total: number;
+  by_status: Record<PipelineStatus, number>;
+  average_score: number | null;
+  scored: number;
+}
+
+export type ApplicantSort = "score" | "applied" | "name" | "status";
+
+export interface JobApplicantsParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: PipelineStatus;
+  sort?: ApplicantSort;
+  order?: "asc" | "desc";
 }
 
 export interface JobApplicantsRes {
   data: JobApplicant[];
+  summary: JobApplicantsSummary;
   meta: {
     page: number;
     limit: number;
     total: number;
     totalPages: number;
+    sort: ApplicantSort;
+    order: "asc" | "desc";
+    status: PipelineStatus | null;
     search: string | null;
     job: {
       _id: string;
       job_title: string;
+      department: { _id: string; department_name: string } | null;
     };
   };
 }
@@ -60,12 +93,11 @@ const fetchJobs = async (params ?: {page ?: number, limit ?: number, search ?: s
   return response as JobRes
 };
 
-const fetchJobApplicants = async (jobId: string, params?: { page?: number; limit?: number; search?: string }) => {
+const fetchJobApplicants = async (jobId: string, params?: JobApplicantsParams) => {
   const queryParams = new URLSearchParams();
-  if (params?.page) queryParams.append('page', String(params.page));
-  if (params?.limit) queryParams.append('limit', String(params.limit));
-  if (params?.search) queryParams.append('search', String(params.search));
-
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== null && value !== "") queryParams.append(key, String(value));
+  }
   const endpoint = `jobs/${jobId}/applicants?${queryParams.toString()}`;
   const response = await axiosGet(endpoint, true);
   return response as JobApplicantsRes;
@@ -84,12 +116,14 @@ export const useJobs = (enabled : boolean, params ?: {page ?: number, limit ?: n
 export const useJobApplicants = (
   enabled: boolean,
   jobId?: string,
-  params?: { page?: number; limit?: number; search?: string },
+  params?: JobApplicantsParams,
 ) => {
   return useQuery({
     queryKey: ["job-applicants", jobId, params],
     enabled: enabled && !!jobId,
     queryFn: () => fetchJobApplicants(jobId!, params),
+    // Keep the old page visible while paging/sorting the same job; never show another job's list.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === jobId ? previous : undefined),
     retry: false,
   });
 };

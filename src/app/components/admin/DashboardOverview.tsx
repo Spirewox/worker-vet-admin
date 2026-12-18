@@ -27,34 +27,33 @@ const DashboardOverviewModule: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Total Candidates" 
-          value={metric?.totalCandidates || 0} 
+          value={formatCount(metric?.totalCandidates)} 
           icon={<Users className="w-5 h-5 text-blue-600" />} 
-          description="Registered users"
-          trend={`+${metric?.totalCandidatesMoM}% this month`}
-          trendUp={true}
+          description="Active candidates"
+          trend={metric ? `${signed(metric.candidatesThisMonth)} this month` : undefined}
+          trendUp={(metric?.candidatesThisMonth ?? 0) > 0}
         />
         <StatCard 
-          title="Assessments Taken" 
-          value={metric?.assessmentsTaken || 0} 
+          title="Assessments Completed" 
+          value={formatCount(metric?.assessmentsCompleted)} 
           icon={<FileText className="w-5 h-5 text-blue-600" />} 
-          description="Total completions"
-          trend={`+${metric?.assessmentsPassed}% this month`}
-          trendUp={true}
+          description="All submitted attempts"
+          trend={metric ? `${signed(metric.assessmentsThisMonth)} this month` : undefined}
+          trendUp={(metric?.assessmentsThisMonth ?? 0) > 0}
         />
         <StatCard 
-          title="Avg. Pass Rate" 
-          value={`${metric?.avgPassRate || 0}%`} 
+          title="Pass Rate" 
+          value={`${formatPercent(metric?.passRate)}%`} 
           icon={<Activity className="w-5 h-5 text-emerald-600" />} 
-          description="Across all departments"
-          trend={`${metric?.passRateMoM}% this month`}
-          trendUp={false}
+          description={metric ? `${metric.candidatesPassed} of ${metric.candidatesAssessed} passed (best attempt)` : "Best attempt per department"}
+          trend={metric ? passRateTrend(metric.passRateChange, metric.passRateThisMonth) : undefined}
+          trendUp={(metric?.passRateChange ?? 0) > 0}
         />
         <StatCard  
           title="Active Jobs" 
-          value={metric?.activeJobsCount || 0} 
+          value={formatCount(metric?.activeJobsCount)} 
           icon={<Briefcase className="w-5 h-5 text-purple-600" />} 
-          description="Open positions"
-          trend="Stable"
+          description="Open job postings"
         />
       </div>
 
@@ -65,7 +64,7 @@ const DashboardOverviewModule: React.FC = () => {
              <CardTitle className="flex items-center gap-2">
                <BarChart3 className="w-5 h-5 text-slate-500" /> Department Performance
              </CardTitle>
-             <CardDescription>Assessment volume and pass rates by department.</CardDescription>
+             <CardDescription>Each candidate counted once per department, by their best submitted attempt.</CardDescription>
            </CardHeader>
            <CardContent>
              {passRates?.length === 0 ? (
@@ -78,7 +77,9 @@ const DashboardOverviewModule: React.FC = () => {
                    <div key={stat.department_name} className="space-y-2">
                      <div className="flex justify-between text-sm">
                        <span className="font-medium text-slate-700">{stat.department_name}</span>
-                       <span className="text-slate-500">{stat.total_passed}/{stat.total_people} passed ({stat.percentage || 0}%)</span>
+                       <span className="text-slate-500">
+                         {stat.total_people} {stat.total_people === 1 ? "candidate" : "candidates"} · {stat.total_passed} passed ({formatPercent(stat.percentage)}%)
+                       </span>
                      </div>
                      <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
                         <div className="bg-blue-600 h-full" style={{ width: `${stat.percentage || 0}%` }}></div>
@@ -113,7 +114,7 @@ const DashboardOverviewModule: React.FC = () => {
                        </div>
                        <div className="text-right">
                           <Badge variant={activity.result == "pass" ? 'success' : 'destructive'} className="text-[10px] h-5 px-1.5">
-                            {activity?.percentage}%
+                            {formatPercent(activity?.percentage)}%
                           </Badge>
                           <p className="text-[10px] text-slate-400 mt-1">{activity?.submitted_at && new Date(activity?.submitted_at).toLocaleDateString()}</p>
                        </div>
@@ -131,7 +132,7 @@ const DashboardOverviewModule: React.FC = () => {
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-slate-500" /> Skill Analysis
           </CardTitle>
-          <CardDescription>Aggregate performance across core competencies.</CardDescription>
+          <CardDescription>Average score per active skill across submitted assessments.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
@@ -139,17 +140,18 @@ const DashboardOverviewModule: React.FC = () => {
               performanceSkillsLoading ? (
                 Array.from({ length: 6 }).map((_, i) => <SkillCardSkeleton key={i} />)
               ) : performaceSkills && performaceSkills.length > 0 ? (performaceSkills?.map(skill => {
-              const score = Number(skill?.average_percentage?.toFixed(2)); // use actual data
+              const score = skill.average_percentage;
               // Determine color based on score
               let color = "text-emerald-600 bg-emerald-50 border-emerald-100";
-              if (score < 75) color = "text-amber-600 bg-amber-50 border-amber-100";
+              if (score === null) color = "text-slate-500 bg-slate-50 border-slate-200";
+              else if (score < 75) color = "text-amber-600 bg-amber-50 border-amber-100";
 
               return (
                 <div
                   key={skill.skill_id}
                   className={`p-4 rounded-xl border flex flex-col items-center justify-center text-center ${color}`}
                 >
-                  <span className="text-2xl font-bold">{score}%</span>
+                  <span className="text-2xl font-bold">{score === null ? "—" : `${formatPercent(score)}%`}</span>
                   <span className="text-xs font-medium uppercase tracking-wide opacity-80 mt-1">
                     {skill.skill_name}
                   </span>
@@ -165,6 +167,22 @@ const DashboardOverviewModule: React.FC = () => {
 };
 
 export default DashboardOverviewModule;
+
+const formatCount = (value?: number | null) => (value ?? 0).toLocaleString();
+
+/** One decimal at most, never NaN. */
+const formatPercent = (value?: number | null) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? String(Math.round(n * 10) / 10) : "0";
+};
+
+const signed = (value: number) => (value > 0 ? `+${value.toLocaleString()}` : value.toLocaleString());
+
+const passRateTrend = (change: number | null, thisMonth: number | null) => {
+  if (change !== null) return `${change > 0 ? "+" : ""}${formatPercent(change)} pts vs last month`;
+  if (thisMonth !== null) return `${formatPercent(thisMonth)}% this month`;
+  return "No attempts this month";
+};
 
 const EmptySkillState = () => (
   <div className="col-span-full flex items-center justify-center h-28 rounded-xl border border-dashed text-sm text-slate-500">

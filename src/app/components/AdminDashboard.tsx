@@ -16,26 +16,37 @@ import {
   UserCog,
   Settings,
 } from 'lucide-react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
-  const location = useLocation();
-  const navigate = useNavigate();
+type NavItem = { to: string; label: string; short: string; icon: React.ComponentType<{ className?: string }>; end?: boolean };
 
-  const isActive = (path: string) =>
-    location.pathname === path ||
-    (path === '/admin' && location.pathname === '/admin');
+// Daily hiring work first; account set-up after the divider.
+const PRIMARY_NAV: NavItem[] = [
+  { to: '/admin', label: 'Dashboard', short: 'Home', icon: LayoutGrid, end: true },
+  { to: '/admin/users', label: 'Candidates', short: 'Candidates', icon: Users },
+  { to: '/admin/jobs', label: 'Job Board', short: 'Jobs', icon: Briefcase },
+  { to: '/admin/questions', label: 'Question Bank', short: 'Questions', icon: FileText },
+];
+const SECONDARY_NAV: NavItem[] = [
+  { to: '/admin/admins', label: 'Admins', short: 'Admins', icon: UserCog },
+  { to: '/admin/settings', label: 'Settings', short: 'Settings', icon: Settings },
+];
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
+  const { user } = useAuth();
+  const displayName = user?.full_name?.trim() || 'Administrator';
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <header className="bg-slate-950 text-slate-50 shadow-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-6 min-w-0">
+            <NavLink to="/admin" end className="flex items-center gap-2 shrink-0" aria-label="Workervet Admin home">
               <div className="bg-blue-600 p-1.5 rounded-md shadow-lg shadow-blue-900/50">
                 <Shield className="w-5 h-5 text-white" />
               </div>
@@ -43,74 +54,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 Workervet
                 <span className="text-slate-500 font-normal">Admin</span>
               </span>
-            </div>
+            </NavLink>
 
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center space-x-1">
-              <NavTab
-                active={isActive('/admin')}
-                onClick={() => navigate('/admin')}
-                icon={<LayoutGrid className="w-4 h-4" />}
-                label="Dashboard"
-              />
-              <NavTab
-                active={isActive('/admin/users')}
-                onClick={() => navigate('/admin/users')}
-                icon={<Users className="w-4 h-4" />}
-                label="Candidates"
-              />
-              <NavTab
-                active={isActive('/admin/admins')}
-                onClick={() => navigate('/admin/admins')}
-                icon={<UserCog className="w-4 h-4" />}
-                label="Admins"
-              />
-              <NavTab
-                active={isActive('/admin/questions')}
-                onClick={() => navigate('/admin/questions')}
-                icon={<FileText className="w-4 h-4" />}
-                label="Questions"
-              />
-              <NavTab
-                active={isActive('/admin/jobs')}
-                onClick={() => navigate('/admin/jobs')}
-                icon={<Briefcase className="w-4 h-4" />}
-                label="Jobs"
-              />
-              <NavTab
-                active={isActive('/admin/settings')}
-                onClick={() => navigate('/admin/settings')}
-                icon={<Settings className="w-4 h-4" />}
-                label="Settings"
-              />
+            {/* Desktop nav */}
+            <nav aria-label="Admin sections" className="hidden lg:flex items-center gap-1">
+              {PRIMARY_NAV.map(item => <TopLink key={item.to} item={item} />)}
+              <span className="mx-2 h-5 w-px bg-slate-800" aria-hidden />
+              {SECONDARY_NAV.map(item => <TopLink key={item.to} item={item} compact />)}
             </nav>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:block text-xs text-slate-400">
-              Administrator
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="hidden sm:flex lg:hidden xl:flex flex-col items-end min-w-0 leading-tight">
+              <span className="text-sm text-slate-200 truncate max-w-48" title={user?.email}>{displayName}</span>
+              <span className="text-[11px] text-slate-500">Administrator</span>
             </div>
-            <div className="h-6 w-px bg-slate-800 hidden sm:block"></div>
+            <div className="h-6 w-px bg-slate-800 hidden sm:block lg:hidden xl:block" aria-hidden></div>
             <Button
               variant="ghost"
               size="sm"
               onClick={onLogout}
               className="text-slate-400 hover:text-white hover:bg-slate-800"
             >
-              <LogOut className="w-4 h-4 mr-2" /> Logout
+              <LogOut className="w-4 h-4 sm:mr-2" /> <span className="hidden sm:inline">Logout</span>
             </Button>
           </div>
         </div>
 
-        {/* Mobile Tabs */}
-        <div className="md:hidden overflow-x-auto flex items-center gap-1 px-4 pb-2 -mt-1 no-scrollbar">
-          <MobileNavTab active={isActive('/admin')} onClick={() => navigate('/admin')} label="Dashboard" />
-          <MobileNavTab active={isActive('/admin/users')} onClick={() => navigate('/admin/users')} label="Candidates" />
-          <MobileNavTab active={isActive('/admin/admins')} onClick={() => navigate('/admin/admins')} label="Admins" />
-          <MobileNavTab active={isActive('/admin/questions')} onClick={() => navigate('/admin/questions')} label="Question Bank" />
-          <MobileNavTab active={isActive('/admin/jobs')} onClick={() => navigate('/admin/jobs')} label="Job Board" />
-          <MobileNavTab active={isActive('/admin/settings')} onClick={() => navigate('/admin/settings')} label="Settings" />
-        </div>
+        {/* Phones & tablets: every section visible at once (no hidden sideways scrolling). */}
+        <nav aria-label="Admin sections" className="lg:hidden border-t border-slate-800/80">
+          <ul className="max-w-7xl mx-auto grid grid-cols-6 px-1">
+            {[...PRIMARY_NAV, ...SECONDARY_NAV].map(item => (
+              <li key={item.to} className="min-w-0">
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `relative flex flex-col items-center gap-0.5 px-0.5 py-2 text-[10px] sm:text-[11px] tracking-tight sm:tracking-normal font-medium transition-colors ${
+                      isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <item.icon className={`w-4 h-4 ${isActive ? 'text-blue-400' : ''}`} />
+                      <span className="max-w-full truncate">{item.short}</span>
+                      {isActive && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-blue-500" aria-hidden />}
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </header>
 
       {/* Routed Content */}
@@ -123,33 +119,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   );
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const NavTab = ({ active, onClick, icon, label }: any) => (
-  <button
-    onClick={onClick}
-    className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 border border-transparent ${
-      active 
-        ? 'bg-blue-600 text-white shadow-sm border-blue-500/20' 
-        : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-    }`}
+/** Real link (open in new tab works; aria-current set by NavLink). */
+/** `compact`: icon only between lg and xl, where the full row would not fit. */
+const TopLink = ({ item, compact }: { item: NavItem; compact?: boolean }) => (
+  <NavLink
+    to={item.to}
+    end={item.end}
+    title={item.label}
+    className={({ isActive }) =>
+      `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
+        isActive ? 'bg-white/10 text-white shadow-[inset_0_-2px_0_0_rgb(59,130,246)]' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+      }`
+    }
   >
-    <span className="mr-2 opacity-80">{icon}</span>
-    {label}
-  </button>
-);
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const MobileNavTab = ({ active, onClick, label }: any) => (
-  <button
-    onClick={onClick}
-    className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-      active 
-        ? 'bg-blue-600 border-blue-600 text-white' 
-        : 'bg-slate-900 border-slate-800 text-slate-400'
-    }`}
-  >
-    {label}
-  </button>
+    <item.icon className="w-4 h-4 opacity-80" />
+    <span className={compact ? "sr-only xl:not-sr-only" : undefined}>{item.label}</span>
+  </NavLink>
 );
 
 // --- Modules ---

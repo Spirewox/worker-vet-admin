@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
 import type { GSkillPerformance } from "../interface/dashboard.interface";
 
+/** Average score per active skill over submitted attempts; null when nobody has been assessed on it. */
+export interface GlobalSkillMetric extends Omit<GSkillPerformance, "average_percentage"> {
+  average_percentage: number | null;
+  questions_answered: number;
+}
+
 const fetchGlobalSkillPerformance = async () => {
   const response = await axiosGet(`assessment/global/skills`, true);
-  return response as GSkillPerformance[];
+  return response as GlobalSkillMetric[];
 };
 
 // Custom hook
@@ -69,14 +75,26 @@ export const useCandidateAssessmentList= (enabled : boolean) => {
 };
 
 
+/** Dashboard tiles. Definitions live in worker-vet-be/src/assessment/dashboard-metrics.ts. */
 export interface MetricsRes {
+  /** All active candidates (matches the candidate list total). */
   totalCandidates: number,
-  totalCandidatesMoM: number,
-  assessmentsTaken: number,
-  assessmentsPassed: number,
-  passRateMoM:number,
-  avgPassRate : number,
-  activeJobsCount : number
+  candidatesThisMonth: number,
+  candidatesLastMonth: number,
+  /** All submitted attempts. */
+  assessmentsCompleted: number,
+  assessmentsThisMonth: number,
+  assessmentsLastMonth: number,
+  /** Passed ÷ assessed, best submitted attempt per candidate per department, 1 decimal. */
+  passRate: number,
+  candidatesAssessed: number,
+  candidatesPassed: number,
+  passRateThisMonth: number | null,
+  passRateLastMonth: number | null,
+  /** This month's pass rate minus last month's, in percentage points; null when either is unknown. */
+  passRateChange: number | null,
+  /** Jobs with is_active and not deleted. */
+  activeJobsCount: number,
 }
 
 const fetchDashboardMetrics = async () => {
