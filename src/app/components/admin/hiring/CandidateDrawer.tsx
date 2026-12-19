@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "react-toastify"
-import { Briefcase, CheckCircle2, Clock, FileText, Linkedin, Mail, MapPin, MessageSquare, Phone, Send, TrendingUp, UserRound, XCircle } from "lucide-react"
+import { AlertTriangle, Briefcase, CheckCircle2, Clock, FileText, Linkedin, Mail, MapPin, MessageSquare, Phone, Send, TrendingUp, UserRound, XCircle } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
 import { Skeleton } from "../../ui/skeleton"
@@ -13,7 +13,7 @@ import {
   useCandidateAttempts,
   useCandidateSkills,
 } from "../../../hooks/useCandidates"
-import type { CandidateApplication, CandidateAttempt } from "../../../hooks/useCandidates"
+import type { CandidateApplication, CandidateAttempt, IntegrityFlag } from "../../../hooks/useCandidates"
 import { formatDate, formatDuration, formatPercent, initials, scoreClass, STATUS_LABEL } from "./pipeline"
 import { StatusBadge, StatusControl } from "./StatusControl"
 import { SkillRadar } from "./SkillRadar"
@@ -243,16 +243,17 @@ function AttemptTable({ attempts, loading, onReview }: { attempts?: CandidateAtt
             <th className="px-3 py-2 font-medium">Score</th>
             <th className="px-3 py-2 font-medium">Time taken</th>
             <th className="px-3 py-2 font-medium">Result</th>
+            <th className="px-3 py-2 font-medium">Integrity</th>
             <th className="px-3 py-2" />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
-              <tr key={i}><td colSpan={6} className="px-3 py-2"><Skeleton className="h-5 w-full" /></td></tr>
+              <tr key={i}><td colSpan={7} className="px-3 py-2"><Skeleton className="h-5 w-full" /></td></tr>
             ))
           ) : !attempts?.length ? (
-            <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">No attempts yet</td></tr>
+            <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">No attempts yet</td></tr>
           ) : (
             attempts.map(a => (
               <tr key={a._id} className={a.can_review ? "" : "text-slate-400"}>
@@ -264,7 +265,9 @@ function AttemptTable({ attempts, loading, onReview }: { attempts?: CandidateAtt
                 <td className="px-3 py-2">{formatDuration(a.time_taken_seconds)}</td>
                 <td className="px-3 py-2">
                   {a.result ? <Badge variant={a.result === "pass" ? "success" : "destructive"}>{a.result.toUpperCase()}</Badge> : <span>—</span>}
+                  {a.result && a.pass_mark ? <span className="ml-1 text-[11px] text-slate-400">at {a.pass_mark}%</span> : null}
                 </td>
+                <td className="px-3 py-2"><IntegrityBadge integrity={a.integrity} compact /></td>
                 <td className="px-3 py-2 text-right">
                   {a.can_review && (
                     <Button variant="ghost" size="sm" className="text-indigo-600" onClick={() => onReview(a._id)}>
@@ -298,6 +301,11 @@ function AnswerReview({ attemptId }: { attemptId: string }) {
         <Stat label="Time taken" value={formatDuration(data.attempt.time_taken_seconds)} />
       </div>
 
+      <IntegrityBadge integrity={data.attempt.integrity} />
+      {data.attempt.pass_mark ? (
+        <p className="text-xs text-slate-500">Scored against a {data.attempt.pass_mark}% pass mark (the department's mark when it was submitted).</p>
+      ) : null}
+
       <div className="flex flex-wrap gap-2">
         {data.skills.map(s => (
           <span key={s.skill_id ?? s.skill_name} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600">
@@ -317,6 +325,8 @@ function AnswerReview({ attemptId }: { attemptId: string }) {
             <div className="flex items-start justify-between gap-3">
               <div className="text-xs font-semibold text-slate-500">
                 Q{q.number} · {q.skill_name ?? "No skill"}{q.time_seconds ? ` · ${q.time_seconds}s limit` : ""}
+                {q.time_spent_seconds != null ? ` · took ${q.time_spent_seconds}s` : ""}
+                {q.late ? <span className="ml-1 text-rose-700">· over time, not scored</span> : null}
               </div>
               {q.is_correct ? (
                 <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" /> Correct</span>
@@ -351,6 +361,45 @@ function AnswerReview({ attemptId }: { attemptId: string }) {
         ))}
         {rows.length === 0 && <Empty>No incorrect answers.</Empty>}
       </ol>
+    </div>
+  )
+}
+
+/** Spec 3: integrity signals as a flag for the admin to weigh, never an automatic fail. */
+function IntegrityBadge({ integrity, compact = false }: { integrity?: IntegrityFlag | null; compact?: boolean }) {
+  if (!integrity) return compact ? <span className="text-slate-400">—</span> : null
+  if (!integrity.recorded) {
+    return compact
+      ? <span className="text-xs text-slate-400" title="Submitted before tab tracking existed">Not recorded</span>
+      : <p className="text-xs text-slate-500">Tab switches weren't recorded for this attempt (submitted before tracking).</p>
+  }
+  const summary = `${integrity.tab_switches} tab switch${integrity.tab_switches === 1 ? "" : "es"}`
+  if (compact) {
+    return integrity.flagged ? (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800" title={integrity.reasons.join("; ")}>
+        <AlertTriangle className="w-3 h-3" aria-hidden /> {summary}
+      </span>
+    ) : (
+      <span className="text-xs text-emerald-700">{summary}</span>
+    )
+  }
+  return (
+    <div
+      role="note"
+      className={`rounded-lg border p-3 text-sm ${integrity.flagged ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}
+    >
+      <p className="font-semibold flex items-center gap-1.5">
+        {integrity.flagged ? <AlertTriangle className="w-4 h-4" aria-hidden /> : <CheckCircle2 className="w-4 h-4" aria-hidden />}
+        Integrity: {summary}, {integrity.blur_count} window blur{integrity.blur_count === 1 ? "" : "s"}, {integrity.paste_attempts} paste{integrity.paste_attempts === 1 ? "" : "s"}
+      </p>
+      {integrity.flagged ? (
+        <ul className="mt-1 list-disc pl-5 text-xs">
+          {integrity.reasons.map(r => <li key={r}>{r}</li>)}
+          <li>This is a flag to consider, not an automatic fail.</li>
+        </ul>
+      ) : (
+        <p className="mt-1 text-xs">Stayed on the assessment tab throughout.</p>
+      )}
     </div>
   )
 }

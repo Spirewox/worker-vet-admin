@@ -9,6 +9,7 @@ import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import {useDepartmentQuestions, useQuestionBank } from '../../hooks/useQuestionQueries';
+import { QuestionStatsPanel } from './QuestionStatsPanel';
 
 import type { QBank} from '../../hooks/useQuestionQueries';
 import { useDepartments, useSkills } from '../../hooks/useSettings';
@@ -608,9 +609,16 @@ const QuestionsModule = () => {
                         <FileText className="w-6 h-6 text-slate-600 group-hover:text-blue-600" />
                        }
                      </div>
-                     <Badge variant="secondary" className="bg-slate-100 text-slate-600 font-mono text-xs">
-                       {dept.question_count} Qs
-                     </Badge>
+                     <div className="flex flex-col items-end gap-1">
+                       <Badge variant="secondary" className="bg-slate-100 text-slate-600 font-mono text-xs">
+                         {dept.question_count} Qs
+                       </Badge>
+                       {dept.assessment_ready === false && (
+                         <span className="text-[11px] font-medium text-amber-700" title="Hidden from signup, job posting and Recommended until it has enough active questions">
+                           Needs {dept.settings?.question_count ?? 20} to be used
+                         </span>
+                       )}
+                     </div>
                    </div>
                    <CardTitle className="mt-4 text-lg font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
                      {dept.department_name}
@@ -834,6 +842,8 @@ const QuestionsModule = () => {
           </CardContent>
         </Card>
       )}
+
+      <QuestionStatsPanel departmentId={selectedDept.department_id} />
 
       <div className="space-y-4">
         {departmentQuestions?.total === 0 ? (

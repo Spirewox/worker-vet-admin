@@ -265,7 +265,20 @@ export interface CandidateAttempt {
   started_at: string | null
   submitted_at: string | null
   time_taken_seconds: number | null
+  /** Spec 3: pass mark the result was frozen under (null = before spec 3, i.e. 50%). */
+  pass_mark?: number | null
+  integrity?: IntegrityFlag | null
   can_review: boolean
+}
+
+/** Spec 3: tab switches / blurs / pastes and timing problems, shown as a flag (never an automatic fail). */
+export interface IntegrityFlag {
+  recorded: boolean
+  tab_switches: number
+  blur_count: number
+  paste_attempts: number
+  flagged: boolean
+  reasons: string[]
 }
 
 export const useCandidateAttempts = (candidateId?: string) => {
@@ -292,6 +305,9 @@ export interface AnswerReviewRow {
   skill_id: string | null
   skill_name: string | null
   time_seconds: number | null
+  /** Spec 3: seconds the candidate spent; late = over the limit, not scored. */
+  time_spent_seconds?: number | null
+  late?: boolean
 }
 
 export interface AnswerReviewRes {
@@ -307,6 +323,8 @@ export interface AnswerReviewRes {
     started_at: string | null
     submitted_at: string | null
     time_taken_seconds: number | null
+    pass_mark?: number | null
+    integrity?: IntegrityFlag
   }
   answers: AnswerReviewRow[]
   skills: { skill_id: string | null; skill_name: string; correct: number; total: number; percentage: number }[]

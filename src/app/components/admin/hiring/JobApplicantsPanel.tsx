@@ -201,6 +201,15 @@ export function JobApplicantsPanel({ job, onClose }: { job: IJob; onClose: () =>
                         </div>
                       </button>
                     )}
+                    {/* Spec 3: the job's own min_score / skill minimums. */}
+                    {row.meets_requirements === true && (
+                      <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">Meets requirements</span>
+                    )}
+                    {row.meets_requirements === false && (
+                      <span className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800" title={(row.requirement_gaps ?? []).join("; ")}>
+                        Below requirements
+                      </span>
+                    )}
                   </div>
 
                   <div className="col-start-2 md:col-start-auto min-w-0">

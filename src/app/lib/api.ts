@@ -50,7 +50,9 @@ export const axiosPatch = async (
     return res.data;
   } catch (error) {
     if (isAxiosError(error)) {
-      throw new Error(error.response?.data?.message[0].split('_')
+      // A single message (string) is shown as is; validation errors arrive as a list.
+      if (typeof error.response?.data?.message === 'string') throw new Error(error.response.data.message);
+      throw new Error(error.response?.data?.message?.[0]?.split('_')
                                           .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)) // capitalize
                                           .join(' ') || error.message);
     }

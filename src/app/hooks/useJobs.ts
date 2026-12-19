@@ -30,6 +30,9 @@ export interface JobApplicant {
   best_submitted_at: string | null;
   attempts: number;
   skills: { skill_id: string; skill_name: string; percentage: number | null }[];
+  /** Spec 3: null when the job has no min_score / skill minimums. */
+  meets_requirements?: boolean | null;
+  requirement_gaps?: string[];
   applicant: {
     _id: string;
     full_name: string;

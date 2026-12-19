@@ -27,7 +27,8 @@ export interface RecommendedCandidate {
 
 export interface RecommendedRes {
   data: RecommendedCandidate[]
-  summary: { eligible: number; passed: number; pending_invites: number }
+  /** Spec 3: below_requirements = passed but under this job's min_score / skill minimums. */
+  summary: { eligible: number; passed: number; pending_invites: number; below_requirements?: number }
   meta: {
     page: number
     limit: number
@@ -35,6 +36,9 @@ export interface RecommendedRes {
     totalPages: number
     sort: RecommendedSort
     order: "asc" | "desc"
+    requirements?: { min_score: number | null; required_skills: { skill: string; min_pct: number }[] }
+    /** Spec 3 guardrail: the department hasn't enough active questions, so nobody is recommended. */
+    warning?: string | null
     job: { _id: string; job_title: string; is_active: boolean; department: { _id: string; department_name: string } }
   }
 }

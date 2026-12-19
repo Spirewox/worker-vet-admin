@@ -99,7 +99,8 @@ export function InviteToJobDialog({
                       </div>
                       <div className="text-xs text-slate-500 ml-6">{j.department_name ?? "—"}</div>
                     </button>
-                    {active && j.skipped.length > 0 && (
+                    {/* Spec 3: also say why when nobody can be invited (e.g. below the job's minimum score). */}
+                    {(active || disabled) && j.skipped.length > 0 && (
                       <ul className="mt-1 ml-3 space-y-0.5 border-l border-slate-200 pl-3 text-xs text-slate-500">
                         {j.skipped.map(s => (
                           <li key={s.candidate_id}><span className="font-medium text-slate-700">{nameOf(s.candidate_id)}</span> will be skipped: {s.reason_message}</li>

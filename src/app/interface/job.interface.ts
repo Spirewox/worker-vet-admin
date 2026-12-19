@@ -1,5 +1,10 @@
 import type { Department } from "./settings.interface";
 
+export interface JobSkillRequirement {
+  skill: string | { _id: string; skill_name?: string };
+  min_pct: number;
+}
+
 export interface IJob {
   _id?: string;
 
@@ -17,6 +22,10 @@ export interface IJob {
 
   is_certified ?: boolean,
   is_applied ?: boolean,
+
+  /** Spec 3: optional per-job requirements (on top of department certification). */
+  min_score?: number | null;
+  required_skills?: JobSkillRequirement[];
 
   createdAt?: Date;
   updatedAt?: Date;

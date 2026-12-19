@@ -96,7 +96,12 @@ export function RecommendedList({
               <>
                 <strong className="text-slate-900">{data.summary.eligible}</strong> candidate{data.summary.eligible === 1 ? "" : "s"} passed the{" "}
                 <strong>{data.meta.job.department.department_name}</strong> assessment but haven't applied
-                {data.summary.pending_invites > 0 && <> · {data.summary.pending_invites} already invited (see Invited)</>}.
+                {data.summary.pending_invites > 0 && <> · {data.summary.pending_invites} already invited (see Invited)</>}
+                {data.meta.requirements?.min_score ? <> · this job needs {data.meta.requirements.min_score}%+</> : null}
+                {(data.summary.below_requirements ?? 0) > 0 && (
+                  <> · {data.summary.below_requirements} passed but below this job's requirements (not listed)</>
+                )}.
+                {data.meta.warning && <span className="mt-1 block font-medium text-amber-700">{data.meta.warning}</span>}
               </>
             ) : (
               "Loading candidates who passed but haven't applied…"

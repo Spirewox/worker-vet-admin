@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { axiosDelete, axiosPost } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { useAdminPermissions } from "../../lib/adminLevel";
+import { AssessmentSettingsCard } from "./AssessmentSettings";
 
 const SettingsModule = () => {
     const {data : departments,refetch : refetchDepartments, isLoading : departmentsLoading} = useDepartments()
@@ -175,6 +176,8 @@ const SettingsModule = () => {
                     </div>
                 </CardContent>
             </Card>
+
+            <AssessmentSettingsCard canEdit={canEdit} />
 
             <Card>
                 <CardHeader>

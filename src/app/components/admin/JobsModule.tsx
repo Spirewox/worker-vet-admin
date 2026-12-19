@@ -14,6 +14,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useAdminPermissions } from "../../lib/adminLevel";
 import type { Department } from "../../interface/settings.interface";
 import { useDepartments } from "../../hooks/useSettings";
+import { JobRequirementsFields } from "./hiring/JobRequirementsFields";
 import type { IJob } from "../../interface/job.interface";
 import { Skeleton } from "../ui/skeleton";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
@@ -89,6 +90,11 @@ const JobsModule = () => {
         setIsSubmitting(true)
         try {
             e.preventDefault();
+            // Spec 3: send skill ids only, and drop incomplete skill rows.
+            currentJob.required_skills = (currentJob.required_skills ?? [])
+                .map(r => ({ skill: typeof r.skill === 'string' ? r.skill : r.skill?._id, min_pct: r.min_pct }))
+                .filter(r => !!r.skill) as IJob['required_skills'];
+            if (currentJob.min_score === undefined) currentJob.min_score = null;
             if (currentJob._id) {
                 await axiosPatch(`jobs/${currentJob._id}`, { ...currentJob, salary_range: currentJob.salary_range ? formatNairaRange(currentJob.salary_range) : '' }, true)
                 toast.success("Job edited successfully")
@@ -232,9 +238,23 @@ const JobsModule = () => {
                                             <SelectValue placeholder="Select Department..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {departmentsData?.map(d => <SelectItem key={d._id} value={d._id}>{d.department_name}</SelectItem>)}
+                                            {departmentsData?.map(d => {
+                                                // Spec 3 guardrail: not enough active questions to assess candidates.
+                                                const notReady = d.assessment_ready === false;
+                                                const keep = getDepartmentId(currentJob.department) === d._id && !!currentJob._id;
+                                                return (
+                                                    <SelectItem key={d._id} value={d._id} disabled={notReady && !keep}>
+                                                        {d.department_name}{notReady ? ' (needs questions)' : ''}
+                                                    </SelectItem>
+                                                );
+                                            })}
                                         </SelectContent>
                                     </Select>
+                                    {departmentsData?.find(d => d._id === getDepartmentId(currentJob.department))?.assessment_ready === false && (
+                                        <p className="text-xs text-amber-700" role="alert">
+                                            This department doesn't have enough active questions for an assessment, so candidates can't be certified for it. Add questions first.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -287,6 +307,13 @@ const JobsModule = () => {
                                     />
                                 </div>
                             </div>
+
+                            <JobRequirementsFields
+                                minScore={currentJob.min_score}
+                                requiredSkills={currentJob.required_skills}
+                                passMark={departmentsData?.find(d => d._id === getDepartmentId(currentJob.department))?.pass_mark}
+                                onChange={next => setCurrentJob({ ...currentJob, ...next })}
+                            />
 
                             <div className="flex justify-end gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={closeJobEditor} disabled={isSubmitting}>Cancel</Button>
