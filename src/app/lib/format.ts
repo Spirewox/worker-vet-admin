@@ -1,3 +1,5 @@
+import { toDay } from "./dateRange";
+
 // Currency / formatting helpers. The platform operates in Nigerian Naira.
 export const CURRENCY_SYMBOL = "₦";
 
@@ -26,4 +28,11 @@ export const formatDateTime = (value?: string | Date | null) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+/** "Today", "Tomorrow" or "Yesterday". Null for any other day. */
+export const nearDay = (iso: string) => {
+  const day = toDay(new Date(iso));
+  const from = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return toDay(d); };
+  return day === from(0) ? "Today" : day === from(1) ? "Tomorrow" : day === from(-1) ? "Yesterday" : null;
 };

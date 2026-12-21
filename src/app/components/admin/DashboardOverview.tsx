@@ -13,10 +13,10 @@ import { useTrends } from "../../hooks/useAnalytics";
 import { useRecentAssessments } from "../../hooks/useCandidates";
 import { useDashboardMetrics } from "../../hooks/useDashboard";
 import { useJobStats } from "../../hooks/useJobs";
-import { useTransactions } from "../../hooks/usePayments";
 import { inRange, useDateRange } from "../../lib/dateRange";
 import { formatDateTime } from "../../lib/format";
-import { DatesIgnored, Panel, TimePanel, changeText, periodOf } from "./charts";
+import { DatesIgnored, TimePanel, changeText, periodOf } from "./charts";
+import { ComingUp, NeedsAttention } from "./DashboardHiring";
 
 const DashboardOverviewModule: React.FC = () => {
   const { user } = useAuth();
@@ -27,19 +27,9 @@ const DashboardOverviewModule: React.FC = () => {
   const { data: metric } = useDashboardMetrics(isAdmin, range);
   const { data: trends, isLoading: trendsLoading } = useTrends(isAdmin, range);
   const { data: recent, isLoading: recentLoading } = useRecentAssessments(isAdmin, range);
-  const { data: waiting } = useTransactions({ status: "pending" });
   const { data: jobStats } = useJobStats(isAdmin);
 
   const { dated, ignored, label } = periodOf(range, metric);
-  const toPay = waiting?.length ?? 0;
-
-  // What a person has to act on, whatever the dates are.
-  const attention = [
-    { icon: "jobs", count: jobStats?.active ?? 0, text: "open jobs taking applications", to: "/admin/jobs" },
-    { icon: "subscription", count: toPay, text: toPay === 1 ? "payment waiting" : "payments waiting", to: "/admin/payments?status=pending" },
-    { icon: "team", count: jobStats?.total_applicants ?? 0, text: "applicants on record", to: "/admin/jobs" },
-  ];
-
   const shown = (recent ?? []).filter((r) => inRange(range, r.submitted_at)).slice(0, 8);
 
   return (
@@ -64,32 +54,16 @@ const DashboardOverviewModule: React.FC = () => {
         <StatCard title={dated ? "New candidates" : "Total candidates"} value={(metric?.totalCandidates ?? 0).toLocaleString()} description="Registered" trend={changeText(metric?.totalCandidatesMoM, dated)} plate />
         <StatCard title="Tests taken" value={(metric?.assessmentsTaken ?? 0).toLocaleString()} description={label} />
         <StatCard title="Average pass rate" value={`${metric?.avgPassRate ?? 0}%`} description="Across all departments" trend={changeText(metric?.passRateMoM, dated, ["higher", "lower"])} />
-        <StatCard title="Open jobs" value={metric?.activeJobsCount ?? 0} description="Taking applications today" />
+        <StatCard title="Open jobs" value={metric?.activeJobsCount ?? 0} description={jobStats ? `${jobStats.total_applicants.toLocaleString()} applicants on record` : "Taking applications today"} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <TimePanel
-          className="xl:col-span-2"
-          title="Tests taken."
-          sub={label}
-          measure="Tests"
-          loading={trendsLoading}
-          data={(trends ?? []).map((t) => ({ label: t.month, value: t.assessments }))}
-        />
-        <Panel title="Needs attention." sub="As things stand today">
-          <ul className="wv-list">
-            {attention.map((a) => (
-              <li key={a.icon}>
-                <FlatIcon name={a.icon} className="w-10 h-10" />
-                <span><span className="font-semibold text-foreground tabular-nums">{a.count.toLocaleString()}</span> {a.text}</span>
-                <span className="wv-list__end">
-                  <Link to={a.to} className="font-semibold text-primary hover:underline underline-offset-4" aria-label={`Open: ${a.text}`}>Open</Link>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <NeedsAttention />
+        <ComingUp />
       </div>
+
+      <TimePanel title="Tests taken." sub={label} measure="Tests" loading={trendsLoading}
+        data={(trends ?? []).map((t) => ({ label: t.month, value: t.assessments }))} />
 
       <section className="space-y-4" aria-labelledby="recent-tests">
         <h2 id="recent-tests" className="font-display font-extrabold text-h3 tracking-display">Recent tests.</h2>

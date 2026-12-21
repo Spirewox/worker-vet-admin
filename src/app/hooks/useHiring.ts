@@ -51,7 +51,7 @@ const useChange = <T, R>(send: (input: T) => Promise<R>) => {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: () => Promise.all(["interviews", "employees", "employee", "job-applicants", "jobs", "candidate-history", "admin-audit-log"].map((key) => cache.invalidateQueries({ queryKey: [key] }))),
+    onSuccess: () => Promise.all(["interviews", "employees", "employee", "job-applicants", "jobs", "candidate-history", "admin-audit-log", "analytics-funnel"].map((key) => cache.invalidateQueries({ queryKey: [key] }))),
   });
 };
 export const useInvite = () => useChange(async (body: NewInterview) => (await axiosPost("interviews", body, true)) as Interview);

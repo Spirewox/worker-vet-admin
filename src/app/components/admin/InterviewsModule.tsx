@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useInterviews } from "../../hooks/useHiring";
 import type { Interview } from "../../interface/hiring.interface";
 import { dayOf, stageOf, timeOf } from "../../lib/hiring";
 import { toDay } from "../../lib/dateRange";
+import { nearDay } from "../../lib/format";
 import { EmptyState } from "../brand/EmptyState";
 import { Plus, Search } from "../brand/icons";
 import { LoadingTable } from "../brand/Loader";
@@ -20,17 +22,15 @@ const NONE: Record<Stage, [title: string, words: string]> = {
   waiting: ["Every outcome is recorded.", "An interview moves here once its time has passed."],
   past: ["No past interviews yet.", "An interview moves here once its outcome is recorded."],
 };
-const nearDay = (iso: string) => {
-  const day = toDay(new Date(iso));
-  const from = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return toDay(d); };
-  return day === from(0) ? "Today" : day === from(1) ? "Tomorrow" : day === from(-1) ? "Yesterday" : null;
-};
 
 const InterviewsModule = () => {
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => { const t = setTimeout(() => setSearch(typed.trim()), 400); return () => clearTimeout(t); }, [typed]);
-  const [stage, setStage] = useState<Stage>("coming");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("stage");
+  const stage: Stage = asked === "waiting" || asked === "past" ? asked : "coming";
+  const setStage = (s: Stage) => setParams(s === "coming" ? {} : { stage: s }, { replace: true });
   const [flow, setFlow] = useState<HiringStep | null>(null);
   const { data, isLoading, isError, refetch } = useInterviews(search);
 

@@ -36,13 +36,13 @@ export const Panel = ({ title, sub, action, foot, className = "", children }: {
   </section>
 );
 
-const Waiting = ({ loading }: { loading?: boolean }) =>
+const Waiting = ({ loading, empty = ["Nothing recorded in these dates.", "Choose a longer period to see more."] }: { loading?: boolean; empty?: [title: string, words: string] }) =>
   loading ? (
     <LoadingBlock className="h-56 rounded-control" label="Loading the chart" />
   ) : (
     <div className="h-56 flex flex-col justify-center">
-      <p className="font-semibold text-foreground">Nothing recorded in these dates.</p>
-      <p className="text-muted-foreground mt-1">Choose a longer period to see more.</p>
+      <p className="font-semibold text-foreground">{empty[0]}</p>
+      <p className="text-muted-foreground mt-1">{empty[1]}</p>
     </div>
   );
 
@@ -114,7 +114,7 @@ export const TimePanel = ({
 };
 
 /** A breakdown or a funnel: one hue, the value written at the end of each bar. */
-export const BarsPanel = ({ title, sub, head, measure, rows, max, loading, format = (v) => v.toLocaleString(), className }: {
+export const BarsPanel = ({ title, sub, head, measure, rows, max, loading, empty, foot, format = (v) => v.toLocaleString(), className }: {
   title: string;
   sub?: React.ReactNode;
   head: string;
@@ -123,14 +123,17 @@ export const BarsPanel = ({ title, sub, head, measure, rows, max, loading, forma
   /** What a full bar stands for. The largest value when it is left out. */
   max?: number;
   loading?: boolean;
+  /** What to say when there is nothing, if the dates are not the reason. */
+  empty?: [title: string, words: string];
+  foot?: React.ReactNode;
   format?: (v: number) => string;
   className?: string;
 }) => {
   const [view, setView] = React.useState<"chart" | "table">("chart");
   const full = max ?? Math.max(...rows.map((r) => r.value), 1);
   return (
-    <Panel title={title} sub={sub} className={className} action={!!rows.length && <ChartToggle view={view} onChange={setView} />}>
-      {!rows.length ? <Waiting loading={loading} />
+    <Panel title={title} sub={sub} className={className} foot={foot} action={!!rows.length && <ChartToggle view={view} onChange={setView} />}>
+      {!rows.length ? <Waiting loading={loading} empty={empty} />
         : view === "table" ? <PointTable head={head} measure={measure} rows={rows} format={format} />
         : (
           <dl className="wv-bars">
@@ -138,7 +141,7 @@ export const BarsPanel = ({ title, sub, head, measure, rows, max, loading, forma
               <React.Fragment key={r.label}>
                 <dt>{r.label}{r.note && <span className="block text-sm text-muted-foreground">{r.note}</span>}</dt>
                 <dd className="wv-bars__track">
-                  <span className="wv-bars__fill transition-[width] duration-(--wv-duration-page)" style={{ width: `${(r.value / full) * 100}%` }} />
+                  {r.value > 0 && <span className="wv-bars__fill transition-[width] duration-(--wv-duration-page)" style={{ width: `${(r.value / full) * 100}%` }} />}
                 </dd>
                 <dd className="wv-bars__value">{format(r.value)}</dd>
               </React.Fragment>
@@ -168,6 +171,6 @@ export const periodOf = (range: DateRange, metrics?: MetricsRes) => {
 
 export const DatesIgnored = () => (
   <p role="status" className="rounded-control border border-border-strong bg-card px-4 py-3 text-foreground-secondary">
-    <span className="font-semibold text-foreground">These figures are for all time.</span> The server does not filter by date yet.
+    <span className="font-semibold text-foreground">Candidates, tests and revenue are for all time.</span> The server does not filter them by date yet.
   </p>
 );

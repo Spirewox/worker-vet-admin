@@ -1,6 +1,6 @@
 // Sample answers for interviews and employees. Part of the dev-only mock layer.
 // It keeps its own dates, counted from today, so nothing here is moved on.
-import type { Contact, Dismissal, Employee, Entry, Interview, JobRef, Person, TraitRating } from "../interface/hiring.interface";
+import type { Contact, Decision, Dismissal, Employee, Entry, Interview, JobRef, LeavingWay, Person, TraitRating } from "../interface/hiring.interface";
 
 export interface HiringWorld {
   person: (id: string) => Person | undefined;
@@ -61,6 +61,46 @@ export const createHiring = (world: HiringWorld) => {
   const dismissals: Record<string, Dismissal> = {
     "em-2": { ground: "dishonesty", what_happened: "Signed four stock counts that had not been done, after a written warning for the same thing.", decided_by: "The store manager", on: on(-90), own_account: "Said that the counts were done late, because the store was short of staff.", ...by(-90) },
   };
+
+  // Enough made-up history for analytics to have something to count.
+  const TRAITS = ["Trust", "Integrity", "Ethics", "Communication", "Professionalism"];
+  const CARE = { _id: "job-1", job_title: "Care assistant", employer_name: "Sample Residential Home" };
+  const STORE = { _id: "job-2", job_title: "Operations coordinator", employer_name: "Sample Wholesale Store" };
+  type Past = { name: string; job: JobRef; met: number; end: Decision | "missed"; tested?: number[]; rated?: (number | null)[]; ratedOn?: number; left?: [days: number, way: LeavingWay] };
+  const history: Past[] = [
+    { name: "Kemi Lawal", job: CARE, met: -320, end: "hire", tested: [91, 88, 84, 76, 82], rated: [5, 4, 4, 4, 5], ratedOn: -40 },
+    { name: "Uche Nwosu", job: STORE, met: -290, end: "hire", tested: [74, 71, 69, 66, 78], rated: [3, 3, null, 2, 4], ratedOn: -120 },
+    { name: "Halima Musa", job: CARE, met: -250, end: "hire", tested: [86, 82, 80, 73, 75], rated: [4, 5, 4, 3, 4], ratedOn: -30 },
+    { name: "Emeka Okoro", job: STORE, met: -210, end: "hire", tested: [68, 72, 63, 70, 65], rated: [2, 3, 3, 3, 2], ratedOn: -130, left: [-75, "resigned"] },
+    { name: "Zainab Bala", job: CARE, met: -160, end: "hire", tested: [83, 79, 77, 85, 81], rated: [4, 4, 3, 5, 4], ratedOn: -25 },
+    { name: "Tobi Ade", job: STORE, met: -130, end: "hire", tested: [77, 80, 71, 62, 72], rated: [4, 4, 3, 3, null], ratedOn: -50, left: [-20, "contract_ended"] },
+    { name: "Grace Effiong", job: CARE, met: -70, end: "hire", tested: [88, 90, 76, 78, 84] },
+    { name: "Ibrahim Sani", job: STORE, met: -24, end: "hire", tested: [81, 75, 73, 74, 79] },
+    { name: "Funke Alabi", job: CARE, met: -110, end: "reject" },
+    { name: "Peter Udo", job: STORE, met: -62, end: "missed" },
+    { name: "Amaka Eze", job: CARE, met: -45, end: "reject" },
+    { name: "David Ojo", job: STORE, met: -18, end: "missed" },
+    { name: "Bisi Coker", job: CARE, met: -12, end: "second" },
+    { name: "Yusuf Bello", job: STORE, met: -6, end: "undecided" },
+  ];
+  history.forEach((h, n) => {
+    const candidate: Person = { _id: `h${n + 1}`, full_name: h.name, email: `${h.name.toLowerCase().replace(" ", ".")}@example.com`, phone: `+234 800 000 00${n + 21}` };
+    interviews.push({
+      _id: id("in-past"), candidate, job: h.job, round: 1, starts_at: at(h.met, 11), minutes: 30, held: "link", place: "https://meet.google.com/sample-link", interviewer: "Tunde Bako", reply: "coming", emailed_at: at(h.met - 4, 9), contacts: [],
+      status: h.end === "missed" ? "missed" : "done", outcome: { decision: h.end === "missed" ? "reject" : h.end, notes: "", ratings: [], ...by(h.met) },
+    });
+    if (h.end !== "hire") return;
+    const start = h.met + 7;
+    employees.push({
+      _id: id("em-past"), candidate, job_title: h.job.job_title, employer_name: h.job.employer_name, started_on: on(start), ended_on: h.left ? on(h.left[0]) : null,
+      test: TRAITS.map((trait, k) => ({ trait, percentage: h.tested?.[k] ?? null })),
+      entries: [
+        ...(h.left ? [entry(h.left[0], { kind: "left", way: h.left[1] })] : []),
+        ...(h.rated ? [entry(h.ratedOn!, { kind: "review", summary: "", ratings: TRAITS.flatMap((trait, k) => (h.rated![k] ? [{ trait, rating: h.rated![k]!, example: "Sample note of what was seen." }] : [])) })] : []),
+        entry(start, { kind: "hired", job_title: h.job.job_title }),
+      ],
+    });
+  });
 
   // Only a super admin is sent how a person left.
   const shown = (e: Employee): Employee => world.viewer().superAdmin ? e

@@ -49,6 +49,13 @@ The Workervet team, for every employer. Employers do not sign in. Most candidate
 
 Applications gain the stage `interview`. Inviting for a job moves the application there; hiring moves it to `hired`.
 
+## Dashboard and analytics
+- **Needs attention** lists only what someone can act on, and only when there is some: no phone number that can be called, another time wanted, no link yet, an outcome to record, a decision to make, a hire with no employee record, nobody rated in 90 days, a payment waiting.
+- **Analytics** counts interviews, hires and leavers from `GET interviews` and `GET employees`, so both must send every record, or these figures come out too low.
+- **Test score and work** sets the latest rating of each trait beside the test score for the same trait, for everyone hired, people who left included. It is for all time, and says how few people it rests on until there are 20.
+- How people left is shown to super admins only. The grounds of dismissals are not charted: reading each one is logged.
+- `GET analytics/funnel` should send a stage `Interviewed` before `Hired`. Until it does, the page counts it from the interviews.
+
 ## Build steps
 1. Rules with tests: phone numbers, links, the message, ratings (`lib/hiring.ts`).
 2. Sample server (`lib/mockHiring.ts`) and requests (`hooks/useHiring.ts`).

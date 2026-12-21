@@ -7,6 +7,8 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import type { CandidateAnalysis, CandidateRecordInput, CourseDraft, CourseDraftInput } from "../interface/ai.interface";
 import type { CandidateProfile } from "../interface/profile.interface";
 import type { RichNode } from "../components/brand/RichContent";
+import type { Employee, Interview } from "../interface/hiring.interface";
+import { hiringCounts } from "./hiringStats";
 import { createHiring } from "./mockHiring";
 import { resolveSeries } from "./mockSeries";
 import { requirementPoints } from "./requirements";
@@ -390,6 +392,12 @@ const answer = (config: InternalAxiosRequestConfig) => {
   const { method, path, params } = parse(config);
   const hired = (hiring ??= startHiring())(method, path, params, method === "get" ? {} : read(config));
   if (hired !== undefined) return structuredClone(hired);
+  if (path === "analytics/funnel") {
+    // The last stages are counted from the interviews and employees, so the chart and those pages agree.
+    const of = <T,>(area: string) => (hiring!("get", area, new URLSearchParams(), {}) as { data: T[] }).data;
+    const c = hiringCounts(of<Interview>("interviews"), of<Employee>("employees"), { from: params.get("from") ?? undefined, to: params.get("to") ?? undefined });
+    return (resolveSeries(path, params) as { stage: string; count: number }[]).flatMap((s) => (s.stage === "Hired" ? [{ stage: "Interviewed", count: c.interviewed }, { stage: "Hired", count: c.hired }] : [s]));
+  }
   return (method === "get" ? resolveSeries(path, params) : undefined) ?? recent(resolve(config));
 };
 

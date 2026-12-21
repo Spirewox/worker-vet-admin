@@ -4,7 +4,7 @@ import { Download } from "../brand/icons";
 import { DateRangeFilter } from "../brand/DateRangeFilter";
 import { PageHead } from "../brand/PageHead";
 import { useAuth } from "../../context/AuthContext";
-import { useFunnel, useTrends } from "../../hooks/useAnalytics";
+import { useTrends } from "../../hooks/useAnalytics";
 import { useDepartmentsPassRate } from "../../hooks/useCandidates";
 import { useDashboardMetrics, useGlobalSkillPerformance } from "../../hooks/useDashboard";
 import { useRevenueSummary } from "../../hooks/usePayments";
@@ -12,6 +12,7 @@ import { useDateRange } from "../../lib/dateRange";
 import { downloadCsv } from "../../lib/export";
 import { formatNaira } from "../../lib/format";
 import { BarsPanel, DatesIgnored, TimePanel, changeText, periodOf } from "./charts";
+import { HiringAnalytics } from "./HiringAnalytics";
 
 const shortNaira = (v: number) =>
   v >= 1_000_000 ? `₦${+(v / 1_000_000).toFixed(1)}m` : v >= 1_000 ? `₦${+(v / 1_000).toFixed(1)}k` : `₦${v}`;
@@ -27,7 +28,6 @@ const AnalyticsModule: React.FC = () => {
   const { data: trends, isLoading: trendsLoading } = useTrends(isAdmin, range);
   const { data: passRates, isLoading: ratesLoading } = useDepartmentsPassRate(isAdmin, range);
   const { data: skills, isLoading: skillsLoading } = useGlobalSkillPerformance(range);
-  const { data: funnel, isLoading: funnelLoading } = useFunnel(isAdmin, range);
 
   const { dated, ignored, label } = periodOf(range, metric);
   const points = trends ?? [];
@@ -44,9 +44,9 @@ const AnalyticsModule: React.FC = () => {
         icon="results"
         label="Overview"
         title="Analytics."
-        action={<Button variant="outline" onClick={exportTrends} disabled={!points.length}><Download className="w-4 h-4" /> Export CSV</Button>}
+        action={<Button variant="outline" onClick={exportTrends} disabled={!points.length}><Download className="w-4 h-4" /> Export tests and revenue</Button>}
       >
-        How tests, pass rates and revenue move over time.
+        How candidates test, who gets hired, and how they behave at work.
       </PageHead>
 
       <DateRangeFilter range={range} onChange={setRange} />
@@ -64,12 +64,9 @@ const AnalyticsModule: React.FC = () => {
           <BarsPanel title="Average score by trait." sub={label} head="Trait" measure="Average score" max={100} format={percent} loading={skillsLoading}
             rows={(skills ?? []).map((s) => ({ label: s.skill_name, value: Math.round(s.average_percentage ?? 0) })).sort((x, y) => y.value - x.value)} />
         </div>
-        <BarsPanel title="From sign-up to hire." sub={`${label}, people at each stage`} head="Stage" measure="People" loading={funnelLoading}
-          rows={(funnel ?? []).map((s, i, list) => ({
-            label: s.stage, value: s.count,
-            note: i ? `${Math.round((s.count / (list[i - 1].count || 1)) * 100)}% of the stage before` : undefined,
-          }))} />
       </section>
+
+      <HiringAnalytics isAdmin={isAdmin} range={range} ignored={ignored} label={label} />
 
       <section className="space-y-6" aria-labelledby="a-revenue">
         <h2 id="a-revenue" className="font-display font-extrabold text-h3 tracking-display">Revenue.</h2>
