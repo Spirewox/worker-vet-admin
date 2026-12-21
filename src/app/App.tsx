@@ -5,6 +5,7 @@ import { AdminLogin } from './components/AdminLogin';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastContainer } from 'react-toastify';
 import DashboardOverviewModule from './components/admin/DashboardOverview';
+import AnalyticsModule from './components/admin/AnalyticsModule';
 import UserManagementModule from './components/admin/UserManagement';
 import QuestionsModule from './components/admin/QuestionsModule';
 import JobsModule from './components/admin/JobsModule';
@@ -64,6 +65,7 @@ function AppContent() {
       >
         {/* These render inside <Outlet /> */}
         <Route index element={<DashboardOverviewModule />} />
+        <Route path="analytics" element={<AnalyticsModule />} />
         <Route path="users" element={<UserManagementModule />} />
         <Route path="questions" element={<QuestionsModule />} />
         <Route path="jobs" element={<JobsModule />} />

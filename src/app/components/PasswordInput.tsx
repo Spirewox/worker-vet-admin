@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Input } from './ui/input';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from "./brand/icons";
 
 export const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => {
   const [show, setShow] = useState(false);

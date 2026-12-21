@@ -1,6 +1,11 @@
 import {Fragment, useEffect, useState} from "react"
 import { Input } from "../ui/input";
-import { Briefcase, ChevronDown, Search, Send, Star, TrendingUp, Users, X } from "lucide-react";
+import { Briefcase, ChevronDown, Search, Send, Star, TrendingUp, Users, X } from "../brand/icons";
+import { FlatIcon, departmentIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useCandidateAssessmentHistory, useCandidates, useCandidateSkills } from "../../hooks/useCandidates";
@@ -11,6 +16,7 @@ import { Skeleton } from "../ui/skeleton";
 import type { Department } from "../../interface/settings.interface";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
 import TalentPool from "./TalentPool";
+import { formatDate } from "../../lib/format";
 
 const UserManagementModule: React.FC = () => {
   const {user} = useAuth()
@@ -22,7 +28,8 @@ const UserManagementModule: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<CandidateAct >({} as CandidateAct);
   const [expandedHistory, setExpandedHistory] = useState<number | null>(null);
   const [tab, setTab] = useState<'directory' | 'pool'>('directory');
-  const {data : usersData} = useCandidates({
+  const [view, setView] = useViewMode("candidates", "table");
+  const {data : usersData, isLoading : usersLoading} = useCandidates({
     enabled : !!user && user.role == "admin",
     search : debouncedSearch,
     page,
@@ -63,10 +70,7 @@ const UserManagementModule: React.FC = () => {
   if (tab === 'pool') {
     return (
       <div className="space-y-6">
-        <div>
-          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Candidates.</h2>
-          <p className="text-muted-foreground mt-1">Verified talent ready to be sourced and shortlisted.</p>
-        </div>
+        <PageHead icon="team" label="Hiring" title="Candidates.">Everyone who has passed a test, ready to shortlist.</PageHead>
         <SubTabs tab={tab} setTab={setTab} />
         <TalentPool />
       </div>
@@ -79,108 +83,70 @@ const UserManagementModule: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
-        <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Candidates.</h2>
-        <p className="text-muted-foreground mt-2">Every registration, with the tests behind it.</p>
-      </div>
+      <PageHead icon="team" label="Hiring" title="Candidates.">Every registration, with the tests behind it.</PageHead>
       <SubTabs tab={tab} setTab={setTab} />
 
-      <div className="bg-card rounded-card shadow-resting p-6 space-y-4">
-        {/* Toolbar */}
-        <div className="wv-toolbar">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <Input
-              placeholder="Search by name or email"
-              className="pl-9 w-64"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <button type="button" className="wv-filter" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-            All
-          </button>
-          <button type="button" className="wv-filter" aria-pressed={filter === 'success'} onClick={() => setFilter('success')}>
-            Passed their last test
-          </button>
+      <div className="wv-toolbar">
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <Input aria-label="Search candidates" placeholder="Name or email" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-
-        {shown.length === 0 ? (
-          <div className="border border-dashed border-border rounded-control p-8">
-            <p className="font-semibold text-foreground">No candidates match.</p>
-            <p className="text-sm text-muted-foreground mt-1">Clear the search or a filter to see more.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="wv-table wv-table--rows min-w-[720px]">
-              <thead>
-                <tr>
-                  <th>Candidate</th>
-                  <th>Target department</th>
-                  <th>Last test</th>
-                  <th>Result</th>
-                  <th>CV</th>
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((u, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <div className="wv-person">
-                        <span className="w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-xs shrink-0">
-                          {u.full_name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-foreground">{u.full_name}</span>
-                          <span className="block text-xs font-normal text-muted-foreground">{u.email}</span>
-                        </span>
-                      </div>
-                    </td>
-                    <td className="text-sm text-foreground-secondary">
-                      {(u.target_department as Department)?.department_name || "—"}
-                    </td>
-                    <td className="text-sm text-foreground-secondary whitespace-nowrap">
-                      {u.recent_activity
-                        ? <>
-                            {u.recent_activity.department_name}
-                            <span className="block text-xs text-muted-foreground">
-                              {new Date(u.recent_activity.submitted_at).toLocaleDateString()}
-                            </span>
-                          </>
-                        : <span className="text-muted-foreground">No test yet</span>}
-                    </td>
-                    <td>
-                      {u.recent_activity ? (
-                        <Badge variant={u.recent_activity.result === "pass" ? "success" : "destructive"}>
-                          {u.recent_activity.result === "pass" ? "Passed" : "Not passed"}
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">Waiting</Badge>
-                      )}
-                    </td>
-                    <td>
-                      {u.cv?.filename
-                        ? <Link to={u.cv.url} target="_blank" className="text-sm font-medium text-primary hover:underline">Open CV</Link>
-                        : <span className="text-sm text-muted-foreground">—</span>}
-                    </td>
-                    <td className="wv-num">
-                      <Button variant="outline" size="sm" onClick={() => setSelectedUser(() => u)}>
-                        View record
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <p className="border-t border-border pt-3 text-label tracking-label uppercase font-semibold text-muted-foreground">
-          {shown.length} candidate{shown.length === 1 ? "" : "s"} shown · page {page} of {totalPages}
-        </p>
+        <button type="button" className="wv-filter" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
+        <button type="button" className="wv-filter" aria-pressed={filter === 'success'} onClick={() => setFilter('success')}>Passed their last test</button>
+        <div className="wv-toolbar__end"><ViewToggle view={view} onChange={setView} /></div>
       </div>
+
+      {usersLoading ? (
+        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+      ) : shown.length === 0 ? (
+        <EmptyState figure={search || filter !== 'all' ? "searching" : "empty"} title={search || filter !== 'all' ? "No candidates match." : "No candidates yet."}
+          action={(search || filter !== 'all') && <Button variant="outline" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>}>
+          {search || filter !== 'all' ? "Try another name or email." : "People appear here as soon as they register."}
+        </EmptyState>
+      ) : view === 'table' ? (
+        <DataTable
+          label="Candidates"
+          rows={shown}
+          rowKey={(u) => u._id}
+          columns={[
+            { key: "who", head: "Candidate", cell: (u) => <Person u={u} /> },
+            { key: "target", head: "Target department", cell: (u) => targetName(u) || "—" },
+            { key: "last", head: "Last test", cell: (u) => u.recent_activity ? (
+              <>
+                {u.recent_activity.department_name}
+                <span className="block text-sm text-muted-foreground whitespace-nowrap">{formatDate(u.recent_activity.submitted_at)}</span>
+              </>
+            ) : <span className="text-muted-foreground">No test yet</span> },
+            { key: "result", head: "Result", cell: (u) => <LastResult u={u} /> },
+            { key: "cv", head: "CV", cell: (u) => u.cv?.filename
+              ? <Link to={u.cv.url} target="_blank" className="font-semibold text-primary hover:underline underline-offset-4">Open CV</Link>
+              : "—" },
+            { key: "actions", head: "Actions", actions: true, cell: (u) => <Button variant="outline" size="sm" onClick={() => setSelectedUser(u)}>View record</Button> },
+          ]}
+          foot={<span>{shown.length} candidate{shown.length === 1 ? "" : "s"} shown, page {page} of {totalPages}</span>}
+          minWidth={820}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {shown.map((u) => (
+            <article key={u._id} className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
+              <Person u={u} />
+              <div className="flex items-center gap-3 mt-5 border-t border-border pt-4">
+                <FlatIcon name={departmentIcon(u.recent_activity?.department_name ?? targetName(u))} className="w-10 h-10" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-foreground">{u.recent_activity?.department_name ?? targetName(u) ?? "No department"}</p>
+                  <p className="text-sm text-muted-foreground">{u.recent_activity ? `Tested ${formatDate(u.recent_activity.submitted_at)}` : "No test yet"}</p>
+                </div>
+                <LastResult u={u} />
+              </div>
+              <div className="mt-auto flex gap-2 pt-5">
+                <Button variant="outline" className="flex-1" onClick={() => setSelectedUser(u)}>View record</Button>
+                {u.cv?.filename && <Button variant="outline" asChild><Link to={u.cv.url} target="_blank">Open CV</Link></Button>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
       {totalPages > 1 && (
         <Pagination className="mt-2">
@@ -218,14 +184,14 @@ const UserManagementModule: React.FC = () => {
                         </div>
                         <div>
                             <h3 className="text-lg font-bold text-foreground">{selectedUser.full_name}</h3>
-                            <p className="text-sm text-muted-foreground">{(selectedUser.target_department as Department).department_name || "No Dept"}</p>
+                            <p className="text-sm text-muted-foreground">{targetName(selectedUser) || "No department"}</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button onClick={handleInvite} className="bg-primary hover:bg-primary-pressed text-white">
-                          <Send className="w-4 h-4 mr-2" /> Invite to Interview
+                          <Send className="w-4 h-4 mr-2" /> Invite to interview
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
+                      <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
                           <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
                       </Button>
                     </div>
@@ -235,23 +201,23 @@ const UserManagementModule: React.FC = () => {
                     {/* Stats Row */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="bg-background p-4 rounded-xl border border-border">
-                          <p className="text-xs text-muted-foreground uppercase font-semibold">Total Assessments</p>
+                          <p className="text-xs text-muted-foreground uppercase font-semibold">Tests taken</p>
                           <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.total_assessments || 0}</p>
                       </div>
                       <div className="bg-background p-4 rounded-xl border border-border">
                           <p className="text-xs text-muted-foreground uppercase font-semibold">Pass Rate</p>
-                          <p className="text-2xl font-bold text-(--wv-status-passed) mt-1">{candidateSkills?.pass_rate || 0}%</p>
+                          <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.pass_rate || 0}%</p>
                       </div>
                       <div className="bg-background p-4 rounded-xl border border-border">
-                          <p className="text-xs text-muted-foreground uppercase font-semibold">Avg. Score</p>
-                          <p className="text-2xl font-bold text-primary mt-1">{candidateSkills?.avg_score || 0}%</p>
+                          <p className="text-xs text-muted-foreground uppercase font-semibold">Average score</p>
+                          <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.avg_score || 0}%</p>
                       </div>
                     </div>
 
                     {/* Skill Breakdown */}
                     <div>
                         <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <TrendingUp className="w-4 h-4" /> Skill Competency Profile
+                            <TrendingUp className="w-4 h-4" /> Trait profile
                         </h4>
                         <div className="grid grid-cols-1 gap-4">
                             {
@@ -260,15 +226,11 @@ const UserManagementModule: React.FC = () => {
                                 <div key={stat.skill_id} className="space-y-1.5">
                                     <div className="flex justify-between text-sm">
                                         <span className="font-medium text-foreground-secondary">{stat.skill_name}</span>
-                                        <span className="text-muted-foreground font-mono">{stat?.percentage?.toFixed(2) || 0}%</span>
+                                        <span className="text-muted-foreground tabular-nums">{Math.round(stat?.percentage ?? 0)}%</span>
                                     </div>
                                     <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden">
                                         <div 
-                                            className={`h-full rounded-full transition-all duration-500 ${
-                                                stat.percentage! >= 80 ? 'bg-status-passed' : 
-                                                stat.percentage! >= 60 ? 'bg-primary' : 
-                                                stat?.message ? 'bg-(--wv-border)' : 'bg-status-waiting'
-                                            }`} 
+                                            className="h-full rounded-full bg-primary"
                                             style={{ width: `${stat?.percentage || 0}%` }}
                                         />
                                     </div>
@@ -281,7 +243,7 @@ const UserManagementModule: React.FC = () => {
                     {/* History Table */}
                     <div>
                         <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <Briefcase className="w-4 h-4" /> Assessment History
+                            <Briefcase className="w-4 h-4" /> Test history
                         </h4>
                         <div className="border rounded-lg overflow-x-auto">
                             <table className="w-full min-w-[560px] text-sm text-left">
@@ -319,7 +281,7 @@ const UserManagementModule: React.FC = () => {
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     <Badge variant={a.result == "pass" ? "success" : "destructive"}>
-                                                        {a.result == "pass"  ? "PASS" : "FAIL"}
+                                                        {a.result == "pass"  ? "Passed" : "Not passed"}
                                                     </Badge>
                                                 </td>
                                             </tr>
@@ -332,10 +294,10 @@ const UserManagementModule: React.FC = () => {
                                                                 <div key={sk.skill_name} className="space-y-1">
                                                                     <div className="flex justify-between text-xs">
                                                                         <span className="text-foreground-secondary">{sk.skill_name}</span>
-                                                                        <span className={`font-semibold ${sk.percentage >= 70 ? 'text-(--wv-status-passed)' : sk.percentage >= 40 ? 'text-(--wv-status-waiting)' : 'text-destructive'}`}>{sk.percentage}%</span>
+                                                                        <span className="font-semibold text-foreground tabular-nums">{sk.percentage}%</span>
                                                                     </div>
                                                                     <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                                                                        <div className={`h-full rounded-full ${sk.percentage >= 70 ? 'bg-status-passed' : sk.percentage >= 40 ? 'bg-status-waiting' : 'bg-destructive'}`} style={{ width: `${sk.percentage}%` }} />
+                                                                        <div className="h-full rounded-full bg-primary" style={{ width: `${sk.percentage}%` }} />
                                                                     </div>
                                                                 </div>
                                                             ))}
@@ -362,6 +324,29 @@ const UserManagementModule: React.FC = () => {
 
 export default UserManagementModule
 
+// The department arrives as its name or as the whole record.
+const targetName = (u: CandidateAct) =>
+  typeof u.target_department === "string" ? u.target_department : (u.target_department as Department | undefined)?.department_name;
+
+const Person = ({ u }: { u: CandidateAct }) => (
+  <div className="flex items-center gap-3 min-w-0">
+    <span className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm shrink-0">
+      {u.full_name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
+    </span>
+    <div className="min-w-0">
+      <p className="font-semibold text-foreground truncate">{u.full_name}</p>
+      <p className="text-sm text-muted-foreground truncate">{u.email}</p>
+    </div>
+  </div>
+);
+
+const LastResult = ({ u }: { u: CandidateAct }) =>
+  !u.recent_activity ? <Badge variant="outline">Not tested</Badge> : (
+    <Badge variant={u.recent_activity.result === "pass" ? "success" : "destructive"}>
+      {u.recent_activity.result === "pass" ? "Passed" : "Not passed"}
+    </Badge>
+  );
+
 function SubTabs({ tab, setTab }: { tab: 'directory' | 'pool'; setTab: (t: 'directory' | 'pool') => void }) {
   return (
     <div className="flex gap-2 border-b border-border">
@@ -375,7 +360,7 @@ function SubTabs({ tab, setTab }: { tab: 'directory' | 'pool'; setTab: (t: 'dire
         onClick={() => setTab('pool')}
         className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${tab === 'pool' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
       >
-        <Star className="w-4 h-4" /> Talent Pool
+        <Star className="w-4 h-4" /> Talent pool
       </button>
     </div>
   );

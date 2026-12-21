@@ -4,6 +4,7 @@
 // main.tsx). Inert in production.
 import axios from "axios";
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { resolveSeries } from "./mockSeries";
 
 const adminUser = {
   _id: "admin-1",
@@ -42,23 +43,6 @@ const questionsByDept: Record<string, Array<Record<string, unknown>>> = {
   ],
 };
 
-const dashboardMetrics = {
-  totalCandidates: 1240, totalCandidatesMoM: 12, assessmentsTaken: 3180,
-  assessmentsPassed: 8, passRateMoM: -3, avgPassRate: 64, activeJobsCount: 18,
-};
-
-const recentAssessments = [
-  { participant_name: "Ada Obi", job_department: "Patient care", percentage: 90, result: "pass", submitted_at: "2026-06-12T10:00:00Z" },
-  { participant_name: "Bola Eze", job_department: "Administration", percentage: 48, result: "fail", submitted_at: "2026-06-12T09:10:00Z" },
-  { participant_name: "Chidi Umeh", job_department: "Operations", percentage: 72, result: "pass", submitted_at: "2026-06-11T16:30:00Z" },
-];
-
-const deptPassRates = [
-  { department_name: "Patient care", percentage: 78, total_people: 220, total_passed: 172 },
-  { department_name: "Operations", percentage: 61, total_people: 140, total_passed: 85 },
-  { department_name: "Administration", percentage: 54, total_people: 96, total_passed: 52 },
-];
-
 const globalSkills = [
   { skill_id: "sk-trust", skill_name: "Trust", average_percentage: 81 },
   { skill_id: "sk-integrity", skill_name: "Integrity", average_percentage: 77 },
@@ -66,11 +50,6 @@ const globalSkills = [
   { skill_id: "sk-comm", skill_name: "Communication", average_percentage: 52 },
   { skill_id: "sk-prof", skill_name: "Professionalism", average_percentage: 69 },
 ];
-
-const revenueSummary = {
-  total: 1860000, training: 1500000, certificate: 300000, hardcopy: 60000,
-  transactions: 124, totalMoM: 18,
-};
 
 const transactions = [
   { _id: "t1", reference: "WV-TXN-1001", candidate_name: "Ada Obi", type: "training", description: "Workplace Ethics course", amount: 500, status: "success", created_at: "2026-06-12T10:05:00Z" },
@@ -123,23 +102,6 @@ const auditEntries = [
   { _id: "a3", actor: "Admin User", action: "updated pricing", target: "Certificate fee → ₦50", created_at: "2026-06-10T10:15:00Z" },
 ];
 
-const trends = [
-  { month: "Jan", assessments: 280, passed: 168, pass_rate: 60, revenue: 210000 },
-  { month: "Feb", assessments: 340, passed: 224, pass_rate: 66, revenue: 268000 },
-  { month: "Mar", assessments: 410, passed: 246, pass_rate: 60, revenue: 305000 },
-  { month: "Apr", assessments: 520, passed: 359, pass_rate: 69, revenue: 372000 },
-  { month: "May", assessments: 610, passed: 421, pass_rate: 69, revenue: 430000 },
-  { month: "Jun", assessments: 720, passed: 518, pass_rate: 72, revenue: 505000 },
-];
-
-const funnel = [
-  { stage: "Registered", count: 1240 },
-  { stage: "Took the test", count: 880 },
-  { stage: "Passed", count: 564 },
-  { stage: "Certified", count: 412 },
-  { stage: "Hired", count: 96 },
-];
-
 const pricing = { training_price: 500, certificate_price: 50, hardcopy_fee: 20 };
 
 const assessmentConfig = { pass_mark: 70, time_limit: 600, max_attempts: 3, retake_cooldown_hours: 24, validity_days: 365 };
@@ -166,7 +128,13 @@ const jobsRes = {
   meta: { filters: { department: null, search: null }, limit: 20, page: 1, total: 3, totalPages: 1 },
 };
 
-const jobStats = { total: 18, active: 14, inactive: 4, total_applicants: 320 };
+// Counted from the sample jobs, so the totals always agree with the list.
+const countJobs = () => ({
+  total: jobsRes.data.length,
+  active: jobsRes.data.filter((j) => j.is_active).length,
+  inactive: jobsRes.data.filter((j) => !j.is_active).length,
+  total_applicants: jobsRes.data.reduce((n, j) => n + Number(j.application_count ?? 0), 0),
+});
 
 const candidateSkills = {
   candidate_id: "u1", candidate_name: "Ada Obi", total_assessments: 3, pass_rate: 67, avg_score: 71,
@@ -220,25 +188,43 @@ const assessmentHistory = [
   },
 ];
 
-const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
+// These records were written around one day. Move every timestamp by the same
+// number of days so the newest are recent whenever the app is opened.
+const SAMPLE_DAY = Date.UTC(2026, 5, 12);
+const shiftDays = Math.floor((Date.now() - SAMPLE_DAY) / 86_400_000) - 1;
+const ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+const recent = (value: unknown): unknown => {
+  if (typeof value === "string" && ISO.test(value))
+    return new Date(new Date(value).getTime() + shiftDays * 86_400_000).toISOString();
+  if (Array.isArray(value)) return value.map(recent);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, recent(v)]));
+  return value;
+};
+
+const parse = (config: InternalAxiosRequestConfig) => {
   const url = config.url || "";
-  const method = (config.method || "get").toLowerCase();
-  const path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0].replace(/^\/+/, "").replace(/\/+$/, "");
-  const params = new URLSearchParams(url.split("?")[1] || "");
+  return {
+    method: (config.method || "get").toLowerCase(),
+    path: url.replace(/^https?:\/\/[^/]+/, "").split("?")[0].replace(/^\/+/, "").replace(/\/+$/, ""),
+    params: new URLSearchParams(url.split("?")[1] || ""),
+  };
+};
+
+const answer = (config: InternalAxiosRequestConfig) => {
+  const { method, path, params } = parse(config);
+  return (method === "get" ? resolveSeries(path, params) : undefined) ?? recent(resolve(config));
+};
+
+const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
+  const { method, path, params } = parse(config);
 
   if (method !== "get") return { success: true };
 
   if (path === "auth/whoami") return { data: adminUser };
-  if (path === "assessment/metrics") return dashboardMetrics;
-  if (path === "assessment/recent") return recentAssessments;
-  if (path === "assessment/department/pass-rate") return deptPassRates;
-  if (path === "assessment/global/skills") return globalSkills;
-  if (path === "analytics/trends") return trends;
-  if (path === "analytics/funnel") return funnel;
   if (/^assessment\/candidate\/[^/]+\/skills$/.test(path)) return candidateSkills;
   if (/^assessment\/history\/[^/]+$/.test(path)) return assessmentHistory;
 
-  if (path === "payments/summary") return revenueSummary;
   if (path === "payments/transactions") {
     const t = params.get("type"); const s = params.get("status");
     let list = transactions;
@@ -290,13 +276,18 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     return {
       department_id: id,
       department_name: dept?.department_name ?? "",
-      questions: questionsByDept[id] ?? [],
+      total: (questionsByDept[id] ?? []).length,
+      questions: (questionsByDept[id] ?? []).map((q) => ({
+        ...q,
+        skill_category: skills.find((k) => k._id === q.skill_category),
+        correct_option_id: (q.options as { _id: string }[])[q.correct_option_index as number]?._id,
+      })),
     };
   }
   if (path === "users/admins") return admins;
   if (path.startsWith("users/candidates/recent-activity")) return candidatesRes;
 
-  if (path === "jobs/stats") return jobStats;
+  if (path === "jobs/stats") return countJobs();
   if (path === "jobs") {
     const search = (params.get("search") || "").toLowerCase();
     const dept = params.get("department") || "";
@@ -320,7 +311,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
 
 export const installMockApi = () => {
   axios.defaults.adapter = async (config): Promise<AxiosResponse> => {
-    const data = resolve(config as InternalAxiosRequestConfig);
+    const data = answer(config as InternalAxiosRequestConfig);
     const base = { headers: config.headers, config: config as InternalAxiosRequestConfig, request: {} };
     if (data === undefined) {
       return Promise.reject({ response: { status: 404, data: { message: "Not mocked" }, ...base }, isAxiosError: true, config });

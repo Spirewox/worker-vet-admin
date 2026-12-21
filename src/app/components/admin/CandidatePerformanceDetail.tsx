@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { X, TrendingUp, Briefcase, ChevronDown } from "lucide-react";
+import { X, TrendingUp, Briefcase, ChevronDown } from "../brand/icons";
 import { Badge } from "../ui/badge";
 import { useCandidateSkills, useCandidateAssessmentHistory } from "../../hooks/useCandidates";
 import { formatDate } from "../../lib/format";
@@ -47,7 +47,7 @@ export const CandidatePerformanceDetail = ({
 
           <div>
             <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" /> Skill Competency Profile
+              <TrendingUp className="w-4 h-4" /> Trait profile
             </h4>
             <div className="space-y-3">
               {skills?.skills?.map((s) => (
@@ -66,7 +66,7 @@ export const CandidatePerformanceDetail = ({
 
           <div>
             <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Briefcase className="w-4 h-4" /> Assessment History &amp; Breakdown
+              <Briefcase className="w-4 h-4" /> Test history
             </h4>
             <div className="border rounded-lg overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm text-left">

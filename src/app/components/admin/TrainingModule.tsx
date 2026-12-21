@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { NativeSelect } from "../ui/native-select";
-import {
-  Plus, Trash2, Pencil, GraduationCap, Video, FileText, ListChecks,
-  ArrowLeft, Users, CheckCircle2,
-} from "lucide-react";
+import { Plus, Trash2, Video, FileText, ListChecks, ArrowLeft } from "../brand/icons";
+import { FlatIcon, traitIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { toast } from "react-toastify";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
 import { useTrainingCourses } from "../../hooks/useTraining";
@@ -36,6 +38,7 @@ const TrainingModule = () => {
   const [editing, setEditing] = useState<TrainingCourse | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useViewMode("training");
 
   const startNew = () => { setEditing(emptyCourse()); setIsNew(true); };
   const startEdit = (c: TrainingCourse) => { setEditing(JSON.parse(JSON.stringify(c))); setIsNew(false); };
@@ -94,70 +97,98 @@ const TrainingModule = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Training.</h2>
-          <p className="text-muted-foreground mt-1">Create and manage paid video training courses.</p>
-        </div>
-        <Button onClick={startNew}><Plus className="w-4 h-4 mr-2" /> New Course</Button>
-      </div>
+      <PageHead icon="course" label="Records" title="Training."
+        action={<Button onClick={startNew}><Plus className="w-4 h-4" /> New course</Button>}>
+        The paid video courses candidates take before a retake.
+      </PageHead>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-48 rounded-xl bg-muted animate-pulse" />
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-72 rounded-card bg-muted animate-pulse" />)}
         </div>
       ) : !courses?.length ? (
-        <div className="flex flex-col items-center justify-center h-64 border border-dashed rounded-xl text-muted-foreground">
-          <GraduationCap className="w-10 h-10 text-muted-foreground mb-3" />
-          No training courses yet. Create your first course.
-        </div>
+        <EmptyState figure="learning" title="No courses yet."
+          action={<Button variant="outline" onClick={startNew}>Create a course</Button>}>
+          A course appears in the training centre once it is on show.
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {courses.map((c) => (
-            <Card key={c._id} className="flex flex-col">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base leading-tight">{c.title}</CardTitle>
-                  <Badge variant={c.is_active ? "success" : "outline"}>
-                    {c.is_active ? "Active" : "Hidden"}
-                  </Badge>
-                </div>
-                <CardDescription className="line-clamp-2">{c.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  {deptName(c.department) && (
-                    <span className="bg-muted px-2 py-0.5 rounded">{deptName(c.department)}</span>
-                  )}
-                  <span className="flex items-center gap-1"><Video className="w-3 h-3" /> {c.modules?.length || 0}</span>
-                  <span className="flex items-center gap-1"><ListChecks className="w-3 h-3" /> {c.quiz?.length || 0}</span>
-                  <span className="font-semibold text-foreground-secondary">{formatNaira(c.price)}</span>
-                </div>
-                <div className="flex gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {c.enrollments ?? 0} enrolled</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {c.completions ?? 0} completed</span>
-                </div>
-                <div className="mt-auto flex gap-2 pt-2">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => startEdit(c)}>
-                    <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => toggleActive(c)}>
-                    {c.is_active ? "Hide" : "Show"}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => remove(c)}>
-                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <>
+          <div className="wv-toolbar">
+            <p className="text-foreground-secondary"><span className="font-semibold text-foreground">{courses.length}</span> course{courses.length === 1 ? "" : "s"}</p>
+            <div className="wv-toolbar__end"><ViewToggle view={view} onChange={setView} /></div>
+          </div>
+          {view === "table" ? (
+            <DataTable
+              label="Courses"
+              rows={courses}
+              rowKey={(c) => c._id!}
+              minWidth={860}
+              columns={[
+                { key: "course", head: "Course", cell: (c) => (
+                  <div className="flex items-center gap-3">
+                    <FlatIcon name={traitIcon(c.title)} className="w-10 h-10" />
+                    <div>
+                      <p className="font-semibold text-foreground">{c.title}</p>
+                      <p className="text-sm text-muted-foreground">{contents(c)}</p>
+                    </div>
+                  </div>
+                ) },
+                { key: "price", head: "Price", num: true, cell: (c) => formatNaira(c.price) },
+                { key: "enrolled", head: "Enrolled", num: true, cell: (c) => c.enrollments ?? 0 },
+                { key: "completed", head: "Completed", num: true, cell: (c) => c.completions ?? 0 },
+                { key: "standing", head: "Standing", cell: (c) => <CourseStanding c={c} /> },
+                { key: "actions", head: "Actions", actions: true, cell: (c) => <CourseActions c={c} onEdit={startEdit} onToggle={toggleActive} onRemove={remove} /> },
+              ]}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {courses.map((c) => (
+                <article key={c._id} className="wv-course">
+                  <div className="wv-plate wv-plate--bond-paper h-28 flex items-center justify-between px-6">
+                    <p className="text-label tracking-label uppercase font-semibold text-foreground-secondary">{deptName(c.department) ?? "All departments"}</p>
+                    <FlatIcon name={traitIcon(c.title)} className="w-16 h-16" />
+                  </div>
+                  <div className="wv-course__body">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="wv-course__title">{c.title}</h3>
+                      <CourseStanding c={c} />
+                    </div>
+                    <p className="text-sm text-foreground-secondary leading-relaxed line-clamp-2">{c.description}</p>
+                    <p className="text-sm text-muted-foreground">{contents(c)}</p>
+                    <dl className="grid grid-cols-3 gap-3 border-y border-border py-4">
+                      {([["Price", formatNaira(c.price)], ["Enrolled", c.enrollments ?? 0], ["Completed", c.completions ?? 0]] as const).map(([k, v]) => (
+                        <div key={k}>
+                          <dt className="text-sm text-muted-foreground">{k}</dt>
+                          <dd className="font-display font-extrabold text-h4 tracking-display tabular-nums mt-1">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="mt-auto flex gap-2"><CourseActions c={c} onEdit={startEdit} onToggle={toggleActive} onRemove={remove} wide /></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 };
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const contents = (c: TrainingCourse) => `${count(c.modules?.length ?? 0, "module", "modules")}, ${count(c.quiz?.length ?? 0, "quiz question", "quiz questions")}`;
+
+const CourseStanding = ({ c }: { c: TrainingCourse }) => <Badge variant="outline">{c.is_active ? "On show" : "Hidden"}</Badge>;
+
+const CourseActions = ({ c, onEdit, onToggle, onRemove, wide }: {
+  c: TrainingCourse; onEdit: (c: TrainingCourse) => void; onToggle: (c: TrainingCourse) => void; onRemove: (c: TrainingCourse) => void; wide?: boolean;
+}) => (
+  <>
+    <Button size={wide ? "default" : "sm"} variant="outline" className={wide ? "flex-1" : ""} onClick={() => onEdit(c)}>Edit</Button>
+    <Button size={wide ? "default" : "sm"} variant="outline" onClick={() => onToggle(c)}>{c.is_active ? "Hide" : "Show"}</Button>
+    <Button size="icon" variant="outline" className={wide ? "" : "size-9"} title="Delete" aria-label={`Delete ${c.title}`} onClick={() => onRemove(c)}><Trash2 className="w-4 h-4" /></Button>
+  </>
+);
 
 export default TrainingModule;
 

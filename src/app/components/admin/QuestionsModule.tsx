@@ -1,7 +1,12 @@
 import {useState, useRef, useMemo} from "react"
 import * as XLSX from 'xlsx';
 import { Badge } from '../ui/badge';
-import { AlertCircle, ArrowLeft, CheckCircle, Clock, Edit2, FileSpreadsheet, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle, Clock, Edit2, FileSpreadsheet, Plus, Trash2, Upload, X } from "../brand/icons";
+import { FlatIcon, departmentIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
@@ -26,6 +31,8 @@ const QuestionsModule = () => {
   const {data : skillsData} = useSkills();
   const {data : departmentsData} = useDepartments();
   const {data : departmentQuestions,refetch : refetchDeptQ} = useDepartmentQuestions(selectedDept?.department_id || "")
+  const [view, setView] = useViewMode("question-bank");
+  const [listView, setListView] = useViewMode("questions");
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -79,8 +86,9 @@ const QuestionsModule = () => {
   };
 
   const handleEdit = (q: Question) => {
-    console.log(q)
-    setNewQuestion({...q});
+    // The trait arrives as its whole record; the form and the save want its id.
+    const trait = typeof q.skill_category === 'string' ? q.skill_category : (q.skill_category as Skill)?._id ?? '';
+    setNewQuestion({...q, skill_category: trait});
     setEditingId(q._id!);
     setIsAdding(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -513,31 +521,25 @@ const QuestionsModule = () => {
     // Overview Mode: Grid of Departments
     return (
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6">
-           <div>
-              <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Question bank.</h2>
-              <p className="text-muted-foreground mt-1">Select a department to manage its scenario questions.</p>
-           </div>
-           <Button 
-             variant={isImporting ? 'default' : 'outline'} 
-             onClick={() => setIsImporting(!isImporting)}
-             className={isImporting ? "bg-primary hover:bg-primary-pressed text-white border-transparent" : ""}
-           >
-             {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
-             {isImporting ? 'Close Import' : 'Import Questions'}
-           </Button>
-        </div>
+        <PageHead icon="test" label="Hiring" title="Question bank."
+          action={
+            <Button variant="outline" onClick={() => setIsImporting(!isImporting)}>
+              {isImporting ? <X className="w-4 h-4" /> : <Upload className="w-4 h-4" />} {isImporting ? "Close" : "Import questions"}
+            </Button>
+          }>
+          The scenarios each department is tested on.
+        </PageHead>
 
         {isImporting && (
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
-                 <CardTitle className="text-lg">Import Questions</CardTitle>
+                 <CardTitle className="text-lg">Import questions</CardTitle>
                  <CardDescription>Upload Excel (.xlsx) file with mixed department questions.</CardDescription>
                </div>
                <div className="flex gap-2">
                  <Button variant="outline" size="sm" onClick={()=>downloadTemplate(departmentsData, skillsData)} className="gap-2">
-                   <FileSpreadsheet className="w-4 h-4" /> Download Template
+                   <FileSpreadsheet className="w-4 h-4" /> Download the template
                  </Button>
                  <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-muted-foreground hover:text-destructive">
                     <X className="w-4 h-4" />
@@ -577,47 +579,46 @@ const QuestionsModule = () => {
           </Card>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-           {
-           questionDeptLoading ? <QuestionByDeptSkeleton/>  :
-           questionsData?.length === 0 ? <div className="flex flex-col items-center justify-center py-20 text-left">
-            <FileText className="w-12 h-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold text-foreground-secondary">
-              No departments found
-            </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              There are no questions added yet.
-            </p>
-          </div> :
-           questionsData?.map(dept => {
-             return (
-               <Card 
-                 key={dept.department_id} 
-                 className="hover:shadow-md transition-all cursor-pointer border-border hover:border-(--wv-carbon) group relative"
-                 onClick={() => setSelectedDept(dept)}
-               >
-                 <CardHeader className="p-6">
-                   <div className="flex justify-between items-start">
-                     <div className="p-2.5 bg-muted rounded-lg group-hover:bg-accent transition-colors">
-                       {
-                        <FileText className="w-6 h-6 text-foreground-secondary group-hover:text-primary" />
-                       }
-                     </div>
-                     <Badge variant="secondary" className="bg-muted text-foreground-secondary font-mono text-xs">
-                       {dept.question_count} Qs
-                     </Badge>
-                   </div>
-                   <CardTitle className="mt-4 text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                     {dept.department_name}
-                   </CardTitle>
-                   <CardDescription className="line-clamp-1 mt-1">
-                     Manage scenario questions for {dept.department_name}
-                   </CardDescription>
-                 </CardHeader>
-               </Card>
-             );
-           })}
-        </div>
+        {questionDeptLoading ? <QuestionByDeptSkeleton /> : !questionsData?.length ? (
+          <EmptyState figure="test" title="No departments yet.">Add a department in settings, then write or import its questions here.</EmptyState>
+        ) : (
+          <>
+            <div className="wv-toolbar">
+              <p className="text-foreground-secondary"><span className="font-semibold text-foreground">{questionsData.length}</span> department{questionsData.length === 1 ? "" : "s"}</p>
+              <div className="wv-toolbar__end"><ViewToggle view={view} onChange={setView} /></div>
+            </div>
+            {view === "table" ? (
+              <DataTable
+                label="Departments"
+                rows={questionsData}
+                rowKey={(d) => d.department_id}
+                minWidth={480}
+                columns={[
+                  { key: "department", head: "Department", cell: (d) => (
+                    <span className="flex items-center gap-3 font-semibold text-foreground"><FlatIcon name={departmentIcon(d.department_name)} className="w-10 h-10" /> {d.department_name}</span>
+                  ) },
+                  { key: "questions", head: "Questions", num: true, cell: (d) => d.question_count },
+                  { key: "actions", head: "Actions", actions: true, cell: (d) => <Button size="sm" variant="outline" aria-label={`Open ${d.department_name} questions`} onClick={() => setSelectedDept(d)}>Open questions</Button> },
+                ]}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {questionsData.map((d) => (
+                  <article key={d.department_id} className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
+                    <div className="flex items-center gap-3">
+                      <FlatIcon name={departmentIcon(d.department_name)} className="w-12 h-12" />
+                      <h3 className="font-semibold text-foreground">{d.department_name}</h3>
+                    </div>
+                    <p className="mt-5 mb-5 text-muted-foreground">
+                      <span className="font-display font-extrabold text-h3 tracking-display tabular-nums text-foreground">{d.question_count}</span> question{d.question_count === 1 ? "" : "s"}
+                    </p>
+                    <Button variant="outline" className="mt-auto" aria-label={`Open ${d.department_name} questions`} onClick={() => setSelectedDept(d)}>Open questions</Button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -628,10 +629,10 @@ const QuestionsModule = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
           <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
-             <ArrowLeft className="w-4 h-4 mr-1" /> Back to Overview
+             <ArrowLeft className="w-4 h-4 mr-1" /> Back to departments
            </Button>
-           <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h2>
-           <p className="text-muted-foreground">Managing {departmentQuestions?.total} questions.</p>
+           <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h1>
+           <p className="text-muted-foreground">{departmentQuestions?.questions?.length ?? 0} on record.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button 
@@ -640,16 +641,15 @@ const QuestionsModule = () => {
             className={isImporting ? "bg-primary hover:bg-primary-pressed text-white border-transparent" : ""}
           >
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
-             {isImporting ? 'Close Import' : 'Import'}
+             {isImporting ? 'Close' : 'Import'}
           </Button>
           <Button onClick={() => {
-            console.log("here")
             resetForm(); 
             setIsAdding(!isAdding);
             setNewQuestion({...newQuestion, department: selectedDept.department_id})
           }}>
             {isAdding ? <X className="w-4 h-4 mr-2"/> : <Plus className="w-4 h-4 mr-2" />} 
-            {isAdding ? 'Close Form' : 'Add Question'}
+            {isAdding ? 'Close' : 'Add a question'}
           </Button>
         </div>
       </div>
@@ -658,12 +658,12 @@ const QuestionsModule = () => {
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
-                 <CardTitle className="text-lg">Import Questions to {selectedDept?.department_name}</CardTitle>
+                 <CardTitle className="text-lg">Import questions to {selectedDept?.department_name}</CardTitle>
                  <CardDescription>Upload a file. Questions without a department specified will be assigned to <strong>{selectedDept?.department_name}</strong>.</CardDescription>
                </div>
                <div className="flex gap-2">
                  <Button variant="outline" size="sm" onClick={()=>downloadTemplate(departmentsData,skillsData)} className="gap-2">
-                   <FileSpreadsheet className="w-4 h-4" /> Download Template
+                   <FileSpreadsheet className="w-4 h-4" /> Download the template
                  </Button>
                  <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-muted-foreground hover:text-destructive">
                     <X className="w-4 h-4" />
@@ -703,13 +703,13 @@ const QuestionsModule = () => {
       {isAdding && (
         <Card className="border-border bg-accent/30">
           <CardHeader>
-            <CardTitle>{editingId ? 'Edit Question' : 'New Question'}</CardTitle>
+            <CardTitle>{editingId ? 'Edit the question' : 'New question'}</CardTitle>
             <CardDescription>Add or edit a scenario-based question for {selectedDept?.department_name}.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <div className="space-y-2">
-                 <Label>Skill Category</Label>
+                 <Label>Trait</Label>
                  <Select 
                    onValueChange={(val) => setNewQuestion({...newQuestion, skill_category: val})}
                    value={String(newQuestion.skill_category) || ''}
@@ -758,7 +758,7 @@ const QuestionsModule = () => {
                 />
               </div>
               <div className="space-y-2">
-                 <Label>Time Limit (Seconds)</Label>
+                 <Label>Time limit in seconds</Label>
                  <Input 
                    type="number"
                    min="10"
@@ -824,54 +824,71 @@ const QuestionsModule = () => {
 
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="ghost" onClick={resetForm}>Cancel</Button>
-              <Button onClick={handleSave} disabled={isSubmitting}>{isSubmitting ? "Submitting..." : editingId ? 'Update Question' : 'Save Question'}</Button>
+              <Button onClick={handleSave} disabled={isSubmitting}>{isSubmitting ? "Submitting..." : editingId ? 'Save changes' : 'Save the question'}</Button>
             </div>
           </CardContent>
         </Card>
       )}
 
-      <div className="space-y-4">
-        {departmentQuestions?.total === 0 ? (
-          <div className="text-left py-12 bg-white rounded-lg border border-dashed border-border">
-            <p className="text-muted-foreground">No questions found for {selectedDept?.department_name}.</p>
-          </div>
-        ) : (
-          departmentQuestions?.questions?.map((q) => (
-            <Card key={q._id} className="relative group hover:border-border-strong transition-colors">
-              <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button size="icon" variant="ghost" onClick={() => handleEdit(q)} className="text-muted-foreground hover:text-primary">
-                  <Edit2 className="w-4 h-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(q._id!)} className="text-muted-foreground hover:text-destructive">
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-              <CardContent className="p-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="secondary">{(q.skill_category as Skill).skill_name}</Badge>
-                  {q.time_seconds && (
-                    <Badge variant="outline" className="text-muted-foreground font-mono text-[10px] gap-1">
-                       <Clock className="w-3 h-3"/> {q.time_seconds}s
-                    </Badge>
-                  )}
-                </div>
-                <p className="font-medium text-foreground mb-2">{q.scenario}</p>
-                <p className="text-sm text-foreground-secondary mb-4 font-medium">{q.question_text}</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                  {q?.options?.map((opt, i) => (
-                    <div key={i} className={`p-2 rounded border ${opt._id === q.correct_option_id ? 'bg-muted text-(--wv-status-passed) border-border' : 'bg-background text-muted-foreground border-transparent'}`}>
-                      {opt.content} {opt._id === q.correct_option_id && <span className="text-xs ml-1 font-bold text-(--wv-status-passed)">(Correct)</span>}
+      {!departmentQuestions?.questions?.length ? (
+        <EmptyState figure="test" title="No questions yet.">Add the first one, or import a sheet of them.</EmptyState>
+      ) : (
+        <>
+          <div className="flex justify-end"><ViewToggle view={listView} onChange={setListView} /></div>
+          {listView === "table" ? (
+            <DataTable
+              label={`${selectedDept.department_name} questions`}
+              rows={departmentQuestions.questions}
+              rowKey={(q) => q._id!}
+              minWidth={820}
+              columns={[
+                { key: "question", head: "Question", cell: (q) => <p className="text-foreground max-w-prose">{q.question_text}</p> },
+                { key: "trait", head: "Trait", cell: (q) => (q.skill_category as Skill)?.skill_name ?? "—" },
+                { key: "answer", head: "Right answer", cell: (q) => <span className="text-foreground-secondary">{q.options?.find((o) => o._id === q.correct_option_id)?.content ?? "—"}</span> },
+                { key: "time", head: "Seconds", num: true, cell: (q) => q.time_seconds ?? "—" },
+                { key: "actions", head: "Actions", actions: true, cell: (q) => <QuestionActions onEdit={() => handleEdit(q)} onDelete={() => handleDelete(q._id!)} /> },
+              ]}
+            />
+          ) : (
+            <div className="space-y-4">
+              {departmentQuestions.questions.map((q) => (
+                <article key={q._id} className="rounded-card bg-card shadow-resting p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{(q.skill_category as Skill)?.skill_name ?? "No trait"}</Badge>
+                      {q.time_seconds && <Badge variant="outline" className="gap-1"><Clock className="w-3 h-3" /> {q.time_seconds} seconds</Badge>}
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
+                    <div className="flex gap-2"><QuestionActions onEdit={() => handleEdit(q)} onDelete={() => handleDelete(q._id!)} /></div>
+                  </div>
+                  {q.scenario && <p className="text-foreground-secondary mt-4 max-w-prose">{q.scenario}</p>}
+                  <p className="font-semibold text-foreground mt-2 max-w-prose">{q.question_text}</p>
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-4">
+                    {q.options?.map((opt, i) => {
+                      const right = !!opt._id && opt._id === q.correct_option_id;
+                      return (
+                        <li key={i} className={`flex items-start gap-2 rounded-control border px-4 py-3 ${right ? "border-border-strong text-foreground" : "border-border text-muted-foreground"}`}>
+                          <span className="flex-1">{opt.content}</span>
+                          {right && <Badge variant="success">Right answer</Badge>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };
+
+const QuestionActions = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) => (
+  <>
+    <Button size="icon" variant="outline" className="size-9" title="Edit" aria-label="Edit this question" onClick={onEdit}><Edit2 className="w-4 h-4" /></Button>
+    <Button size="icon" variant="outline" className="size-9" title="Delete" aria-label="Delete this question" onClick={onDelete}><Trash2 className="w-4 h-4" /></Button>
+  </>
+);
 
 export default QuestionsModule
 

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { rangeQuery, type Period } from "../lib/dateRange";
 
 export type PaymentType = "training" | "certificate" | "hardcopy";
 export type PaymentStatus = "success" | "pending" | "refunded";
@@ -41,15 +42,15 @@ export const useTransactions = (params?: { type?: string; status?: string }) => 
   });
 };
 
-const fetchRevenueSummary = async () => {
-  const response = await axiosGet(`payments/summary`, true);
+const fetchRevenueSummary = async (period?: Period) => {
+  const response = await axiosGet(`payments/summary?${rangeQuery(period)}`, true);
   return response as RevenueSummary;
 };
 
-export const useRevenueSummary = () => {
+export const useRevenueSummary = (period?: Period) => {
   return useQuery({
-    queryKey: ["admin-revenue-summary"],
-    queryFn: fetchRevenueSummary,
+    queryKey: ["admin-revenue-summary", period?.from, period?.to],
+    queryFn: () => fetchRevenueSummary(period),
     retry: false,
   });
 };

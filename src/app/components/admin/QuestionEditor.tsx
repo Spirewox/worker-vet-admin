@@ -5,7 +5,7 @@ import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { CheckCircle, Trash2 } from "lucide-react";
+import { CheckCircle, Trash2 } from "../brand/icons";
 import type{ Question } from "../../interface/question.interface";
 import type { Department, Skill } from "../../interface/settings.interface";
 
@@ -88,7 +88,7 @@ export function QuestionEditor({
         {/* Skill + Department */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Skill Category</Label>
+            <Label>Trait</Label>
             <Select
               onValueChange={(val) => onChange({ ...question, skill_category: val })}
               value={String(question.skill_category) || ""}
@@ -148,7 +148,7 @@ export function QuestionEditor({
           </div>
 
           <div className="space-y-2">
-            <Label>Time Limit (Seconds)</Label>
+            <Label>Time limit in seconds</Label>
             <Input
               type="number"
               min={10}

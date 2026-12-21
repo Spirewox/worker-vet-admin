@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
-import { Lock } from 'lucide-react';
+import { Lock } from "./brand/icons";
 import { Label } from './ui/label';
 import { LogoMark } from './Logo';
 import { axiosPost } from '../lib/api';

@@ -1,0 +1,56 @@
+/* The side column, its travelling plate, and the two-way switcher.
+   Colours and timings come from the kit's tokens. */
+
+@property --nav-top { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --nav-bottom { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+.wv-frame { --nav-width: 256px; }
+.wv-frame[data-collapsed] { --nav-width: 72px; }
+.wv-frame__side { width: var(--nav-width); transition: width var(--wv-duration-panel) var(--wv-ease-out); }
+@media (min-width: 1024px) {
+  .wv-frame__main { padding-left: var(--nav-width); transition: padding-left var(--wv-duration-panel) var(--wv-ease-out); }
+}
+
+.wv-navlist { position: relative; }
+.wv-navlist__group { display: flex; flex-direction: column; gap: 2px; }
+.wv-navlist__group + .wv-navlist__group { margin-top: var(--wv-space-3); }
+/* The label keeps its height when the column folds, so no link moves up or down. */
+.wv-navlist__label { position: relative; height: 28px; margin: 0; padding: 0 14px; display: flex; align-items: center; font: var(--wv-weight-strong) var(--wv-text-label)/1 var(--wv-font-text); letter-spacing: var(--wv-tracking-label); text-transform: uppercase; color: var(--wv-text-muted); white-space: nowrap; overflow: hidden; }
+.wv-navlist__label span { transition: opacity var(--wv-duration-control) var(--wv-ease-out); }
+.wv-navlist__label::after { content: ""; position: absolute; left: 14px; right: 14px; top: 50%; height: 1px; background: var(--wv-border); opacity: 0; transition: opacity var(--wv-duration-panel) var(--wv-ease-out); }
+[data-collapsed] > .wv-navlist__group .wv-navlist__label span { opacity: 0; }
+[data-collapsed] > .wv-navlist__group .wv-navlist__label::after { opacity: 1; }
+
+.wv-navlist__link { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: var(--wv-radius-control); background: transparent; color: var(--wv-text-secondary); font: var(--wv-weight-strong) 15px/1 var(--wv-font-text); text-align: left; white-space: nowrap; overflow: hidden; cursor: pointer; transition: background-color var(--wv-duration-control) var(--wv-ease-out), color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-navlist__link svg { transition: transform var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-navlist__text { transition: opacity var(--wv-duration-control) var(--wv-ease-out), transform var(--wv-duration-panel) var(--wv-ease-out); }
+[data-collapsed] .wv-navlist__text { opacity: 0; }
+button.wv-navlist__link:focus-visible { outline: 2px solid var(--wv-focus); outline-offset: -2px; }
+@media (hover: hover) {
+  button.wv-navlist__link:not([aria-current]):hover { background: var(--wv-surface-sunken); color: var(--wv-text); }
+  .wv-navlist:not([data-collapsed]) button.wv-navlist__link:not([aria-current]):hover .wv-navlist__text { transform: translateX(3px); }
+}
+button.wv-navlist__link:active svg { transform: scale(0.86); }
+
+/* The copy in the plate's colours, seen only through the window. */
+.wv-navlist__over { position: absolute; inset: 0; pointer-events: none; background: var(--wv-plate); clip-path: inset(var(--nav-top) 0 var(--nav-bottom) 0 round var(--wv-radius-control)); }
+.wv-navlist__over .wv-navlist__link, .wv-navlist__over .wv-navlist__label { color: var(--wv-text-on-plate); }
+/* The edge in front arrives first and the one behind catches up. */
+.wv-navlist__over[data-ready][data-dir="down"] { transition: --nav-bottom var(--wv-duration-panel) var(--wv-ease-out), --nav-top var(--wv-duration-page) var(--wv-ease-out); }
+.wv-navlist__over[data-ready][data-dir="up"] { transition: --nav-top var(--wv-duration-panel) var(--wv-ease-out), --nav-bottom var(--wv-duration-page) var(--wv-ease-out); }
+
+.wv-navhandle { position: absolute; top: 22px; right: -14px; z-index: 1; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--wv-border-control); border-radius: 999px; background: var(--wv-surface); color: var(--wv-text-secondary); cursor: pointer; transition: background-color var(--wv-duration-control) var(--wv-ease-out), color var(--wv-duration-control) var(--wv-ease-out), border-color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-navhandle::before { content: ""; position: absolute; inset: -9px; border-radius: inherit; }
+.wv-navhandle:hover { background: var(--wv-plate); border-color: var(--wv-plate); color: var(--wv-text-on-plate); }
+.wv-navhandle:focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 2px; }
+
+.wv-switcher { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: var(--wv-radius-control); background: var(--wv-surface-sunken); }
+.wv-switcher__plate { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: var(--wv-radius-control); background: var(--wv-surface); box-shadow: var(--wv-shadow-resting); transition: transform var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-switcher[data-second] .wv-switcher__plate { transform: translateX(100%); }
+.wv-switcher button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: var(--wv-radius-control); background: transparent; color: var(--wv-text-muted); font: var(--wv-weight-strong) 14px/1 var(--wv-font-text); cursor: pointer; transition: color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-switcher button[aria-pressed="true"] { color: var(--wv-text); }
+.wv-switcher button[aria-pressed="true"] svg { color: var(--wv-action); }
+.wv-switcher button:hover { color: var(--wv-text); }
+.wv-switcher button:focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 1px; }
+@media (pointer: coarse) { .wv-switcher button { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .wv-frame__side, .wv-frame__main, .wv-navlist__over, .wv-navlist__link svg, .wv-navlist__text, .wv-switcher__plate { transition: none !important; } }

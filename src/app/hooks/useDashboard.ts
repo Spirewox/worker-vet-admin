@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { rangeQuery, type Period } from "../lib/dateRange";
 import type { GSkillPerformance } from "../interface/dashboard.interface";
 
-const fetchGlobalSkillPerformance = async () => {
-  const response = await axiosGet(`assessment/global/skills`, true);
+const fetchGlobalSkillPerformance = async (period?: Period) => {
+  const response = await axiosGet(`assessment/global/skills?${rangeQuery(period)}`, true);
   return response as GSkillPerformance[];
 };
 
 // Custom hook
-export const useGlobalSkillPerformance = () => {
+export const useGlobalSkillPerformance = (period?: Period) => {
   return useQuery({
-    queryKey: ["global-skill-performance"], // cache key
-    queryFn: ()=>fetchGlobalSkillPerformance(),
+    queryKey: ["global-skill-performance", period?.from, period?.to], // cache key
+    queryFn: ()=>fetchGlobalSkillPerformance(period),
     retry : false,
   });
 };
@@ -76,20 +77,22 @@ export interface MetricsRes {
   assessmentsPassed: number,
   passRateMoM:number,
   avgPassRate : number,
-  activeJobsCount : number
+  activeJobsCount : number,
+  /** The dates these figures cover, when the server has applied them. */
+  period ?: { from: string, to: string }
 }
 
-const fetchDashboardMetrics = async () => {
-  const response = await axiosGet(`assessment/metrics`, true);
+const fetchDashboardMetrics = async (period?: Period) => {
+  const response = await axiosGet(`assessment/metrics?${rangeQuery(period)}`, true);
   return response as MetricsRes;
 };
 
 // Custom hook
-export const useDashboardMetrics = (enabled : boolean) => {
+export const useDashboardMetrics = (enabled : boolean, period?: Period) => {
   return useQuery({
-    queryKey: ["admin-dashboard-metrics"], // cache key
+    queryKey: ["admin-dashboard-metrics", period?.from, period?.to], // cache key
     enabled,
-    queryFn: ()=>fetchDashboardMetrics(),
+    queryFn: ()=>fetchDashboardMetrics(period),
     retry : false,
   });
 };

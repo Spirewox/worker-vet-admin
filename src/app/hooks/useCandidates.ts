@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { axiosGet } from "../lib/api"
+import { rangeQuery, type Period } from "../lib/dateRange"
 import type { Department } from "../interface/settings.interface"
 
 export interface CandidateAct{
@@ -123,17 +124,17 @@ export interface AssessmentRe {
     "submitted_at": Date | null
 }
 
-const fetchRecentAssessments = async () => {
-  const response = await axiosGet(`assessment/recent`, true);
+const fetchRecentAssessments = async (period?: Period) => {
+  const response = await axiosGet(`assessment/recent?${rangeQuery(period)}`, true);
   return response as AssessmentRe[]
 };
 
 // Custom hook
-export const useRecentAssessments= (enabled : boolean) => {
+export const useRecentAssessments= (enabled : boolean, period?: Period) => {
   return useQuery({
-    queryKey: ["assessments", ],
+    queryKey: ["assessments", period?.from, period?.to],
     enabled,
-    queryFn: ()=>fetchRecentAssessments(),
+    queryFn: ()=>fetchRecentAssessments(period),
     retry : false,
   });
 };
@@ -146,17 +147,17 @@ export interface DepartmentPassRate {
   "total_passed": number
 }
 
-const fetchDepartmentsPassRate = async () => {
-  const response = await axiosGet(`assessment/department/pass-rate`, true);
+const fetchDepartmentsPassRate = async (period?: Period) => {
+  const response = await axiosGet(`assessment/department/pass-rate?${rangeQuery(period)}`, true);
   return response as DepartmentPassRate[]
 };
 
 // Custom hook
-export const useDepartmentsPassRate= (enabled : boolean) => {
+export const useDepartmentsPassRate= (enabled : boolean, period?: Period) => {
   return useQuery({
-    queryKey: ["department-passrates", ],
+    queryKey: ["department-passrates", period?.from, period?.to],
     enabled,
-    queryFn: ()=>fetchDepartmentsPassRate(),
+    queryFn: ()=>fetchDepartmentsPassRate(period),
     retry : false,
   });
 };

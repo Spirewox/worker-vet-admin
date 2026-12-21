@@ -2,7 +2,8 @@ import {useState, useEffect} from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Trash2, Eye, EyeOff, Wallet, SlidersHorizontal, UserCog, History } from "lucide-react";
+import { Trash2, Eye, EyeOff, Wallet, SlidersHorizontal, UserCog, History } from "../brand/icons";
+import { PageHead } from "../brand/PageHead";
 import AdminsModule from "./AdminsModule";
 import AuditModule from "./AuditModule";
 import { useDepartments, useSkills } from "../../hooks/useSettings";
@@ -186,15 +187,12 @@ const SettingsModule = () => {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Settings.</h2>
-                <p className="text-muted-foreground mt-1">Configure departments, skills, admins and platform preferences.</p>
-            </div>
+            <PageHead icon="company" label="Admin" title="Settings.">Departments, traits, administrators and prices.</PageHead>
 
-            <div className="flex gap-2 border-b border-border overflow-x-auto">
+            <div className="flex gap-2 border-b border-border overflow-x-auto overflow-y-hidden">
                 <SettingsTab active={tab === 'general'} onClick={() => setTab('general')} icon={<SlidersHorizontal className="w-4 h-4" />} label="General" />
                 <SettingsTab active={tab === 'admins'} onClick={() => setTab('admins')} icon={<UserCog className="w-4 h-4" />} label="Admins" />
-                <SettingsTab active={tab === 'audit'} onClick={() => setTab('audit')} icon={<History className="w-4 h-4" />} label="Audit Log" />
+                <SettingsTab active={tab === 'audit'} onClick={() => setTab('audit')} icon={<History className="w-4 h-4" />} label="Audit log" />
             </div>
 
             {tab === 'admins' ? <AdminsModule /> : tab === 'audit' ? <AuditModule /> : (
@@ -207,12 +205,12 @@ const SettingsModule = () => {
                 <CardContent className="space-y-6">
                     <form onSubmit={handleAddDept} className="flex gap-2">
                         <Input 
-                            placeholder="New Department Name" 
+                            placeholder="New department name" 
                             value={newDept} 
                             onChange={e => setNewDept(e.target.value)}
                             className="max-w-md"
                         />
-                        <Button type="submit" disabled={!newDept || isSubmittingDept}>{isSubmittingDept ? "Submitting" : "Add Department"}</Button>
+                        <Button type="submit" disabled={!newDept || isSubmittingDept}>{isSubmittingDept ? "Submitting" : "Add department"}</Button>
                     </form>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -238,21 +236,21 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                <CardTitle>Skills</CardTitle>
+                <CardTitle>Traits</CardTitle>
                 <CardDescription>
-                    Manage skills used in candidate assessments and job requirements.
+                    The traits candidates are tested on.
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                 <form onSubmit={handleAddSkill} className="flex gap-2">
                     <Input
-                    placeholder="New Skill"
+                    placeholder="New trait"
                     value={newSkill}
                     onChange={e => setNewSkill(e.target.value)}
                     className="max-w-md"
                     />
                     <Button type="submit" disabled={!newSkill || isSubmittingSkill}>
-                    {isSubmittingSkill ? "Submitting skill" : "Add Skill"}
+                    {isSubmittingSkill ? "Submitting skill" : "Add trait"}
                     </Button>
                 </form>
 
@@ -304,14 +302,14 @@ const SettingsModule = () => {
                                     onChange={e => setPricingForm(p => ({ ...p, hardcopy_fee: Number(e.target.value) }))} className="mt-1" />
                             </div>
                         </div>
-                        <Button type="submit" disabled={isSubmittingPricing}>{isSubmittingPricing ? "Saving..." : "Save Pricing"}</Button>
+                        <Button type="submit" disabled={isSubmittingPricing}>{isSubmittingPricing ? "Saving..." : "Save prices"}</Button>
                     </form>
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Assessment Rules</CardTitle>
+                    <CardTitle>Test rules</CardTitle>
                     <CardDescription>Pass mark, time limit, and retake policy applied to candidate assessments.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -343,14 +341,14 @@ const SettingsModule = () => {
                                     onChange={e => setConfigForm(p => ({ ...p, validity_days: Number(e.target.value) }))} className="mt-1" />
                             </div>
                         </div>
-                        <Button type="submit" disabled={isSubmittingConfig}>{isSubmittingConfig ? "Saving..." : "Save Rules"}</Button>
+                        <Button type="submit" disabled={isSubmittingConfig}>{isSubmittingConfig ? "Saving..." : "Save rules"}</Button>
                     </form>
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Change Password</CardTitle>
+                    <CardTitle>Change password</CardTitle>
                     <CardDescription>Update your account password. You will be logged out after a successful change.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -358,7 +356,7 @@ const SettingsModule = () => {
                         <div className="relative">
                             <Input
                                 type={showPasswords.current ? "text" : "password"}
-                                placeholder="Current Password"
+                                placeholder="Current password"
                                 value={passwordForm.currentPassword}
                                 onChange={e => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
                                 required
@@ -374,7 +372,7 @@ const SettingsModule = () => {
                         <div className="relative">
                             <Input
                                 type={showPasswords.newPwd ? "text" : "password"}
-                                placeholder="New Password (min. 8 characters)"
+                                placeholder="New password (min. 8 characters)"
                                 value={passwordForm.newPassword}
                                 onChange={e => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
                                 required
@@ -390,7 +388,7 @@ const SettingsModule = () => {
                         <div className="relative">
                             <Input
                                 type={showPasswords.confirm ? "text" : "password"}
-                                placeholder="Confirm New Password"
+                                placeholder="Confirm new password"
                                 value={passwordForm.confirmPassword}
                                 onChange={e => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
                                 required
@@ -407,7 +405,7 @@ const SettingsModule = () => {
                             type="submit"
                             disabled={!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword || isSubmittingPassword}
                         >
-                            {isSubmittingPassword ? "Updating..." : "Change Password"}
+                            {isSubmittingPassword ? "Updating..." : "Change password"}
                         </Button>
                     </form>
                 </CardContent>

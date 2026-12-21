@@ -1,22 +1,26 @@
 import { useState } from "react";
-import { Mail, Plus, Shield, ShieldCheck, Trash2, UserCog, X } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Mail, Plus, ShieldCheck, Trash2, X } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
-import { Skeleton } from "../ui/skeleton";
 import { NativeSelect } from "../ui/native-select";
 import { useAdmins } from "../../hooks/useCandidates";
 import type { AdminUser, AdminRole } from "../../hooks/useCandidates";
 import { useAuth } from "../../context/AuthContext";
 import { axiosDelete, axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
+import { formatDate } from "../../lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 
 const AdminsModule = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: admins, isLoading } = useAdmins(!!user && user.role === "admin");
+
+  const [view, setView] = useViewMode("admins");
 
   // Invite modal state
   const [showInvite, setShowInvite] = useState(false);
@@ -55,64 +59,60 @@ const AdminsModule = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 ">
         <div>
-          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Admins.</h2>
+          <h2 className="font-display font-extrabold text-h3 tracking-display leading-display text-foreground">Admins.</h2>
           <p className="text-muted-foreground mt-1">
-            View and manage administrator accounts. Invite new admins — they receive a temporary password by email.
+            Who can work in this console. An invited administrator gets a temporary password by email.
           </p>
         </div>
         <Button onClick={() => setShowInvite(true)} className="shrink-0">
-          <Plus className="w-4 h-4 mr-2" /> Invite Admin
+          <Plus className="w-4 h-4 mr-2" /> Invite an admin
         </Button>
       </div>
 
-      {/* Admins Grid */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserCog className="w-5 h-5 text-muted-foreground" /> Administrators
-          </CardTitle>
-          <CardDescription>
-            {isLoading ? "Loading..." : `${admins?.length ?? 0} admin${admins?.length !== 1 ? "s" : ""} registered`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="p-4 border border-border rounded-lg space-y-3 animate-pulse">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="w-10 h-10 rounded-full" />
-                    <div className="space-y-1.5 flex-1">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-3 w-44" />
-                    </div>
-                  </div>
-                  <Skeleton className="h-3 w-24" />
-                </div>
-              ))}
-            </div>
-          ) : admins?.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-xl">
-              <Shield className="w-12 h-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground font-medium">No administrators found</p>
-              <p className="text-sm text-muted-foreground">Invite the first admin to get started.</p>
-            </div>
+      {isLoading ? (
+        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+      ) : !admins?.length ? (
+        <EmptyState figure="empty" title="No administrators yet.">Invite the first one to get started.</EmptyState>
+      ) : (
+        <div className="space-y-4">
+          <div className="wv-toolbar">
+            <p className="text-foreground-secondary"><span className="font-semibold text-foreground">{admins.length}</span> administrator{admins.length === 1 ? "" : "s"}</p>
+            <div className="wv-toolbar__end"><ViewToggle view={view} onChange={setView} /></div>
+          </div>
+          {view === "table" ? (
+            <DataTable
+              label="Administrators"
+              rows={admins}
+              rowKey={(a) => a._id}
+              columns={[
+                { key: "who", head: "Name", cell: (a) => <AdminPerson admin={a} isSelf={a._id === user?._id} /> },
+                { key: "role", head: "Role", cell: (a) => roleName(a) },
+                { key: "standing", head: "Standing", cell: (a) => <Badge variant="outline">{a.status === "inactive" ? "Inactive" : "Active"}</Badge> },
+                { key: "joined", head: "Joined", cell: (a) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(a.createdAt)}</span> },
+                { key: "actions", head: "Actions", actions: true, cell: (a) => a._id !== user?._id && <RemoveButton admin={a} onDelete={handleDelete} /> },
+              ]}
+            />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {admins?.map((admin) => (
-                <AdminCard
-                  key={admin._id}
-                  admin={admin}
-                  isSelf={admin._id === user?._id}
-                  onDelete={handleDelete}
-                />
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {admins.map((a) => (
+                <article key={a._id} className="rounded-card bg-card shadow-resting p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <AdminPerson admin={a} isSelf={a._id === user?._id} />
+                    {a._id !== user?._id && <RemoveButton admin={a} onDelete={handleDelete} />}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 mt-5 border-t border-border pt-4 text-sm text-muted-foreground">
+                    <Badge variant="outline">{roleName(a)}</Badge>
+                    <Badge variant="outline">{a.status === "inactive" ? "Inactive" : "Active"}</Badge>
+                    <span className="ml-auto">Joined {formatDate(a.createdAt)}</span>
+                  </div>
+                </article>
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      )}
 
       {/* Invite Modal */}
       {showInvite && (
@@ -127,7 +127,7 @@ const AdminsModule = () => {
             <div className="p-6 border-b border-border flex justify-between items-center bg-background/50 rounded-t-xl">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-bold text-foreground">Invite New Admin</h3>
+                <h3 className="text-lg font-bold text-foreground">Invite an admin</h3>
               </div>
               <button
                 onClick={() => setShowInvite(false)}
@@ -143,7 +143,7 @@ const AdminsModule = () => {
               </p>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground-secondary">Full Name</label>
+                <label className="text-sm font-medium text-foreground-secondary">Full name</label>
                 <Input
                   placeholder="e.g. Jane Doe"
                   value={form.full_name}
@@ -153,7 +153,7 @@ const AdminsModule = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground-secondary">Email Address</label>
+                <label className="text-sm font-medium text-foreground-secondary">Email address</label>
                 <Input
                   type="email"
                   placeholder="e.g. jane@company.com"
@@ -169,10 +169,10 @@ const AdminsModule = () => {
                   value={form.role}
                   onChange={(e) => setForm((prev) => ({ ...prev, role: e.target.value as AdminRole }))}
                 >
-                  <option value="super_admin">Super Admin — full access</option>
-                  <option value="admin">Admin — manage everything</option>
-                  <option value="editor">Editor — content only</option>
-                  <option value="viewer">Viewer — read only</option>
+                  <option value="super_admin">Super admin: full access</option>
+                  <option value="admin">Admin: manages everything</option>
+                  <option value="editor">Editor: content only</option>
+                  <option value="viewer">Viewer: read only</option>
                 </NativeSelect>
               </div>
 
@@ -205,60 +205,25 @@ const AdminsModule = () => {
 
 export default AdminsModule;
 
-// ─── Admin Card ────────────────────────────────────────────────────────────────
+const roleName = (a: AdminUser) => {
+  const role = (a.role ?? "admin").replace("_", " ");
+  return role[0].toUpperCase() + role.slice(1);
+};
 
-const AdminCard = ({
-  admin,
-  isSelf,
-  onDelete,
-}: {
-  admin: AdminUser;
-  isSelf: boolean;
-  onDelete: (a: AdminUser) => void;
-}) => (
-  <div className="flex items-start justify-between p-4 border border-border rounded-lg hover:shadow-md transition-shadow bg-white group">
-    <div className="flex items-center gap-3 min-w-0">
-      <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-white shadow-sm">
-        {admin.full_name
-          .split(" ")
-          .map((n) => n[0])
-          .join("")
-          .substring(0, 2)
-          .toUpperCase()}
-      </div>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="font-semibold text-foreground text-sm truncate">{admin.full_name}</p>
-          {isSelf && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-(--wv-carbon) text-primary shrink-0">
-              You
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 mt-1">
-          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 capitalize">
-            {(admin.role ?? "admin").replace("_", " ")}
-          </Badge>
-          <Badge variant={admin.status === "inactive" ? "outline" : "success"} className="text-[10px] px-1.5 py-0 capitalize">
-            {admin.status ?? "active"}
-          </Badge>
-        </div>
-        <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
-          <Mail className="w-3 h-3 shrink-0" /> {admin.email}
-        </p>
-        <p className="text-[10px] text-muted-foreground mt-1">
-          Joined {new Date(admin.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-        </p>
-      </div>
+const AdminPerson = ({ admin, isSelf }: { admin: AdminUser; isSelf: boolean }) => (
+  <div className="flex items-center gap-3 min-w-0">
+    <span className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm shrink-0">
+      {admin.full_name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()}
+    </span>
+    <div className="min-w-0">
+      <p className="font-semibold text-foreground truncate">{admin.full_name}{isSelf && <span className="font-normal text-muted-foreground"> (you)</span>}</p>
+      <p className="text-sm text-muted-foreground truncate">{admin.email}</p>
     </div>
-    {!isSelf && (
-      <button
-        onClick={() => onDelete(admin)}
-        className="ml-2 text-muted-foreground hover:text-destructive transition-colors shrink-0 opacity-0 group-hover:opacity-100"
-        title="Remove admin"
-      >
-        <Trash2 className="w-4 h-4" />
-      </button>
-    )}
   </div>
+);
+
+const RemoveButton = ({ admin, onDelete }: { admin: AdminUser; onDelete: (a: AdminUser) => void }) => (
+  <Button size="icon" variant="outline" className="size-9 shrink-0" title="Remove" aria-label={`Remove ${admin.full_name}`} onClick={() => onDelete(admin)}>
+    <Trash2 className="w-4 h-4" />
+  </Button>
 );

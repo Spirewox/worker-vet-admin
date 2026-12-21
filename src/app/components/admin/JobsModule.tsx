@@ -1,4 +1,9 @@
-import { AlertTriangle, Briefcase, CheckCircle2, Copy, Edit2, Mail, MapPin, Plus, Search, Send, Star, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, Copy, Edit2, Mail, MapPin, Plus, Search, Send, Trash2, Users, X } from "../brand/icons";
+import { FlatIcon, departmentIcon } from "../brand/icons";
+import { DataTable } from "../brand/DataTable";
+import { EmptyState } from "../brand/EmptyState";
+import { PageHead } from "../brand/PageHead";
+import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -47,6 +52,9 @@ const JobsModule = () => {
     }, [search]);
     useEffect(() => { setPage(1); }, [debouncedSearch, departmentFilter]);
 
+    const [view, setView] = useViewMode('jobs');
+    const startNew = () => { setCurrentJob({}); setIsEditing(true); };
+    const startEdit = (job: IJob) => { setCurrentJob({ ...job, department: (job.department as Department)._id }); setIsEditing(true); };
     const hasFilters = !!debouncedSearch || !!departmentFilter || statusFilter !== 'all';
     const clearFilters = () => { setSearch(''); setDebouncedSearch(''); setDepartmentFilter(''); setStatusFilter('all'); };
 
@@ -197,10 +205,10 @@ const JobsModule = () => {
 
         try {
             await navigator.clipboard.writeText(jobUrl);
-            toast.success("Frontend job URL copied");
+            toast.success("Link copied");
         } catch (error) {
             console.log(error);
-            toast.error("Failed to copy frontend job URL");
+            toast.error("The link was not copied. Try again.");
         }
     };
 
@@ -212,15 +220,10 @@ const JobsModule = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center border-b border-border pb-6">
-                <div>
-                    <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Jobs.</h2>
-                    <p className="text-muted-foreground mt-1">Create and manage job listings.</p>
-                </div>
-                <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}>
-                    <Plus className="w-4 h-4 mr-2" /> Post a job
-                </Button>
-            </div>
+            <PageHead icon="jobs" label="Hiring" title="Jobs."
+                action={!isEditing && <Button onClick={startNew}><Plus className="w-4 h-4" /> Post a job</Button>}>
+                Post a job, follow its applicants, close it when it is filled.
+            </PageHead>
 
             {isEditing ? (
                 <Card className="max-w-3xl mx-auto">
@@ -231,7 +234,7 @@ const JobsModule = () => {
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label>Job Title</Label>
+                                    <Label>Job title</Label>
                                     <Input
                                         value={currentJob.job_title || ''}
                                         onChange={e => setCurrentJob({ ...currentJob, job_title: e.target.value })}
@@ -307,7 +310,7 @@ const JobsModule = () => {
 
                             <div className="flex justify-end gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSubmitting}>Cancel</Button>
-                                <Button type="submit" disabled={isSubmitting}>Save Job Posting</Button>
+                                <Button type="submit" disabled={isSubmitting}>Save the job</Button>
                             </div>
                         </form>
                     </CardContent>
@@ -315,18 +318,21 @@ const JobsModule = () => {
             ) : (
               <>
                 {/* Stats */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard title="Total Jobs" value={jobStats?.total ?? 0} icon={<Briefcase className="w-5 h-5 text-primary" />} description="All postings" />
-                    <StatCard title="Active" value={jobStats?.active ?? 0} icon={<CheckCircle2 className="w-5 h-5 text-(--wv-status-passed)" />} description="Open positions" />
-                    <StatCard title="Inactive" value={jobStats?.inactive ?? 0} icon={<X className="w-5 h-5 text-muted-foreground" />} description="Closed / hidden" />
-                    <StatCard title="Applicants" value={jobStats?.total_applicants ?? 0} icon={<Users className="w-5 h-5 text-primary" />} description="Across all jobs" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+                    <StatCard title="Applicants" value={jobStats?.total_applicants ?? 0} description="Across all jobs" plate />
+                    <StatCard title="All jobs" value={jobStats?.total ?? 0} description="On record" />
+                    <StatCard title="Open" value={jobStats?.active ?? 0} description="Taking applications" />
+                    <StatCard title="Closed" value={jobStats?.inactive ?? 0} description="Not on the job board" />
                 </div>
 
                 {/* Toolbar */}
                 <div className="space-y-3">
-                    <div className="relative max-w-md">
+                    <div className="flex items-center gap-3">
+                    <div className="relative flex-1 max-w-md">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input className="pl-9" placeholder="Search by title" value={search} onChange={(e) => setSearch(e.target.value)} />
+                        <Input className="pl-9" aria-label="Search jobs" placeholder="Search by title" value={search} onChange={(e) => setSearch(e.target.value)} />
+                    </div>
+                    <div className="ml-auto"><ViewToggle view={view} onChange={setView} /></div>
                     </div>
                     <div className="wv-toolbar">
                         <button type="button" className="wv-filter" aria-pressed={departmentFilter === ''} onClick={() => setDepartmentFilter('')}>
@@ -354,78 +360,59 @@ const JobsModule = () => {
                     </div>
                 </div>
 
-                <div className="grid gap-4">
-                    {
-                        jobsLoading ? <JobCardSkeleton /> :
-                            visibleJobs.map(job => (
-                                <div key={job._id} className="bg-white p-5 rounded-lg border border-border shadow-sm hover:border-(--wv-carbon) hover:shadow transition-all">
-                                    {/* Header: title + status toggle */}
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="font-bold text-lg text-foreground leading-tight">{job.job_title}</h3>
-                                                <Badge variant="outline">
-                                                    {job.is_active ? 'Open' : 'Closed'}
-                                                </Badge>
-                                            </div>
-                                            <div className="mt-1.5 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                                                <span>{(job?.department as Department)?.department_name}</span>
-                                                <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {job.location}</span>
-                                                {job.salary_range && <span className="flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> {job.salary_range}</span>}
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <span className="text-xs font-medium text-muted-foreground hidden sm:block">{job.is_active ? 'Active' : 'Hidden'}</span>
-                                            <Switch
-                                                checked={!!job.is_active}
-                                                onCheckedChange={() => handleToggleActive(job as IJob)}
-                                                aria-label={`Toggle active for ${job.job_title}`}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Description */}
-                                    <p className="text-sm text-foreground-secondary line-clamp-2 mt-3">{job.job_description}</p>
-
-                                    {/* Footer: stats + actions */}
-                                    <div className="mt-4 pt-4 border-t border-border flex items-center justify-between gap-3 flex-wrap">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                                <Users className="w-3.5 h-3.5" /> {job.application_count || 0} applicant{job.application_count === 1 ? '' : 's'}
-                                            </span>
-                                            {!!job.applicant_stats?.shortlisted && (
-                                                <Badge variant="outline" className="gap-1"><Star className="w-3 h-3" /> {job.applicant_stats.shortlisted} shortlisted</Badge>
-                                            )}
-                                            {!!job.applicant_stats?.hired && (
-                                                <Badge variant="outline" className="gap-1"><CheckCircle2 className="w-3 h-3" /> {job.applicant_stats.hired} hired</Badge>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Button variant="outline" size="sm" onClick={() => setSelectedApplicantsJob(job as IJob)}>
-                                                <Users className="w-4 h-4" /> Applicants
-                                            </Button>
-                                            <Button variant="outline" size="sm" onClick={() => handleCopyFrontendUrl(job as IJob)} aria-label={`Copy frontend URL for ${job.job_title}`}>
-                                                <Copy className="w-4 h-4" />
-                                            </Button>
-                                            <Button variant="outline" size="sm" onClick={() => { setCurrentJob({ ...job, department: (job.department as Department)._id }); setIsEditing(true); }} aria-label={`Edit ${job.job_title}`}>
-                                                <Edit2 className="w-4 h-4" />
-                                            </Button>
-                                            <Button variant="outline" size="sm" className="text-destructive" onClick={() => setJobToDelete(job as IJob)} aria-label={`Delete ${job.job_title}`}>
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
+                {jobsLoading ? <JobCardSkeleton /> : visibleJobs.length === 0 ? (
+                    <EmptyState figure={hasFilters ? "searching" : "jobs"} title={hasFilters ? "No jobs match." : "No jobs posted yet."}
+                        action={hasFilters
+                            ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
+                            : <Button variant="outline" onClick={startNew}>Post a job</Button>}>
+                        {hasFilters ? "Try another title or department." : "A job you post goes on the job board with its department's test."}
+                    </EmptyState>
+                ) : view === 'table' ? (
+                    <DataTable
+                        label="Jobs"
+                        rows={visibleJobs as IJob[]}
+                        rowKey={(job) => job._id!}
+                        minWidth={900}
+                        columns={[
+                            { key: 'job', head: 'Job', cell: (job) => <JobName job={job} /> },
+                            { key: 'location', head: 'Location', cell: (job) => job.location || '—' },
+                            { key: 'salary', head: 'Salary', cell: (job) => <span className="whitespace-nowrap tabular-nums">{job.salary_range || '—'}</span> },
+                            { key: 'applicants', head: 'Applicants', num: true, cell: (job) => job.application_count ?? 0 },
+                            { key: 'standing', head: 'Standing', cell: (job) => <OpenSwitch job={job} onToggle={handleToggleActive} /> },
+                            { key: 'actions', head: 'Actions', actions: true, cell: (job) => (
+                                <JobActions job={job} onApplicants={setSelectedApplicantsJob} onCopy={handleCopyFrontendUrl} onEdit={startEdit} onDelete={setJobToDelete} />
+                            ) },
+                        ]}
+                        foot={<span>{visibleJobs.length} of {jobsData?.meta?.total ?? visibleJobs.length} jobs</span>}
+                    />
+                ) : (
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                        {(visibleJobs as IJob[]).map((job) => (
+                            <article key={job._id} className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
+                                <div className="flex items-start justify-between gap-3">
+                                    <JobName job={job} />
+                                    <OpenSwitch job={job} onToggle={handleToggleActive} />
                                 </div>
-                            ))}
-                    {!jobsLoading && visibleJobs.length === 0 && (
-                        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
-                            <Users className="w-10 h-10 text-muted-foreground mb-3" />
-                            <p className="text-muted-foreground mb-4">{hasFilters ? "No jobs match your filters." : "No jobs posted yet."}</p>
-                            {hasFilters
-                                ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
-                                : <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}><Plus className="w-4 h-4 mr-2" /> Post a job</Button>}
-                        </div>
-                    )}
+                                <p className="text-foreground-secondary line-clamp-2 mt-4">{job.job_description}</p>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-4">
+                                    {job.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {job.location}</span>}
+                                    {job.salary_range && <span className="tabular-nums">{job.salary_range}</span>}
+                                </div>
+                                <dl className="grid grid-cols-3 gap-3 mt-4 mb-5 border-y border-border py-4">
+                                    {([['Applicants', job.application_count], ['Shortlisted', job.applicant_stats?.shortlisted], ['Hired', job.applicant_stats?.hired]] as const).map(([k, v]) => (
+                                        <div key={k}>
+                                            <dt className="text-sm text-muted-foreground">{k}</dt>
+                                            <dd className="font-display font-extrabold text-h4 tracking-display tabular-nums mt-1">{v ?? 0}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                                <div className="mt-auto flex gap-2">
+                                    <JobActions job={job} onApplicants={setSelectedApplicantsJob} onCopy={handleCopyFrontendUrl} onEdit={startEdit} onDelete={setJobToDelete} wide />
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
 
                     {/* Pagination */}
                     {totalPages > 1 && (
@@ -454,7 +441,6 @@ const JobsModule = () => {
                         </Pagination>
                     )}
 
-                </div>
               </>
             )}
 
@@ -510,7 +496,7 @@ const JobsModule = () => {
                                                         <span className="font-medium text-foreground-secondary">Phone:</span> {application.applicant.phone || 'N/A'}
                                                     </div>
                                                     <div className="text-foreground-secondary">
-                                                        <span className="font-medium text-foreground-secondary">Target Department:</span> {application.applicant.target_department ? (application.applicant.target_department as Department).department_name : 'N/A'}
+                                                        <span className="font-medium text-foreground-secondary">Target department:</span> {application.applicant.target_department ? (application.applicant.target_department as Department).department_name : 'N/A'}
                                                     </div>
                                                     <div className="text-foreground-secondary">
                                                         <span className="font-medium text-foreground-secondary">Applied:</span> {new Date(application.createdAt).toLocaleDateString()}
@@ -612,6 +598,45 @@ const JobsModule = () => {
                 </div>
             )}
         </div>
+    );
+};
+
+const JobName = ({ job }: { job: IJob }) => {
+    const dept = (job.department as Department)?.department_name;
+    return (
+        <div className="flex items-start gap-3 min-w-0">
+            <FlatIcon name={departmentIcon(dept)} className="w-10 h-10" />
+            <div className="min-w-0">
+                <h3 className="font-semibold text-foreground leading-tight">{job.job_title}</h3>
+                <p className="text-sm text-muted-foreground mt-1">{dept}</p>
+            </div>
+        </div>
+    );
+};
+
+const OpenSwitch = ({ job, onToggle }: { job: IJob; onToggle: (job: IJob) => void }) => (
+    <label className="flex items-center gap-2 shrink-0 cursor-pointer">
+        <span className="text-sm font-semibold text-foreground-secondary w-13 text-right">{job.is_active ? 'Open' : 'Closed'}</span>
+        <Switch checked={!!job.is_active} onCheckedChange={() => onToggle(job)} aria-label={`${job.job_title} is open`} />
+    </label>
+);
+
+const JobActions = ({ job, onApplicants, onCopy, onEdit, onDelete, wide }: {
+    job: IJob;
+    onApplicants: (job: IJob) => void;
+    onCopy: (job: IJob) => void;
+    onEdit: (job: IJob) => void;
+    onDelete: (job: IJob) => void;
+    wide?: boolean;
+}) => {
+    const icon = wide ? '' : 'size-9';
+    return (
+        <>
+            <Button variant="outline" size={wide ? 'default' : 'sm'} className={wide ? 'flex-1' : ''} onClick={() => onApplicants(job)}>View applicants</Button>
+            <Button variant="outline" size="icon" className={icon} title="Copy the link" aria-label={`Copy the link to ${job.job_title}`} onClick={() => onCopy(job)}><Copy className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" className={icon} title="Edit" aria-label={`Edit ${job.job_title}`} onClick={() => onEdit(job)}><Edit2 className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" className={icon} title="Delete" aria-label={`Delete ${job.job_title}`} onClick={() => onDelete(job)}><Trash2 className="w-4 h-4" /></Button>
+        </>
     );
 };
 
