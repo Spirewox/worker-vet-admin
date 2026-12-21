@@ -5,3 +5,6 @@
 @import '../wv/workervet.css';
 @import '../wv/product.css';
 @import './shell.css';
+@import './menus.css';
+@import './editor.css';
+@import './states.css';

@@ -37,7 +37,7 @@ export const AdminLogin: React.FC = () => {
       <Card className="w-full max-w-md border-border shadow-xl ">
         <CardHeader className="space-y-1 text-left">
           <LogoMark className="h-12 mb-4" />
-          <CardTitle className="text-2xl font-bold text-foreground">Admin portal</CardTitle>
+          <CardTitle className="text-h3">Admin portal.</CardTitle>
           <CardDescription>
             Sign in to run the platform.
           </CardDescription>

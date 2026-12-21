@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Button } from './ui/button';
 
 import { LogOut, Menu, X } from "./brand/icons";
+import { FetchLine } from "./brand/Loader";
 import { NavHandle, NavList, useNavCollapsed, type NavGroup } from "./brand/SideNav";
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Logo, LogoMark } from './Logo';
@@ -109,6 +110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
   return (
     <div className="wv-frame min-h-screen bg-background font-sans text-foreground" data-collapsed={collapsed || undefined}>
+      <FetchLine />
       {/* Desktop sidebar (fixed) */}
       <aside className="wv-frame__side hidden lg:block fixed inset-y-0 left-0 z-30">
         {sidebar(collapsed)}

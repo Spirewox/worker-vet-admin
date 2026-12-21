@@ -1,3 +1,4 @@
+import { useConfirm } from "../brand/Confirm";
 import {useState, useRef, useMemo} from "react"
 import * as XLSX from 'xlsx';
 import { Badge } from '../ui/badge';
@@ -5,22 +6,21 @@ import { AlertCircle, ArrowLeft, CheckCircle, Clock, Edit2, FileSpreadsheet, Plu
 import { FlatIcon, departmentIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { LoadingCards } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
-import { Label } from '../ui/label';
 import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import {useDepartmentQuestions, useQuestionBank } from '../../hooks/useQuestionQueries';
 
 import type { QBank} from '../../hooks/useQuestionQueries';
 import { useDepartments, useSkills } from '../../hooks/useSettings';
 import type { Question } from '../../interface/question.interface';
 import type { Department, Skill } from '../../interface/settings.interface';
+import { QuestionWriter } from './QuestionWriter';
 import { ImportPreview } from './ImportPreview';
-import { axiosDelete, axiosPatch, axiosPost } from '../../lib/api';
+import { axiosDelete, axiosPost } from '../../lib/api';
 import { toast } from 'react-toastify';
 import ExcelJS from "exceljs";
 
@@ -33,15 +33,14 @@ const QuestionsModule = () => {
   const {data : departmentQuestions,refetch : refetchDeptQ} = useDepartmentQuestions(selectedDept?.department_id || "")
   const [view, setView] = useViewMode("question-bank");
   const [listView, setListView] = useViewMode("questions");
-  const [isAdding, setIsAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  // The question being written: "new", or the one being edited.
+  const [writing, setWriting] = useState<Question | "new" | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importedQuestions, setImportedQuestions] = useState<Question[]>([]);
   const [showPreview, setShowPreview] = useState(false);
   const [isSubmittingImport, setIsSubmittingImport] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const departmentMap = useMemo(() => {
     if (!departmentsData) return new Map<string, string>();
@@ -59,13 +58,6 @@ const QuestionsModule = () => {
     );
   }, [skillsData]);
 
-  const [newQuestion, setNewQuestion] = useState<Partial<Question>>({
-    options: [{content : ""},{content : ""}],
-    correct_option_index: 0,
-    department: selectedDept?.department_id,
-    skill_category : "",
-    time_seconds: 30
-  });
 
 
   const refreshData = () => {
@@ -73,82 +65,18 @@ const QuestionsModule = () => {
     refetchQBank()
   };
 
-  const resetForm = () => {
-    
-    setNewQuestion({ 
-      options: [{content : ""},{content : ""}], 
-      correct_option_index: 0,
-      department: selectedDept?.department_id,
-      time_seconds: 30
-    });
-    setEditingId(null);
-    setIsAdding(false);
-  };
-
-  const handleEdit = (q: Question) => {
-    // The trait arrives as its whole record; the form and the save want its id.
-    const trait = typeof q.skill_category === 'string' ? q.skill_category : (q.skill_category as Skill)?._id ?? '';
-    setNewQuestion({...q, skill_category: trait});
-    setEditingId(q._id!);
-    setIsAdding(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+  const confirm = useConfirm();
   const handleDelete = async(id: string) => {
+    if (!(await confirm({ title: "Delete this question?", body: "It comes out of the test for good. Results already given are not changed.", yes: "Delete the question" }))) return;
     try {
-      if (confirm("Are you sure you want to delete this question?")) {
-        await axiosDelete(`questions/${id}`,true)
-        toast.success("Question deleted successfully")
-        refreshData();
-      }
+      await axiosDelete(`questions/${id}`,true)
+      toast.success("Question deleted")
+      refreshData();
     } catch (error) {
       console.log(error)
       toast.error("An error occurred while trying to delete question")
     }
     
-  };
-
-  const handleSave = async () => {
-    setIsSubmitting(true)
-    try {
-      if (!newQuestion.scenario || !newQuestion.question_text || !newQuestion.skill_category || !newQuestion.department){
-        toast.error("Please fill in all required fields")
-        return
-      };
-    
-      if (editingId) {
-        // Update
-        const q: Question = {
-          ...newQuestion as Question,
-          _id: editingId,
-        };
-
-        await axiosPatch(`questions/${editingId}`, q,true)
-      } else {
-        // Add
-        const q: Question = {
-          skill_category: newQuestion.skill_category,
-          scenario: newQuestion.scenario,
-          question_text: newQuestion.question_text,
-          options: newQuestion.options,
-          correct_option_index: newQuestion.correct_option_index || 0,
-          department: newQuestion.department,
-          time_seconds: newQuestion.time_seconds || 30,
-        };
-
-        await axiosPost('question',q,true)
-      }
-
-      toast.success("Question data submitted successfully")
-      
-      refreshData();
-      resetForm();
-    } catch (error) {
-      console.log(error)
-      toast.error("An error occurred while trying to submit your request")
-    }finally{
-      setIsSubmitting(false)
-    }
   };
 
   // --- File Import Logic ---
@@ -517,15 +445,31 @@ const QuestionsModule = () => {
     )
   }
 
+  if (writing) {
+    return (
+      <QuestionWriter
+        question={writing === "new" ? undefined : writing}
+        department={selectedDept?.department_id}
+        departments={departmentsData ?? []}
+        skills={skillsData ?? []}
+        onClose={() => setWriting(null)}
+        onSaved={refreshData}
+      />
+    );
+  }
+
   if (!selectedDept) {
     // Overview Mode: Grid of Departments
     return (
       <div className="space-y-6">
         <PageHead icon="test" label="Hiring" title="Question bank."
           action={
-            <Button variant="outline" onClick={() => setIsImporting(!isImporting)}>
-              {isImporting ? <X className="w-4 h-4" /> : <Upload className="w-4 h-4" />} {isImporting ? "Close" : "Import questions"}
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="outline" aria-expanded={isImporting} onClick={() => setIsImporting(!isImporting)}>
+                {isImporting ? <X className="w-4 h-4" /> : <Upload className="w-4 h-4" />} {isImporting ? "Close" : "Import questions"}
+              </Button>
+              <Button onClick={() => setWriting("new")}><Plus className="w-4 h-4" /> Write a question</Button>
+            </div>
           }>
           The scenarios each department is tested on.
         </PageHead>
@@ -534,7 +478,7 @@ const QuestionsModule = () => {
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
-                 <CardTitle className="text-lg">Import questions</CardTitle>
+                 <CardTitle>Import questions.</CardTitle>
                  <CardDescription>Upload Excel (.xlsx) file with mixed department questions.</CardDescription>
                </div>
                <div className="flex gap-2">
@@ -628,29 +572,18 @@ const QuestionsModule = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
-          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
              <ArrowLeft className="w-4 h-4 mr-1" /> Back to departments
            </Button>
            <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h1>
            <p className="text-muted-foreground">{departmentQuestions?.questions?.length ?? 0} on record.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button 
-            variant={isImporting ? 'default' : 'outline'} 
-            onClick={() => setIsImporting(!isImporting)}
-            className={isImporting ? "bg-primary hover:bg-primary-pressed text-white border-transparent" : ""}
-          >
+          <Button variant="outline" aria-expanded={isImporting} onClick={() => setIsImporting(!isImporting)}>
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
              {isImporting ? 'Close' : 'Import'}
           </Button>
-          <Button onClick={() => {
-            resetForm(); 
-            setIsAdding(!isAdding);
-            setNewQuestion({...newQuestion, department: selectedDept.department_id})
-          }}>
-            {isAdding ? <X className="w-4 h-4 mr-2"/> : <Plus className="w-4 h-4 mr-2" />} 
-            {isAdding ? 'Close' : 'Add a question'}
-          </Button>
+          <Button onClick={() => setWriting("new")}><Plus className="w-4 h-4" /> Write a question</Button>
         </div>
       </div>
 
@@ -658,7 +591,7 @@ const QuestionsModule = () => {
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
-                 <CardTitle className="text-lg">Import questions to {selectedDept?.department_name}</CardTitle>
+                 <CardTitle>Import questions to {selectedDept?.department_name}</CardTitle>
                  <CardDescription>Upload a file. Questions without a department specified will be assigned to <strong>{selectedDept?.department_name}</strong>.</CardDescription>
                </div>
                <div className="flex gap-2">
@@ -700,138 +633,8 @@ const QuestionsModule = () => {
           </Card>
       )}
 
-      {isAdding && (
-        <Card className="border-border bg-accent/30">
-          <CardHeader>
-            <CardTitle>{editingId ? 'Edit the question' : 'New question'}</CardTitle>
-            <CardDescription>Add or edit a scenario-based question for {selectedDept?.department_name}.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div className="space-y-2">
-                 <Label>Trait</Label>
-                 <Select 
-                   onValueChange={(val) => setNewQuestion({...newQuestion, skill_category: val})}
-                   value={String(newQuestion.skill_category) || ''}
-                 >
-                   <SelectTrigger>
-                     <SelectValue placeholder="Select Skill..." />
-                   </SelectTrigger>
-                   <SelectContent>
-                     {skillsData?.map(s => <SelectItem key={s._id} value={s._id}>{s.skill_name}</SelectItem>)}
-                   </SelectContent>
-                 </Select>
-               </div>
-               <div className="space-y-2">
-                 <Label>Department</Label>
-                 <Select 
-                   onValueChange={(val) => setNewQuestion({...newQuestion, department : val})}
-                   value={newQuestion.department}
-                   disabled={true} 
-                 >
-                   <SelectTrigger>
-                      <SelectValue placeholder="Select Department..." />
-                   </SelectTrigger>
-                   <SelectContent>
-                     {departmentsData?.map(d => <SelectItem key={d._id} value={d._id}>{d.department_name}</SelectItem>)}
-                   </SelectContent>
-                 </Select>
-               </div>
-            </div>
-            
-            <div className="space-y-2">
-              <Label>Scenario</Label>
-              <Textarea 
-                placeholder="Describe the workplace situation..."
-                value={newQuestion.scenario || ''}
-                onChange={(e) => setNewQuestion({...newQuestion, scenario: e.target.value})}
-              />
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2 space-y-2">
-                <Label>Question</Label>
-                <Input 
-                  placeholder="What should the employee do?"
-                  value={newQuestion.question_text || ''}
-                  onChange={(e) => setNewQuestion({...newQuestion, question_text: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                 <Label>Time limit in seconds</Label>
-                 <Input 
-                   type="number"
-                   min="10"
-                   max="300"
-                   value={newQuestion.time_seconds || 30}
-                   onChange={(e) => setNewQuestion({...newQuestion, time_seconds: parseInt(e.target.value) || 30})}
-                 />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Label>Options</Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {newQuestion.options?.map((opt, idx) => (
-                  <div key={idx} className="flex gap-2 items-center">
-                    <Input 
-                      placeholder={`Option ${idx + 1}`}
-                      value={opt.content}
-                      onChange={(e) => {
-                        const newOpts = [...(newQuestion.options || [])];
-                        newOpts[idx].content = e.target.value;
-                        setNewQuestion({...newQuestion, options: newOpts});
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant={
-                        // Use id if available, otherwise fall back to index
-                        newQuestion.correct_option_id
-                          ? opt?._id === newQuestion.correct_option_id
-                            ? "default"
-                            : "outline"
-                          : idx === newQuestion.correct_option_index
-                          ? "default"
-                          : "outline"
-                      }
-                      onClick={() => {
-                        // Set either id (if exists) or index
-                        if (opt._id) {
-                          setNewQuestion({ ...newQuestion, correct_option_id: opt._id,correct_option_index: idx });
-                        } else {
-                          setNewQuestion({ ...newQuestion, correct_option_index: idx });
-                        }
-                      }}
-                      className={
-                        newQuestion.correct_option_id
-                          ? opt._id === newQuestion.correct_option_id
-                            ? "bg-status-passed hover:bg-status-passed"
-                            : ""
-                          : idx === newQuestion.correct_option_index
-                          ? "bg-status-passed hover:bg-status-passed"
-                          : ""
-                      }
-                      title="Mark as Correct"
-                    >
-                      <CheckCircle className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button variant="ghost" onClick={resetForm}>Cancel</Button>
-              <Button onClick={handleSave} disabled={isSubmitting}>{isSubmitting ? "Submitting..." : editingId ? 'Save changes' : 'Save the question'}</Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {!departmentQuestions?.questions?.length ? (
-        <EmptyState figure="test" title="No questions yet.">Add the first one, or import a sheet of them.</EmptyState>
+        <EmptyState figure="test" title="No questions yet." action={<Button onClick={() => setWriting("new")}>Write a question</Button>}>Write the first one, or import a sheet of them.</EmptyState>
       ) : (
         <>
           <div className="flex justify-end"><ViewToggle view={listView} onChange={setListView} /></div>
@@ -846,7 +649,7 @@ const QuestionsModule = () => {
                 { key: "trait", head: "Trait", cell: (q) => (q.skill_category as Skill)?.skill_name ?? "—" },
                 { key: "answer", head: "Right answer", cell: (q) => <span className="text-foreground-secondary">{q.options?.find((o) => o._id === q.correct_option_id)?.content ?? "—"}</span> },
                 { key: "time", head: "Seconds", num: true, cell: (q) => q.time_seconds ?? "—" },
-                { key: "actions", head: "Actions", actions: true, cell: (q) => <QuestionActions onEdit={() => handleEdit(q)} onDelete={() => handleDelete(q._id!)} /> },
+                { key: "actions", head: "Actions", actions: true, cell: (q) => <QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /> },
               ]}
             />
           ) : (
@@ -858,7 +661,7 @@ const QuestionsModule = () => {
                       <Badge variant="outline">{(q.skill_category as Skill)?.skill_name ?? "No trait"}</Badge>
                       {q.time_seconds && <Badge variant="outline" className="gap-1"><Clock className="w-3 h-3" /> {q.time_seconds} seconds</Badge>}
                     </div>
-                    <div className="flex gap-2"><QuestionActions onEdit={() => handleEdit(q)} onDelete={() => handleDelete(q._id!)} /></div>
+                    <div className="flex gap-2"><QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /></div>
                   </div>
                   {q.scenario && <p className="text-foreground-secondary mt-4 max-w-prose">{q.scenario}</p>}
                   <p className="font-semibold text-foreground mt-2 max-w-prose">{q.question_text}</p>
@@ -892,15 +695,4 @@ const QuestionActions = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: (
 
 export default QuestionsModule
 
-const QuestionByDeptSkeleton = ()=>(<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    {[...Array(6)].map((_, i) => (
-      <div
-        key={i}
-        className="animate-pulse rounded-lg border border-border p-6 space-y-4"
-      >
-        <div className="h-10 w-10 bg-muted rounded-lg" />
-        <div className="h-4 bg-muted rounded w-3/4" />
-        <div className="h-3 bg-muted rounded w-1/2" />
-      </div>
-    ))}
-  </div>)
+const QuestionByDeptSkeleton = () => <LoadingCards count={3} label="Loading the question bank" />;

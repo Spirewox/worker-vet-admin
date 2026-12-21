@@ -42,6 +42,12 @@
     "@radix-ui/react-toggle-group": "1.1.2",
     "@radix-ui/react-tooltip": "1.1.8",
     "@tanstack/react-query": "^5.90.19",
+    "@tiptap/extension-heading": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extensions": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/react": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
     "axios": "^1.13.2",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -54,6 +60,7 @@
     "mammoth": "^1.11.0",
     "motion": "12.23.24",
     "next-themes": "0.4.6",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-day-picker": "8.10.1",
     "react-dnd": "16.0.1",
@@ -71,9 +78,11 @@
     "tailwind-merge": "3.2.0",
     "tw-animate-css": "1.3.8",
     "vaul": "1.1.2",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
     "@eslint/js": "^9.39.1",
     "@tailwindcss/vite": "4.1.12",
     "@types/node": "^24.10.1",

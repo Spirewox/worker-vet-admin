@@ -1,11 +1,12 @@
+import { Tip } from "../brand/Tip";
 import { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { CheckCircle, Trash2 } from "../brand/icons";
+import { Dropdown } from "../brand/Dropdown";
+import { Check, Trash2 } from "../brand/icons";
 import type{ Question } from "../../interface/question.interface";
 import type { Department, Skill } from "../../interface/settings.interface";
 
@@ -89,37 +90,17 @@ export function QuestionEditor({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Trait</Label>
-            <Select
-              onValueChange={(val) => onChange({ ...question, skill_category: val })}
-              value={String(question.skill_category) || ""}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select Skill..." />
-              </SelectTrigger>
-              <SelectContent>
-                {skillsData.map(s => (
-                  <SelectItem key={s._id} value={s._id}>{s.skill_name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Dropdown label="Trait" placeholder="Choose a trait" value={String(question.skill_category ?? "")}
+              onChange={(skill_category) => onChange({ ...question, skill_category })}
+              options={skillsData.map((k) => ({ value: k._id, label: k.skill_name }))} />
             {errors.skill_category && <p className="text-destructive text-xs">{errors.skill_category}</p>}
           </div>
 
           <div className="space-y-2">
             <Label>Department</Label>
-            <Select
-              onValueChange={(val) => onChange({ ...question, department: val })}
-              value={question.department || ""}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select Department..." />
-              </SelectTrigger>
-              <SelectContent>
-                {departmentsData.map(d => (
-                  <SelectItem key={d._id} value={d._id}>{d.department_name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Dropdown label="Department" placeholder="Choose a department" value={question.department}
+              onChange={(department) => onChange({ ...question, department })}
+              options={departmentsData.map((d) => ({ value: d._id, label: d.department_name }))} />
             {errors.department && <p className="text-destructive text-xs">{errors.department}</p>}
           </div>
         </div>
@@ -176,16 +157,12 @@ export function QuestionEditor({
                   }}
                 />
 
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={idx === question.correct_option_index ? "default" : "outline"}
-                  onClick={() => onChange({ ...question, correct_option_index: idx })}
-                  className={idx === question.correct_option_index ? "bg-status-passed hover:bg-status-passed" : ""}
-                  title="Mark as Correct"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                </Button>
+                <Tip text={idx === question.correct_option_index ? "The correct answer" : "Mark as correct"}>
+                  <button type="button" className="wv-toggle" aria-pressed={idx === question.correct_option_index} aria-label={`Option ${idx + 1} is correct`}
+                    onClick={() => onChange({ ...question, correct_option_index: idx })}>
+                    <Check className="w-5 h-5" />
+                  </button>
+                </Tip>
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import type { RichNode } from "../components/brand/RichContent";
 import type { Department, Skill } from "../interface/settings.interface";
 
 export type ResourceType = "pdf" | "article" | "video" | "link";
@@ -9,7 +10,10 @@ export interface TrainingVideoModule {
   title: string;
   description: string;
   durationLabel: string;
-  videoUrl: string;
+  /** A video file, YouTube or Vimeo address. A module can be reading only. */
+  videoUrl?: string;
+  /** The written lesson, as the course editor saves it. */
+  content?: RichNode;
 }
 
 export interface TrainingResourceItem {
@@ -30,6 +34,7 @@ export interface TrainingCourse {
   _id?: string;
   title: string;
   description: string;
+  /** The character trait this course is for. Candidates are sent here when they miss it. */
   skill?: string | Skill;
   department?: string | Department;
   price?: number;

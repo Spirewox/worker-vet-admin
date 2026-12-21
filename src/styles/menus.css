@@ -1,0 +1,88 @@
+/* Dropdowns, menus, tooltips and links to copy. One panel, one row, one plate.
+   Colours and timings come from the kit's tokens. */
+
+/* ---- The control ------------------------------------------------------------ */
+.wv-drop { display: flex; align-items: center; justify-content: space-between; gap: var(--wv-space-2); width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--wv-space-3); border: 1px solid var(--wv-border-control); border-radius: var(--wv-radius-control); background: var(--wv-surface); color: var(--wv-text); font: var(--wv-weight-text) 15px/1.2 var(--wv-font-text); text-align: left; cursor: pointer; transition: border-color var(--wv-duration-control) var(--wv-ease-out), background-color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-drop[data-size="small"] { min-height: 40px; font-weight: var(--wv-weight-strong); font-size: 14px; }
+.wv-drop:hover:not(:disabled) { border-color: var(--wv-border-strong); }
+.wv-drop[data-state="open"] { border-color: var(--wv-action); box-shadow: inset 0 0 0 1px var(--wv-action); }
+.wv-drop:focus-visible, .wv-more:focus-visible, .wv-account:focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 2px; }
+.wv-drop:disabled { opacity: .55; cursor: not-allowed; }
+.wv-drop[aria-invalid="true"] { border-color: var(--wv-status-failed); }
+.wv-drop__face { display: flex; align-items: center; gap: var(--wv-space-2); min-width: 0; }
+.wv-drop__face > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wv-drop__face[data-empty] { color: var(--wv-text-muted); }
+.wv-drop__chevron { flex: none; color: var(--wv-text-secondary); transition: transform var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-drop[data-state="open"] .wv-drop__chevron { transform: rotate(180deg); color: var(--wv-action); }
+
+/* ---- The panel -------------------------------------------------------------- */
+.wv-pop { --from: -8px; z-index: 50; min-width: max(200px, var(--radix-select-trigger-width, var(--radix-popover-trigger-width, 0px))); max-width: min(380px, calc(100vw - 24px)); max-height: min(380px, var(--radix-select-content-available-height, var(--radix-dropdown-menu-content-available-height, 100vh))); overflow: hidden auto; border: 1px solid var(--wv-border); border-radius: var(--wv-radius-card); background: var(--wv-surface); color: var(--wv-text); box-shadow: var(--wv-shadow-raised); font: 400 15px/1.35 var(--wv-font-text); outline: none; }
+.wv-pop[data-side="top"] { --from: 8px; }
+.wv-pop[data-state="open"] { animation: wv-pop-in var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-pop[data-state="closed"] { animation: wv-pop-out var(--wv-duration-control) var(--wv-ease-out) forwards; }
+@keyframes wv-pop-in { from { opacity: 0; translate: 0 var(--from); clip-path: inset(0 0 40% 0 round 12px); } to { opacity: 1; translate: 0 0; clip-path: inset(-60px -60px -60px -60px round 12px); } }
+@keyframes wv-pop-out { to { opacity: 0; translate: 0 var(--from); } }
+.wv-pop--search { overflow: hidden; }
+
+.wv-pop__list { position: relative; padding: 6px; anchor-scope: --row-in-hand; }
+.wv-pop--search .wv-pop__list { max-height: min(300px, calc(var(--radix-popover-content-available-height, 100vh) - 60px)); overflow-y: auto; overscroll-behavior: contain; scroll-padding: 6px; }
+.wv-pop__item { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--wv-space-3); min-height: 44px; padding: var(--wv-space-2) var(--wv-space-3); border-radius: var(--wv-radius-control); color: var(--wv-text); cursor: pointer; user-select: none; outline: none; }
+.wv-pop__item > svg { flex: none; color: var(--wv-text-secondary); transition: color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-pop__item[data-disabled]:not([data-disabled="false"]) { opacity: .5; pointer-events: none; }
+.wv-pop__item:is([data-highlighted], [data-selected="true"]) { background: var(--wv-surface-selected); }
+.wv-pop__item:is([data-highlighted], [data-selected="true"]) > svg { color: var(--wv-action); }
+.wv-pop__words { display: flex; flex-direction: column; min-width: 0; }
+.wv-pop__words small { font-weight: 400; font-size: 13px; color: var(--wv-text-secondary); }
+.wv-pop__item > .wv-pop__tick, .wv-pop__item > .wv-pop__end { margin-left: auto; }
+.wv-pop__tick { width: 18px; height: 18px; flex: none; color: var(--wv-action); }
+.wv-pop__tick path { stroke-dasharray: 1; animation: wv-tick-on var(--wv-duration-page) var(--wv-ease-out) both; }
+@keyframes wv-tick-on { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The choice in force: the same navy plate as an open page or a filter that is on. */
+.wv-pop__item[data-state="checked"]:is(*, [data-highlighted], [data-selected="true"]) { background: var(--wv-plate); color: var(--wv-text-on-plate); font-weight: var(--wv-weight-strong); }
+.wv-pop__item[data-state="checked"] :is(svg, small, .wv-pop__tick), .wv-pop__item[data-state="checked"] > svg { color: inherit; }
+.wv-pop__item + .wv-pop__item { margin-top: 2px; }
+.wv-pop__item:active { background: var(--wv-surface-tint); }
+
+/* One wash that travels to the row in hand, where the browser can anchor it. */
+@supports (anchor-name: --a) and (anchor-scope: --a) {
+  .wv-pop__item:is([data-highlighted], [data-selected="true"]) { anchor-name: --row-in-hand; }
+  .wv-pop__item:is([data-highlighted], [data-selected="true"]):not([data-state="checked"], :active) { background: transparent; }
+  .wv-pop__list::before { content: ""; position: absolute; left: 6px; right: 6px; top: anchor(--row-in-hand top, 6px); height: anchor-size(--row-in-hand height, 44px); border-radius: var(--wv-radius-control); background: var(--wv-surface-selected); opacity: 0; transition: top var(--wv-duration-control) var(--wv-ease-out), height var(--wv-duration-control) var(--wv-ease-out), opacity var(--wv-duration-control) var(--wv-ease-out); }
+  .wv-pop__list:has(> :is([data-highlighted], [data-selected="true"]), [cmdk-item][data-selected="true"])::before { opacity: 1; }
+}
+
+.wv-pop__head { padding: var(--wv-space-2) var(--wv-space-3) var(--wv-space-3); margin-bottom: 6px; border-bottom: 1px solid var(--wv-border); font-size: 13px; color: var(--wv-text-secondary); }
+.wv-pop__head strong { display: block; font-size: 15px; color: var(--wv-text); }
+.wv-pop__line { height: 1px; margin: 6px; background: var(--wv-border); }
+.wv-pop__search { display: flex; align-items: center; gap: var(--wv-space-2); height: 48px; padding: 0 var(--wv-space-4); border-bottom: 1px solid var(--wv-border); color: var(--wv-text-secondary); }
+.wv-pop__search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--wv-text); font: inherit; font-size: 16px; outline: none; }
+.wv-pop__search input::placeholder { color: var(--wv-text-muted); }
+.wv-pop__none { padding: var(--wv-space-4) var(--wv-space-3); color: var(--wv-text-secondary); }
+
+/* ---- Buttons that open a menu ----------------------------------------------- */
+.wv-more { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--wv-border-control); border-radius: var(--wv-radius-control); background: var(--wv-surface); color: var(--wv-text); cursor: pointer; transition: border-color var(--wv-duration-control) var(--wv-ease-out), background-color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-more svg { transition: rotate var(--wv-duration-panel) var(--wv-ease-out); }
+.wv-more[data-state="open"] svg { rotate: 90deg; }
+.wv-more--small { width: 36px; height: 36px; }
+.wv-account { display: flex; align-items: center; gap: var(--wv-space-3); min-height: 44px; padding: 0; border: 0; border-radius: var(--wv-radius-control); background: transparent; color: var(--wv-text); font: inherit; text-align: right; cursor: pointer; }
+.wv-account .wv-drop__chevron { margin-left: -4px; }
+.wv-account[data-state="open"] .wv-drop__chevron { transform: rotate(180deg); color: var(--wv-action); }
+
+/* ---- Tooltip ---------------------------------------------------------------- */
+.wv-tip { z-index: 60; padding: 6px 10px; border-radius: var(--wv-radius-control); background: var(--wv-ink); color: var(--wv-bond); font: var(--wv-weight-strong) 13px/1.3 var(--wv-font-text); animation: wv-tip var(--wv-duration-control) var(--wv-ease-out); pointer-events: none; }
+@keyframes wv-tip { from { opacity: 0; translate: 0 3px; } }
+
+/* ---- A link to pass on ------------------------------------------------------ */
+.wv-copy__label { display: block; margin-bottom: var(--wv-space-2); font: var(--wv-weight-strong) 14px/1.3 var(--wv-font-text); color: var(--wv-text); }
+.wv-copy__row { display: flex; align-items: stretch; min-height: 44px; border: 1px solid var(--wv-border-control); border-radius: var(--wv-radius-control); background: var(--wv-surface); overflow: hidden; }
+.wv-copy__row a { flex: 1; min-width: 0; display: flex; align-items: center; padding: var(--wv-space-2) var(--wv-space-3); color: var(--wv-text-link); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; text-underline-offset: 3px; }
+.wv-copy__row a:hover { text-decoration: underline; }
+.wv-copy__row button { flex: none; display: flex; align-items: center; gap: var(--wv-space-2); min-width: 104px; padding: 0 var(--wv-space-4); border: 0; border-left: 1px solid var(--wv-border-control); background: transparent; color: var(--wv-text); font: var(--wv-weight-strong) 14px/1 var(--wv-font-text); cursor: pointer; transition: background-color var(--wv-duration-control) var(--wv-ease-out); }
+.wv-copy__row button:hover { background: var(--wv-surface-selected); }
+.wv-copy__row :is(a, button):focus-visible { outline: 2px solid var(--wv-focus); outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-pop, .wv-tip, .wv-pop__tick path { animation-duration: 1ms !important; }
+  .wv-pop__list::before, .wv-drop__chevron, .wv-more svg { transition: none !important; }
+}

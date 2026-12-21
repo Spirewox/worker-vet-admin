@@ -1,12 +1,16 @@
+import { Tabs } from "../brand/Tabs";
+import { Tip } from "../brand/Tip";
 import { useEffect, useState } from "react";
-import { Award, Briefcase, Download, FileText, FlatIcon, Mail, Search, Star, Trophy, Users, departmentIcon } from "../brand/icons";
+import { Award, Download, FileText, FlatIcon, Mail, Search, Star, departmentIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { FilterChips, FilterPanel } from "../brand/FilterPanel";
+import { LoadingCards, LoadingTable } from "../brand/Loader";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import { NativeSelect } from "../ui/native-select";
+import { Dropdown } from "../brand/Dropdown";
 import { StatCard } from "../AdminDashboard";
 import { toast } from "react-toastify";
 import { axiosDelete, axiosPost } from "../../lib/api";
@@ -17,7 +21,7 @@ import { useTalentPool, useTalentStats } from "../../hooks/useTalentPool";
 import type { Talent, TalentPoolParams } from "../../hooks/useTalentPool";
 import type { Department } from "../../interface/settings.interface";
 import type { IJob } from "../../interface/job.interface";
-import { CandidatePerformanceDetail } from "./CandidatePerformanceDetail";
+import { CandidateRecord, type RecordPane } from "./CandidateRecord";
 import { formatDate } from "../../lib/format";
 import { downloadCsv } from "../../lib/export";
 
@@ -40,7 +44,7 @@ const TalentPool = () => {
   const [sort, setSort] = useState<NonNullable<TalentPoolParams["sort"]>>("avg_score");
   const [shortlistedOnly, setShortlistedOnly] = useState(false);
   const [jobId, setJobId] = useState("");
-  const [detail, setDetail] = useState<{ id: string; name: string } | null>(null);
+  const [detail, setDetail] = useState<{ of: Talent; start: RecordPane } | null>(null);
 
   useEffect(() => {
     const h = setTimeout(() => setDebounced(search.trim()), 400);
@@ -68,7 +72,7 @@ const TalentPool = () => {
 
   const hasFilters = !!(search || department || skill || minScore || shortlistedOnly);
   const clearFilters = () => { setSearch(""); setDepartment(""); setSkill(""); setMinScore(0); setShortlistedOnly(false); };
-  const open = (t: Talent) => setDetail({ id: t._id, name: t.full_name });
+  const open = (t: Talent, start: RecordPane = "analysis") => setDetail({ of: t, start });
 
   const toggleShortlist = async (t: Talent) => {
     try {
@@ -125,7 +129,7 @@ const TalentPool = () => {
   ) : (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
       {talents.map((t) => (
-        <TalentCard key={t._id} talent={t} matchDept={view === "match" ? matchDept : undefined} onView={() => open(t)} onStar={() => toggleShortlist(t)} onInvite={() => invite(t)} />
+        <TalentCard key={t._id} talent={t} matchDept={view === "match" ? matchDept : undefined} onView={() => open(t)} onCv={() => open(t, "cv")} onStar={() => toggleShortlist(t)} onInvite={() => invite(t)} />
       ))}
     </div>
   );
@@ -141,53 +145,53 @@ const TalentPool = () => {
       </div>
 
       {/* View tabs */}
-      <div className="flex gap-2 border-b border-border">
-        <ViewTab active={view === "pool"} onClick={() => setView("pool")} icon={<Users className="w-4 h-4" />} label="Pool" />
-        <ViewTab active={view === "leaderboard"} onClick={() => setView("leaderboard")} icon={<Trophy className="w-4 h-4" />} label="Leaderboard" />
-        <ViewTab active={view === "match"} onClick={() => setView("match")} icon={<Briefcase className="w-4 h-4" />} label="Match to a job" />
-      </div>
+      <Tabs label="Talent pool" value={view} onChange={setView} tabs={[
+        { value: "pool", label: "Pool", icon: "team" },
+        { value: "leaderboard", label: "Leaderboard", icon: "results" },
+        { value: "match", label: "Match to a job", icon: "jobs" },
+      ]} />
 
       {view === "pool" && (
         <>
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_1.2fr_1fr_1fr_1.1fr] gap-3">
-              <div className="relative sm:col-span-2 lg:col-span-1">
+          <FilterPanel
+            list="talent"
+            start={(
+              <div className="relative w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <Input className="pl-9" aria-label="Search the pool" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
-              <NativeSelect aria-label="Department" value={department} onChange={(e) => setDepartment(e.target.value)}>
-                <option value="">All departments</option>
-                {departments?.map((d) => <option key={d._id} value={d._id}>{d.department_name}</option>)}
-              </NativeSelect>
-              <NativeSelect aria-label="Trait" value={skill} onChange={(e) => setSkill(e.target.value)}>
-                <option value="">All traits</option>
-                {skills?.map((k) => <option key={k._id} value={k.skill_name}>{k.skill_name}</option>)}
-              </NativeSelect>
-              <NativeSelect aria-label="Lowest score" value={String(minScore)} onChange={(e) => setMinScore(Number(e.target.value))}>
-                <option value="0">Any score</option>
-                <option value="50">50% and up</option>
-                <option value="70">70% and up</option>
-                <option value="80">80% and up</option>
-              </NativeSelect>
-              <NativeSelect aria-label="Order" value={sort} onChange={(e) => setSort(e.target.value as NonNullable<TalentPoolParams["sort"]>)}>
-                <option value="avg_score">Highest score</option>
-                <option value="pass_rate">Pass rate</option>
-                <option value="recent">Most recent</option>
-              </NativeSelect>
-            </div>
-            <div className="wv-toolbar">
-              <button type="button" className="wv-filter" aria-pressed={shortlistedOnly} onClick={() => setShortlistedOnly((v) => !v)}>
-                <Star className="w-4 h-4" /> Shortlisted
-              </button>
-              {hasFilters && <button type="button" className="wv-filter" onClick={clearFilters}>Clear filters</button>}
-              <div className="wv-toolbar__end flex-wrap">
+            )}
+            end={(
+              <>
                 <ViewToggle view={mode} onChange={setMode} />
                 <Button variant="outline" size="sm" onClick={exportPool} disabled={!talents.length}><Download className="w-4 h-4" /> Export CSV</Button>
-              </div>
-            </div>
-          </div>
+              </>
+            )}
+            applied={[
+              department && departments?.find((d) => d._id === department)?.department_name,
+              skill, minScore && `${minScore}% and up`, shortlistedOnly && "Shortlisted",
+            ].filter((x): x is string => typeof x === "string" && !!x)}
+            onClear={clearFilters}
+          >
+            <label className="wv-filters__field"><span>Department</span>
+              <Dropdown value={department} onChange={setDepartment}
+                options={[{ value: "", label: "All departments" }, ...(departments ?? []).map((d) => ({ value: d._id, label: d.department_name }))]} />
+            </label>
+            <label className="wv-filters__field"><span>Trait</span>
+              <Dropdown value={skill} onChange={setSkill}
+                options={[{ value: "", label: "All traits" }, ...(skills ?? []).map((k) => ({ value: k.skill_name, label: k.skill_name }))]} />
+            </label>
+            <label className="wv-filters__field"><span>Order</span>
+              <Dropdown value={sort} onChange={setSort}
+                options={[{ value: "avg_score", label: "Highest score" }, { value: "pass_rate", label: "Pass rate" }, { value: "recent", label: "Most recent" }]} />
+            </label>
+            <FilterChips label="Lowest score" value={String(minScore)} onChange={(v) => setMinScore(Number(v))}
+              options={[{ value: "0", label: "Any score" }, { value: "50", label: "50% and up" }, { value: "70", label: "70% and up" }, { value: "80", label: "80% and up" }]} />
+            <FilterChips label="Show" value={shortlistedOnly ? "short" : "all"} onChange={(v) => setShortlistedOnly(v === "short")}
+              options={[{ value: "all", label: "Everyone" }, { value: "short", label: "Shortlisted" }]} />
+          </FilterPanel>
 
-          {poolLoading ? <Loading /> : !talents.length ? (
+          {poolLoading ? <Loading table={mode === "table"} /> : !talents.length ? (
             <EmptyState figure={hasFilters ? "searching" : "certified"} title={hasFilters ? "Nobody matches." : "The pool is empty."}
               action={hasFilters && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}>
               {hasFilters ? "Try a lower score or another department." : "Candidates join the pool when they pass a test."}
@@ -197,7 +201,7 @@ const TalentPool = () => {
       )}
 
       {view === "leaderboard" && (
-        poolLoading ? <Loading /> : !talents.length ? (
+        poolLoading ? <Loading table={mode === "table"} /> : !talents.length ? (
           <EmptyState figure="certified" title="No results yet.">Candidates are ranked here once they pass a test.</EmptyState>
         ) : (
           <DataTable
@@ -222,16 +226,14 @@ const TalentPool = () => {
           <div className="wv-toolbar">
             <label className="flex flex-col gap-2 w-full sm:w-96">
               <span className="font-semibold text-foreground">Job to fill</span>
-              <NativeSelect value={jobId} onChange={(e) => setJobId(e.target.value)}>
-                <option value="">Choose a job</option>
-                {jobs?.data?.map((j) => <option key={j._id} value={j._id}>{j.job_title}, {deptName(j.department)}</option>)}
-              </NativeSelect>
+              <Dropdown value={jobId} onChange={setJobId} placeholder="Choose a job" search
+                options={(jobs?.data ?? []).map((j) => ({ value: j._id ?? "", label: j.job_title, hint: deptName(j.department) }))} />
             </label>
             {!!talents.length && <div className="wv-toolbar__end flex-wrap"><ViewToggle view={mode} onChange={setMode} /></div>}
           </div>
           {!jobId ? (
             <EmptyState figure="jobs" title="Choose a job.">Everyone certified for its department is listed here, highest score first.</EmptyState>
-          ) : poolLoading ? <Loading /> : !talents.length ? (
+          ) : poolLoading ? <Loading table={mode === "table"} /> : !talents.length ? (
             <EmptyState figure="searching" title="Nobody is certified for this job yet.">They appear here as soon as they pass its department's test.</EmptyState>
           ) : (
             <>
@@ -244,7 +246,13 @@ const TalentPool = () => {
         </div>
       )}
 
-      {detail && <CandidatePerformanceDetail candidateId={detail.id} name={detail.name} onClose={() => setDetail(null)} />}
+      {detail && (
+        <CandidateRecord
+          of={{ ...detail.of, job: view === "match" && selectedJob?._id ? { _id: selectedJob._id, job_title: selectedJob.job_title } : undefined }}
+          start={detail.start}
+          onClose={() => setDetail(null)}
+        />
+      )}
     </div>
   );
 };
@@ -264,14 +272,15 @@ const Person = ({ t }: { t: Talent }) => (
 );
 
 const ShortlistButton = ({ t, onClick }: { t: Talent; onClick: () => void }) => (
-  <Button size="icon" variant="outline" className={`size-9 shrink-0 ${t.shortlisted ? "bg-accent text-primary" : ""}`}
-    aria-pressed={!!t.shortlisted} aria-label={`Shortlist ${t.full_name}`} title={t.shortlisted ? "Shortlisted" : "Shortlist"} onClick={onClick}>
-    <Star className="w-4 h-4" filled={!!t.shortlisted} />
-  </Button>
+  <Tip text={t.shortlisted ? "Shortlisted" : "Shortlist"}>
+    <button type="button" className="wv-toggle wv-toggle--small" aria-pressed={!!t.shortlisted} aria-label={`Shortlist ${t.full_name}`} onClick={onClick}>
+      <Star className="w-4 h-4" filled={!!t.shortlisted} />
+    </button>
+  </Tip>
 );
 
-const TalentCard = ({ talent: t, matchDept, onView, onStar, onInvite }: {
-  talent: Talent; matchDept?: string; onView: () => void; onStar: () => void; onInvite: () => void;
+const TalentCard = ({ talent: t, matchDept, onView, onCv, onStar, onInvite }: {
+  talent: Talent; matchDept?: string; onView: () => void; onCv: () => void; onStar: () => void; onInvite: () => void;
 }) => (
   <article className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
     <div className="flex items-start justify-between gap-3">
@@ -310,20 +319,12 @@ const TalentCard = ({ talent: t, matchDept, onView, onStar, onInvite }: {
     <div className="mt-auto flex gap-2 pt-5">
       <Button variant="outline" className="flex-1" onClick={onView}>View record</Button>
       {t.cv?.url && (
-        <Button variant="outline" size="icon" asChild>
-          <a href={t.cv.url} target="_blank" rel="noreferrer" aria-label={`Open ${t.full_name}'s CV`} title="Open CV"><FileText className="w-4 h-4" /></a>
-        </Button>
+        <Button variant="outline" size="icon" aria-label={`Open ${t.full_name}'s CV`} title="Open CV" onClick={onCv}><FileText className="w-4 h-4" /></Button>
       )}
       <Button variant="outline" size="icon" aria-label={`Invite ${t.full_name}`} title="Invite" onClick={onInvite}><Mail className="w-4 h-4" /></Button>
     </div>
   </article>
 );
 
-const Loading = () => <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />;
-
-const ViewTab = ({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) => (
-  <button onClick={onClick} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-    {icon} {label}
-  </button>
-);
+const Loading = ({ table }: { table?: boolean }) => (table ? <LoadingTable label="Loading the pool" /> : <LoadingCards label="Loading the pool" />);
 

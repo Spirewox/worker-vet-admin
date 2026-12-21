@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
 import { rangeQuery, type Period } from "../lib/dateRange";
 
-export type PaymentType = "training" | "certificate" | "hardcopy";
+export type PaymentType = "training" | "certificate";
 export type PaymentStatus = "success" | "pending" | "refunded";
 
 export interface Transaction {
@@ -20,7 +20,6 @@ export interface RevenueSummary {
   total: number;
   training: number;
   certificate: number;
-  hardcopy: number;
   transactions: number;
   totalMoM?: number;
 }

@@ -14,11 +14,11 @@ const badgeVariants = cva(
         secondary:
  "border-border bg-card text-foreground-secondary",
         destructive:
- "border-border bg-card text-destructive",
+ "border-border bg-card text-destructive [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         success:
- "border-border bg-card text-(--wv-status-passed)",
+ "border-border bg-card text-(--wv-status-passed) [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         warning:
- "border-border bg-card text-(--wv-status-waiting)",
+ "border-border bg-card text-(--wv-status-waiting) [&:not(:has(svg))]:before:size-2 [&:not(:has(svg))]:before:rounded-full [&:not(:has(svg))]:before:bg-current [&:not(:has(svg))]:before:content-['']",
         outline:
  "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },

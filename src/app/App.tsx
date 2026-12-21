@@ -1,43 +1,29 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate} from 'react-router-dom';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLogin } from './components/AdminLogin';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastContainer } from 'react-toastify';
+import { Loader } from './components/brand/Loader';
+import { ConfirmProvider } from './components/brand/Confirm';
 import DashboardOverviewModule from './components/admin/DashboardOverview';
 import AnalyticsModule from './components/admin/AnalyticsModule';
 import UserManagementModule from './components/admin/UserManagement';
 import QuestionsModule from './components/admin/QuestionsModule';
 import JobsModule from './components/admin/JobsModule';
 import SettingsModule from './components/admin/SettingsModule';
-import TrainingModule from './components/admin/TrainingModule';
 import CertificatesModule from './components/admin/CertificatesModule';
 import PaymentsModule from './components/admin/PaymentsModule';
 
-// // Protected Route Component
-// const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-//   const { isAuthenticated , loading} = useAuth();
-//   if (loading) {
-//     return (
-//       <div className="flex h-screen items-center justify-center">
-//         <div className="h-10 w-10 animate-spin rounded-full border-4 border-border-strong border-t-blue-600"></div>
-//       </div>
-//     );
-//   }
-//   if (!isAuthenticated && !loading) {
-//     return <Navigate to="/login" replace />;
-//   }
-//   return <>{children}</>;
-// };
+// The course editor is large, so it is fetched when Training is opened.
+const TrainingModule = lazy(() => import('./components/admin/TrainingModule'));
 
 // Admin Protected Route
 const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { user,loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border-strong border-t-blue-600"></div>
-      </div>
+      <Loader full label="Signing you in" />
     );
   }
   if (!user || user.role !== 'admin') {
@@ -69,7 +55,7 @@ function AppContent() {
         <Route path="users" element={<UserManagementModule />} />
         <Route path="questions" element={<QuestionsModule />} />
         <Route path="jobs" element={<JobsModule />} />
-        <Route path="training" element={<TrainingModule />} />
+        <Route path="training" element={<Suspense fallback={<Loader label="Opening training" />}><TrainingModule /></Suspense>} />
         <Route path="certificates" element={<CertificatesModule />} />
         <Route path="payments" element={<PaymentsModule />} />
         <Route path="settings" element={<SettingsModule />} />
@@ -85,8 +71,8 @@ export default function App() {
   return (
     <BrowserRouter>
     <AuthProvider>
-      <ToastContainer />
-        <AppContent />
+      <ToastContainer position="bottom-right" />
+        <ConfirmProvider><AppContent /></ConfirmProvider>
     </AuthProvider>
     </BrowserRouter>
   );

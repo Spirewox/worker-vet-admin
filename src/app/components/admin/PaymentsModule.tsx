@@ -1,3 +1,4 @@
+import { useConfirm } from "../brand/Confirm";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "../ui/button";
@@ -6,6 +7,8 @@ import { StatCard } from "../AdminDashboard";
 import { Download, FlatIcon, RotateCcw } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { FilterChips, FilterPanel } from "../brand/FilterPanel";
+import { LoadingTable } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { toast } from "react-toastify";
@@ -18,28 +21,25 @@ import { downloadCsv } from "../../lib/export";
 const TYPE_LABEL: Record<Transaction["type"], string> = {
   training: "Training",
   certificate: "Certificate",
-  hardcopy: "Hard copy",
 };
 
 const TYPE_ICON: Record<Transaction["type"], string> = {
   training: "course",
   certificate: "certificate",
-  hardcopy: "document",
 };
 
 const TYPE_FILTERS = [
   { value: "", label: "All types" },
   { value: "training", label: "Training" },
   { value: "certificate", label: "Certificates" },
-  { value: "hardcopy", label: "Hard copies" },
-] as const;
+];
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
   { value: "success", label: "Paid" },
   { value: "pending", label: "Waiting" },
   { value: "refunded", label: "Refunded" },
-] as const;
+];
 
 const PaymentsModule = () => {
   const [type, setType] = useState("");
@@ -49,8 +49,9 @@ const PaymentsModule = () => {
   const { data: summary } = useRevenueSummary();
   const { data: txns, isLoading, refetch } = useTransactions({ type, status });
 
+  const confirm = useConfirm();
   const refund = async (t: Transaction) => {
-    if (!confirm(`Refund ${formatNaira(t.amount)} to ${t.candidate_name}?`)) return;
+    if (!(await confirm({ title: "Refund this payment?", body: `${formatNaira(t.amount)} goes back to ${t.candidate_name} for ${t.description}.`, yes: "Refund it", no: "Leave it" }))) return;
     try {
       await axiosPatch(`payments/transactions/${t._id}/refund`, {}, true);
       toast.success("Transaction refunded");
@@ -78,36 +79,30 @@ const PaymentsModule = () => {
     <div className="space-y-6">
       <PageHead icon="subscription" label="Money in" title="Payments."
         action={<Button variant="outline" onClick={exportTxns}><Download className="w-4 h-4" /> Export CSV</Button>}>
-        Training, certificate and hard-copy payments.
+        Course and certificate payments.
       </PageHead>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
         <StatCard title="Total revenue" value={formatNaira(summary?.total)} plate
           description="All time"
           trend={summary?.totalMoM != null ? `${Math.abs(summary.totalMoM)}% ${summary.totalMoM >= 0 ? "more" : "less"} than last month` : undefined} />
         <StatCard title="Training" value={formatNaira(summary?.training)} description="Course purchases" />
         <StatCard title="Certificates" value={formatNaira(summary?.certificate)} description="Certificates issued" />
-        <StatCard title="Hard copies" value={formatNaira(summary?.hardcopy)} description="Shipped certificates" />
       </div>
 
-      <div className="wv-toolbar">
-        {TYPE_FILTERS.map((f) => (
-          <button key={f.value} type="button" className="wv-filter" aria-pressed={type === f.value} onClick={() => setType(f.value)}>
-            {f.label}
-          </button>
-        ))}
-        <div className="wv-toolbar__end flex-wrap">
-          {STATUS_FILTERS.map((f) => (
-            <button key={f.value} type="button" className="wv-filter" aria-pressed={status === f.value} onClick={() => setStatus(f.value)}>
-              {f.label}
-            </button>
-          ))}
-          <ViewToggle view={view} onChange={setView} />
-        </div>
-      </div>
+      <FilterPanel
+        list="payments"
+        start={<p className="text-foreground-secondary"><span className="font-semibold text-foreground">{txns?.length ?? 0}</span> payment{txns?.length === 1 ? "" : "s"}</p>}
+        end={<ViewToggle view={view} onChange={setView} />}
+        applied={[type && TYPE_FILTERS.find((f) => f.value === type)?.label, status && STATUS_FILTERS.find((f) => f.value === status)?.label].filter((x): x is string => !!x)}
+        onClear={() => { setType(""); setStatus(""); }}
+      >
+        <FilterChips label="Type" value={type} onChange={setType} options={TYPE_FILTERS} />
+        <FilterChips label="Standing" value={status} onChange={setStatus} options={STATUS_FILTERS} />
+      </FilterPanel>
 
       {isLoading ? (
-        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+        <LoadingTable label="Loading payments" />
       ) : !txns?.length ? (
         <EmptyState figure={type || status ? "searching" : "payment"} title={type || status ? "No payments match." : "No payments yet."}
           action={(type || status) && <Button variant="outline" onClick={() => { setType(""); setStatus(""); }}>Clear filters</Button>}>

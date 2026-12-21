@@ -32,7 +32,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <h4
       data-slot="card-title"
-      className={cn("leading-none", className)}
+      className={cn("font-display font-extrabold text-h4 tracking-display leading-display", className)}
       {...props}
     />
   );

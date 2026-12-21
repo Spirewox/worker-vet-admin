@@ -1,5 +1,6 @@
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { LoadingTable } from "../brand/Loader";
 import { useAuditLog } from "../../hooks/useAudit";
 import { formatDateTime } from "../../lib/format";
 
@@ -14,7 +15,7 @@ const AuditModule = () => {
       </div>
 
       {isLoading ? (
-        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+        <LoadingTable label="Loading the audit log" />
       ) : !entries?.length ? (
         <EmptyState figure="empty" title="Nothing recorded yet.">Every change an administrator makes is written here.</EmptyState>
       ) : (

@@ -12,6 +12,8 @@ const lineFiles = import.meta.glob("../../../wv/icons/line/*.svg", { query: "?ra
 const filledFiles = import.meta.glob("../../../wv/icons/filled/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const flatFiles = import.meta.glob("../../../wv/icons/flat/*.svg", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
+const jobFiles = import.meta.glob("../../assets/job-icons/*.svg", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+
 const byName = (files: Record<string, string>) =>
   Object.fromEntries(Object.entries(files).map(([path, value]) => [path.split("/").pop()!.replace(".svg", ""), value]));
 
@@ -19,7 +21,7 @@ const inner = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<
 
 const line = Object.fromEntries(Object.entries(byName(lineFiles)).map(([k, v]) => [k, inner(v)]));
 const filled = Object.fromEntries(Object.entries(byName(filledFiles)).map(([k, v]) => [k, inner(v)]));
-const flat = byName(flatFiles);
+const flat = { ...byName(flatFiles), ...byName(jobFiles) };
 
 // Drawn for the app: same grid, same stroke, round ends, solid dots.
 const dot = (x: number, y: number, r = 1.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -52,6 +54,21 @@ const drawn: Record<string, string> = {
   waiting: '<path d="M12 3.500a8.500 8.500 0 1 1-8.500 8.500"/>',
   table: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M3.500 9.500h17M3.500 14.500h17M9.500 9.500v10"/>',
   cards: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  // For the course editor.
+  bold: '<path d="M7 4.500h6a3.750 3.750 0 0 1 0 7.500H7zM7 12h7a3.750 3.750 0 0 1 0 7.500H7z"/>',
+  italic: '<path d="M10 4.500h7M7 19.500h7M14 4.500l-4 15"/>',
+  heading: '<path d="M6 4.500v15M18 4.500v15M6 12h12"/>',
+  subheading: '<path d="M4 6v12M13 6v12M4 12h9"/><path d="M17 12.500h3.500L18.500 15a2 2 0 1 1-1.700 3"/>',
+  bullets: `<path d="M9.500 6.500h11M9.500 12h11M9.500 17.500h11"/>${dot(4.8, 6.5)}${dot(4.8, 12)}${dot(4.8, 17.5)}`,
+  numbers: '<path d="M10.500 6.500h10M10.500 12h10M10.500 17.500h10"/><path d="M4 5.500l1.500-1v5M3.800 14.800c1-1.200 2.700-.800 2.700.400 0 1-1.500 1.800-2.700 3.300h2.900"/>',
+  quote: '<path d="M4 5v14"/><path d="M8.500 8h11M8.500 12h11M8.500 16h7"/>',
+  callout: `<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M12 8.500v4.500"/>${dot(12, 16, 1.1)}`,
+  image: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><circle cx="8.700" cy="9.500" r="1.700"/><path d="M4 17l4.700-4.200 3.300 2.700 3.700-4.200 4.500 4.500"/>',
+  video: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M10 9v6l5-3z" fill="currentColor"/>',
+  divider: '<path d="M3.500 12h17"/><path d="M7 6.500h10M7 17.500h10" opacity=".45"/>',
+  undo: '<path d="M8.500 5L4 9.500 8.500 14"/><path d="M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>',
+  redo: '<path d="M15.500 5L20 9.500 15.500 14"/><path d="M20 9.500H10a5.500 5.500 0 0 0 0 11h3"/>',
+  assist: '<path d="M11 4l1.700 4.800L17.500 10.500l-4.800 1.700L11 17l-1.700-4.800L4.500 10.500l4.800-1.700z"/><path d="M18.500 15.500v5M16 18h5"/>',
   chart: '<path d="M4 4v14.500A1.500 1.500 0 0 0 5.500 20H20"/><path d="M8 14.500l3.500-4 3 2.500 5-6"/>',
 };
 
@@ -116,6 +133,41 @@ export const departmentIcon = (department = "") => {
   return "department";
 };
 
+/** The icons a job can wear, in the order they are offered. */
+export const JOB_ICONS: { name: string; label: string; words?: RegExp }[] = [
+  { name: "care", label: "Care", words: /\b(care|carer|nurse|nursing|health|clinic|patient|support worker)/i },
+  { name: "delivery", label: "Delivery", words: /\b(deliver|dispatch|courier|logistic|warehouse|rider)/i },
+  { name: "driving", label: "Driving", words: /\b(driver|driving|chauffeur)/i },
+  { name: "kitchen", label: "Kitchen", words: /\b(cook|chef|kitchen|cater|baker|waiter|waitress|restaurant)/i },
+  { name: "cleaning", label: "Cleaning", words: /\b(clean|housekeep|laundry|janitor)/i },
+  { name: "shop", label: "Shop", words: /\b(shop|store|retail|cashier|sales|merchandis)/i },
+  { name: "tools", label: "Trades", words: /\b(technician|mechanic|electric|plumb|carpent|maintenance|builder|construction)/i },
+  { name: "computer", label: "Computing", words: /\b(software|developer|data|engineer|designer|it support|computer)/i },
+  { name: "phone", label: "Customer calls", words: /\b(customer|call cent|helpdesk|receptionist|front desk)/i },
+  { name: "teaching", label: "Teaching", words: /\b(teach|tutor|trainer|instructor|lecturer)/i },
+  { name: "farming", label: "Farming", words: /\b(farm|agric|garden|poultry)/i },
+  { name: "document", label: "Office", words: /\b(record|admin|clerk|secretary|office|account)/i },
+  { name: "tracking", label: "Operations", words: /\b(operation|coordinat|supervis|manager)/i },
+  { name: "team", label: "Team" },
+  { name: "jobs", label: "Any job" },
+];
+
+/** The icon chosen for a job, or the one its title suggests, or its department's. */
+export const jobIcon = (job: { icon?: string; job_title?: string; department?: unknown }) => {
+  if (job.icon && flat[job.icon]) return job.icon;
+  const guess = JOB_ICONS.find((i) => i.words?.test(job.job_title ?? ""));
+  if (guess) return guess.name;
+  const d = job.department as { department_name?: string } | string | undefined;
+  return departmentIcon(typeof d === "string" ? d : d?.department_name);
+};
+
+/** Where an illustrated icon's file is, for drawing it on a canvas. */
+export const flatIconUrl = (name: string) => flat[name] ?? flat.document;
+
+/** A line icon as a standalone SVG in one colour, for drawing it on a canvas. */
+export const lineIconSvg = (name: string, colour: string, size: number) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" color="${colour}">${line[name] ?? drawn[name] ?? ""}</svg>`;
+
 // Names the screens use, each tied to one brand drawing.
 const make = (name: string) => {
   const Named = (props: IconProps) => <Icon name={name} {...props} />;
@@ -128,6 +180,7 @@ export const AlertTriangle = make("alert");
 export const ArrowLeft = make("back");
 export const ArrowRight = make("next");
 export const Award = make("certificate");
+export const Assist = make("assist");
 export const Ban = make("stop");
 export const BarChart3 = make("results");
 export const BookOpen = make("course");
@@ -154,6 +207,7 @@ export const FileSpreadsheet = make("document");
 export const FileText = make("document");
 export const GraduationCap = make("course");
 export const History = make("tracking");
+export const ImageIcon = make("image");
 export const Inbox = make("invitation");
 export const LayoutDashboard = make("dashboard");
 export const LayoutGrid = make("dashboard");

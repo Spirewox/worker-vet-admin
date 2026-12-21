@@ -1,6 +1,7 @@
 // The panels shared by the dashboard and analytics. One measure and one axis to
 // a chart, with the same numbers a press away as a table.
 import * as React from "react";
+import { LoadingBlock } from "../brand/Loader";
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -37,7 +38,7 @@ export const Panel = ({ title, sub, action, foot, className = "", children }: {
 
 const Waiting = ({ loading }: { loading?: boolean }) =>
   loading ? (
-    <div className="h-56 rounded-control bg-muted animate-pulse" aria-label="Loading" />
+    <LoadingBlock className="h-56 rounded-control" label="Loading the chart" />
   ) : (
     <div className="h-56 flex flex-col justify-center">
       <p className="font-semibold text-foreground">Nothing recorded in these dates.</p>

@@ -1,0 +1,54 @@
+/* One look for each state of a button, in both apps.
+   On (this page, this tab, this filter): the navy plate with white words.
+   In hand (hover, keyboard): a pale wash. Pressed: it gives a little.
+   Solid blue is kept for the one main action on a screen. */
+
+:is(.wv-filter, .wv-step, .wv-tool, .wv-more, .wv-filters__toggle, .wv-toggle, [data-slot="button"], [data-slot="pagination-link"]) { transition: background-color var(--wv-duration-control) var(--wv-ease-out), border-color var(--wv-duration-control) var(--wv-ease-out), color var(--wv-duration-control) var(--wv-ease-out), scale var(--wv-duration-control) var(--wv-ease-out); }
+
+/* On */
+:is(.wv-filter, .wv-tool, .wv-toggle, [data-slot="button"])[aria-pressed="true"],
+:is(.wv-step, [data-slot="pagination-link"])[aria-current],
+:is(.wv-tool, .wv-more, .wv-filters__toggle)[aria-expanded="true"],
+[data-slot="button"][aria-expanded="true"] { border-color: var(--wv-plate); background: var(--wv-plate); color: var(--wv-text-on-plate); box-shadow: none; }
+:is(.wv-step[aria-current], .wv-filters__toggle[aria-expanded="true"]) :is(span, svg) { color: inherit; }
+.wv-filters__toggle[aria-expanded="true"] .wv-filters__count { background: var(--wv-text-on-plate); color: var(--wv-plate); }
+
+/* In hand */
+@media (hover: hover) {
+  :is(.wv-filter, .wv-toggle):not([aria-pressed="true"]):hover,
+  .wv-more:not([aria-expanded="true"]):hover { border-color: var(--wv-border-strong); background: var(--wv-surface-selected); color: var(--wv-text); }
+}
+
+/* Pressed */
+:is(.wv-filter, .wv-tool, .wv-toggle, .wv-more, .wv-filters__toggle, .wv-segments button, [data-slot="button"], [data-slot="pagination-link"]):active:not(:disabled) { scale: .97; }
+:is(.wv-filter, .wv-toggle, .wv-tool):active:not(:disabled, [aria-pressed="true"]) { background: var(--wv-surface-tint); }
+.wv-step:active:not(:disabled, [aria-current]) { background: var(--wv-surface-tint); }
+
+/* Focus */
+:is(.wv-toggle, .wv-step, .wv-segments button):focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 2px; }
+
+/* ---- A square button that is on or off --------------------------------------- */
+.wv-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--wv-border-control); border-radius: var(--wv-radius-control); background: var(--wv-surface); color: var(--wv-text-muted); cursor: pointer; }
+.wv-toggle--small { width: 36px; height: 36px; }
+
+/* ---- A row that opens a part of the page -------------------------------------- */
+.wv-step { display: flex; align-items: center; justify-content: space-between; gap: var(--wv-space-3); width: 100%; min-height: 44px; padding: var(--wv-space-2) var(--wv-space-3); border: 0; border-radius: var(--wv-radius-control); background: transparent; text-align: left; cursor: pointer; }
+.wv-step:disabled { color: var(--wv-text-muted); cursor: not-allowed; }
+.wv-step[aria-current] { font-weight: var(--wv-weight-strong); }
+.wv-step:hover:not(:disabled, [aria-current]) { background: var(--wv-surface-sunken); }
+
+/* ---- Tabs: the plate slides to the one that is open ---------------------------- */
+.wv-segments { position: relative; display: inline-flex; gap: 2px; max-width: 100%; padding: 4px; border-radius: var(--wv-radius-control); background: var(--wv-surface); box-shadow: var(--wv-shadow-resting); overflow-x: auto; scrollbar-width: none; anchor-scope: --tab-open; }
+.wv-segments button { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: var(--wv-space-2); min-height: 40px; padding: 0 var(--wv-space-4); border: 0; border-radius: var(--wv-radius-control); background: transparent; color: var(--wv-text-secondary); font: var(--wv-weight-strong) 15px/1 var(--wv-font-text); white-space: nowrap; cursor: pointer; transition: color var(--wv-duration-panel) var(--wv-ease-out), background-color var(--wv-duration-control) var(--wv-ease-out), scale var(--wv-duration-control) var(--wv-ease-out); }
+.wv-segments button:hover:not([aria-selected="true"]) { background: var(--wv-surface-sunken); color: var(--wv-text); }
+.wv-segments button[aria-selected="true"] { background: var(--wv-plate); color: var(--wv-text-on-plate); }
+@supports (anchor-name: --a) and (anchor-scope: --a) {
+  .wv-segments button[aria-selected="true"] { background: transparent; anchor-name: --tab-open; }
+  .wv-segments::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: anchor(--tab-open left); width: anchor-size(--tab-open width); border-radius: var(--wv-radius-control); background: var(--wv-plate); transition: left var(--wv-duration-page) var(--wv-ease-out), width var(--wv-duration-page) var(--wv-ease-out); }
+}
+@media (pointer: coarse) { .wv-segments button { min-height: 44px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-segments::before { transition: none; }
+  :is(.wv-filter, .wv-tool, .wv-toggle, .wv-more, .wv-filters__toggle, .wv-segments button, [data-slot="button"], [data-slot="pagination-link"]):active { scale: none !important; }
+}

@@ -6,11 +6,11 @@ import { ArrowRight, FlatIcon, departmentIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { DateRangeFilter } from "../brand/DateRangeFilter";
 import { EmptyState } from "../brand/EmptyState";
+import { LoadingTable } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { useAuth } from "../../context/AuthContext";
 import { useTrends } from "../../hooks/useAnalytics";
 import { useRecentAssessments } from "../../hooks/useCandidates";
-import { useHardCopyOrders } from "../../hooks/useCertificates";
 import { useDashboardMetrics } from "../../hooks/useDashboard";
 import { useJobStats } from "../../hooks/useJobs";
 import { useTransactions } from "../../hooks/usePayments";
@@ -27,17 +27,15 @@ const DashboardOverviewModule: React.FC = () => {
   const { data: metric } = useDashboardMetrics(isAdmin, range);
   const { data: trends, isLoading: trendsLoading } = useTrends(isAdmin, range);
   const { data: recent, isLoading: recentLoading } = useRecentAssessments(isAdmin, range);
-  const { data: orders } = useHardCopyOrders(isAdmin);
   const { data: waiting } = useTransactions({ status: "pending" });
   const { data: jobStats } = useJobStats(isAdmin);
 
   const { dated, ignored, label } = periodOf(range, metric);
-  const toPost = (orders ?? []).filter((o) => o.status !== "shipped").length;
   const toPay = waiting?.length ?? 0;
 
   // What a person has to act on, whatever the dates are.
   const attention = [
-    { icon: "certificate", count: toPost, text: toPost === 1 ? "hard copy to post" : "hard copies to post", to: "/admin/certificates?tab=hardcopy" },
+    { icon: "jobs", count: jobStats?.active ?? 0, text: "open jobs taking applications", to: "/admin/jobs" },
     { icon: "subscription", count: toPay, text: toPay === 1 ? "payment waiting" : "payments waiting", to: "/admin/payments?status=pending" },
     { icon: "team", count: jobStats?.total_applicants ?? 0, text: "applicants on record", to: "/admin/jobs" },
   ];
@@ -96,7 +94,7 @@ const DashboardOverviewModule: React.FC = () => {
       <section className="space-y-4" aria-labelledby="recent-tests">
         <h2 id="recent-tests" className="font-display font-extrabold text-h3 tracking-display">Recent tests.</h2>
         {recentLoading ? (
-          <div className="h-64 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+          <LoadingTable label="Loading recent tests" />
         ) : !shown.length ? (
           <EmptyState figure="test" title="No tests in these dates."
             action={<Button variant="outline" onClick={() => setRange({ key: "all" })}>Show all time</Button>}>

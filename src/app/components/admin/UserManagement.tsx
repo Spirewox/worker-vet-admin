@@ -1,20 +1,21 @@
-import {Fragment, useEffect, useState} from "react"
+import { Tabs } from "../brand/Tabs";
+import { useEffect, useState } from "react";
 import { Input } from "../ui/input";
-import { Briefcase, ChevronDown, Search, Send, Star, TrendingUp, Users, X } from "../brand/icons";
-import { FlatIcon, departmentIcon } from "../brand/icons";
+import { FlatIcon, Search, departmentIcon } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { FilterChips, FilterPanel } from "../brand/FilterPanel";
+import { LoadingCards, LoadingTable } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import { useCandidateAssessmentHistory, useCandidates, useCandidateSkills } from "../../hooks/useCandidates";
+import { useCandidates } from "../../hooks/useCandidates";
 import type { CandidateAct } from "../../hooks/useCandidates";
 import { useAuth } from "../../context/AuthContext";
-import { Link } from "react-router-dom";
-import { Skeleton } from "../ui/skeleton";
 import type { Department } from "../../interface/settings.interface";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "../ui/pagination";
+import { CandidateRecord, type RecordPane } from "./CandidateRecord";
 import TalentPool from "./TalentPool";
 import { formatDate } from "../../lib/format";
 
@@ -25,8 +26,7 @@ const UserManagementModule: React.FC = () => {
   const [page, setPage] = useState(1)
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const limit = 20
-  const [selectedUser, setSelectedUser] = useState<CandidateAct >({} as CandidateAct);
-  const [expandedHistory, setExpandedHistory] = useState<number | null>(null);
+  const [record, setRecord] = useState<{ of: CandidateAct; start: RecordPane } | null>(null);
   const [tab, setTab] = useState<'directory' | 'pool'>('directory');
   const [view, setView] = useViewMode("candidates", "table");
   const {data : usersData, isLoading : usersLoading} = useCandidates({
@@ -44,9 +44,6 @@ const UserManagementModule: React.FC = () => {
     }
     return pages;
   };
-  const { data : candidateSkills, isLoading : candidateSkillsLoading, } = useCandidateSkills(selectedUser?._id)
-
-  const { data : assessmentHistory, isLoading : assessmentHistoryLoading, } = useCandidateAssessmentHistory(selectedUser?._id)
   useEffect(() => {
     const handler = setTimeout(() =>{
       setDebouncedSearch(search)
@@ -55,17 +52,6 @@ const UserManagementModule: React.FC = () => {
     return () => clearTimeout(handler);
   }, [search]);
 
-
-  // Helper to calculate Skill stats for a user
-
-
-
-  const handleInvite = () => {
-    if (!selectedUser) return;
-    const subject = encodeURIComponent("Interview Invitation - Workervet");
-    const body = encodeURIComponent(`Dear ${selectedUser.full_name},\n\nWe were impressed with your recent assessment results on Workervet. We would like to invite you for an interview to discuss potential opportunities.\n\nPlease let us know your availability for the coming week.\n\nBest regards,\nThe Hiring Team`);
-    window.location.href = `mailto:${selectedUser.email}?subject=${subject}&body=${body}`;
-  };
 
   if (tab === 'pool') {
     return (
@@ -86,18 +72,23 @@ const UserManagementModule: React.FC = () => {
       <PageHead icon="team" label="Hiring" title="Candidates.">Every registration, with the tests behind it.</PageHead>
       <SubTabs tab={tab} setTab={setTab} />
 
-      <div className="wv-toolbar">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <Input aria-label="Search candidates" placeholder="Name or email" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <button type="button" className="wv-filter" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</button>
-        <button type="button" className="wv-filter" aria-pressed={filter === 'success'} onClick={() => setFilter('success')}>Passed their last test</button>
-        <div className="wv-toolbar__end"><ViewToggle view={view} onChange={setView} /></div>
-      </div>
+      <FilterPanel
+        list="candidates"
+        start={(
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input aria-label="Search candidates" placeholder="Name or email" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        )}
+        end={<ViewToggle view={view} onChange={setView} />}
+        applied={filter === 'success' ? ["Passed their last test"] : []}
+        onClear={() => setFilter('all')}
+      >
+        <FilterChips label="Last test" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Any result' }, { value: 'success', label: 'Passed' }]} />
+      </FilterPanel>
 
       {usersLoading ? (
-        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+        view === "table" ? <LoadingTable label="Loading candidates" /> : <LoadingCards label="Loading candidates" />
       ) : shown.length === 0 ? (
         <EmptyState figure={search || filter !== 'all' ? "searching" : "empty"} title={search || filter !== 'all' ? "No candidates match." : "No candidates yet."}
           action={(search || filter !== 'all') && <Button variant="outline" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>}>
@@ -119,9 +110,9 @@ const UserManagementModule: React.FC = () => {
             ) : <span className="text-muted-foreground">No test yet</span> },
             { key: "result", head: "Result", cell: (u) => <LastResult u={u} /> },
             { key: "cv", head: "CV", cell: (u) => u.cv?.filename
-              ? <Link to={u.cv.url} target="_blank" className="font-semibold text-primary hover:underline underline-offset-4">Open CV</Link>
+              ? <button type="button" onClick={() => setRecord({ of: u, start: "cv" })} className="font-semibold text-primary hover:underline underline-offset-4">Open CV</button>
               : "—" },
-            { key: "actions", head: "Actions", actions: true, cell: (u) => <Button variant="outline" size="sm" onClick={() => setSelectedUser(u)}>View record</Button> },
+            { key: "actions", head: "Actions", actions: true, cell: (u) => <Button variant="outline" size="sm" onClick={() => setRecord({ of: u, start: "analysis" })}>View record</Button> },
           ]}
           foot={<span>{shown.length} candidate{shown.length === 1 ? "" : "s"} shown, page {page} of {totalPages}</span>}
           minWidth={820}
@@ -140,8 +131,8 @@ const UserManagementModule: React.FC = () => {
                 <LastResult u={u} />
               </div>
               <div className="mt-auto flex gap-2 pt-5">
-                <Button variant="outline" className="flex-1" onClick={() => setSelectedUser(u)}>View record</Button>
-                {u.cv?.filename && <Button variant="outline" asChild><Link to={u.cv.url} target="_blank">Open CV</Link></Button>}
+                <Button variant="outline" className="flex-1" onClick={() => setRecord({ of: u, start: "analysis" })}>View record</Button>
+                {u.cv?.filename && <Button variant="outline" onClick={() => setRecord({ of: u, start: "cv" })}>Open CV</Button>}
               </div>
             </article>
           ))}
@@ -173,150 +164,7 @@ const UserManagementModule: React.FC = () => {
         </Pagination>
       )}
 
-      {/* Performance Modal */}
-      {(selectedUser?._id && !assessmentHistoryLoading && !candidateSkillsLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
-                <div className="p-6 border-b border-border flex justify-between items-center bg-background/50">
-                    <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-foreground-secondary font-bold">
-                            {selectedUser.full_name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase()}
-                        </div>
-                        <div>
-                            <h3 className="text-lg font-bold text-foreground">{selectedUser.full_name}</h3>
-                            <p className="text-sm text-muted-foreground">{targetName(selectedUser) || "No department"}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button onClick={handleInvite} className="bg-primary hover:bg-primary-pressed text-white">
-                          <Send className="w-4 h-4 mr-2" /> Invite to interview
-                      </Button>
-                      <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
-                          <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
-                      </Button>
-                    </div>
-                </div>
-                
-                <div className="p-6 overflow-y-auto custom-scrollbar space-y-8">
-                    {/* Stats Row */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-background p-4 rounded-xl border border-border">
-                          <p className="text-xs text-muted-foreground uppercase font-semibold">Tests taken</p>
-                          <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.total_assessments || 0}</p>
-                      </div>
-                      <div className="bg-background p-4 rounded-xl border border-border">
-                          <p className="text-xs text-muted-foreground uppercase font-semibold">Pass Rate</p>
-                          <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.pass_rate || 0}%</p>
-                      </div>
-                      <div className="bg-background p-4 rounded-xl border border-border">
-                          <p className="text-xs text-muted-foreground uppercase font-semibold">Average score</p>
-                          <p className="text-2xl font-bold text-foreground mt-1">{candidateSkills?.avg_score || 0}%</p>
-                      </div>
-                    </div>
-
-                    {/* Skill Breakdown */}
-                    <div>
-                        <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <TrendingUp className="w-4 h-4" /> Trait profile
-                        </h4>
-                        <div className="grid grid-cols-1 gap-4">
-                            {
-                            candidateSkillsLoading  ? Array.from({ length: 5 }).map((_, idx) => <SkillStatSkeleton key={idx} />) :
-                            candidateSkills?.skills?.map((stat) => (
-                                <div key={stat.skill_id} className="space-y-1.5">
-                                    <div className="flex justify-between text-sm">
-                                        <span className="font-medium text-foreground-secondary">{stat.skill_name}</span>
-                                        <span className="text-muted-foreground tabular-nums">{Math.round(stat?.percentage ?? 0)}%</span>
-                                    </div>
-                                    <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden">
-                                        <div 
-                                            className="h-full rounded-full bg-primary"
-                                            style={{ width: `${stat?.percentage || 0}%` }}
-                                        />
-                                    </div>
-                                    {stat?.message && <p className="text-[10px] text-muted-foreground">Not yet tested</p>}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* History Table */}
-                    <div>
-                        <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <Briefcase className="w-4 h-4" /> Test history
-                        </h4>
-                        <div className="border rounded-lg overflow-x-auto">
-                            <table className="w-full min-w-[560px] text-sm text-left">
-                                <thead className="bg-background text-muted-foreground font-medium">
-                                    <tr>
-                                        <th className="px-4 py-3">Date</th>
-                                        <th className="px-4 py-3">Context</th>
-                                        <th className="px-4 py-3">Score</th>
-                                        <th className="px-4 py-3 text-right">Result</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {
-                                    assessmentHistoryLoading ?  Array.from({ length: 5 }).map((_, idx) => <AssessmentRowSkeleton key={idx} />) :
-                                    assessmentHistory?.length === 0 ? (
-                                        <tr><td colSpan={4} className="px-4 py-8 text-left text-muted-foreground">No history available</td></tr>
-                                    ) : (
-                                        assessmentHistory?.map((a,idx) => {
-                                            const hasBreakdown = !!a.skills?.length;
-                                            const open = expandedHistory === idx;
-                                            return (
-                                            <Fragment key={idx}>
-                                            <tr className={`hover:bg-background/50 ${hasBreakdown ? 'cursor-pointer' : ''}`}
-                                                onClick={() => hasBreakdown && setExpandedHistory(open ? null : idx)}>
-                                                <td className="px-4 py-3 text-foreground-secondary">{new Date(a.date).toLocaleDateString()}</td>
-                                                <td className="px-4 py-3 font-medium text-foreground">
-                                                    {a.department_name}
-                                                    {a.job_name && <span className="ml-2 text-xs font-normal text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Job App</span>}
-                                                </td>
-                                                <td className="px-4 py-3 text-foreground-secondary">
-                                                    <span className="inline-flex items-center gap-1.5">
-                                                        {a.score} ({a.percentage}%)
-                                                        {hasBreakdown && <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-3 text-right">
-                                                    <Badge variant={a.result == "pass" ? "success" : "destructive"}>
-                                                        {a.result == "pass"  ? "Passed" : "Not passed"}
-                                                    </Badge>
-                                                </td>
-                                            </tr>
-                                            {open && hasBreakdown && (
-                                                <tr className="bg-background/60">
-                                                    <td colSpan={4} className="px-4 py-4">
-                                                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Score breakdown by category</p>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5">
-                                                            {a.skills!.map((sk) => (
-                                                                <div key={sk.skill_name} className="space-y-1">
-                                                                    <div className="flex justify-between text-xs">
-                                                                        <span className="text-foreground-secondary">{sk.skill_name}</span>
-                                                                        <span className="font-semibold text-foreground tabular-nums">{sk.percentage}%</span>
-                                                                    </div>
-                                                                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                                                                        <div className="h-full rounded-full bg-primary" style={{ width: `${sk.percentage}%` }} />
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            )}
-                                            </Fragment>
-                                            );
-                                        })
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-      )}
+      {record && <CandidateRecord of={record.of} start={record.start} onClose={() => setRecord(null)} />}
     </div>
   );
 };
@@ -347,62 +195,7 @@ const LastResult = ({ u }: { u: CandidateAct }) =>
     </Badge>
   );
 
-function SubTabs({ tab, setTab }: { tab: 'directory' | 'pool'; setTab: (t: 'directory' | 'pool') => void }) {
-  return (
-    <div className="flex gap-2 border-b border-border">
-      <button
-        onClick={() => setTab('directory')}
-        className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${tab === 'directory' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-      >
-        <Users className="w-4 h-4" /> Directory
-      </button>
-      <button
-        onClick={() => setTab('pool')}
-        className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${tab === 'pool' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-      >
-        <Star className="w-4 h-4" /> Talent pool
-      </button>
-    </div>
-  );
-}
+const SubTabs = ({ tab, setTab }: { tab: 'directory' | 'pool'; setTab: (t: 'directory' | 'pool') => void }) => (
+  <Tabs label="Candidates" value={tab} onChange={setTab} tabs={[{ value: "directory", label: "Directory", icon: "team" }, { value: "pool", label: "Talent pool", icon: "star" }]} />
+);
 
-
-function AssessmentRowSkeleton() {
-  return (
-    <tr className="animate-pulse hover:bg-background/50">
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-24" />
-      </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-48" />
-      </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-16" />
-      </td>
-      <td className="px-4 py-3 text-right">
-        <Skeleton className="h-5 w-12 rounded-full" />
-      </td>
-    </tr>
-  );
-}
-
-
-function SkillStatSkeleton() {
-  return (
-    <div className="space-y-1.5 animate-pulse">
-      {/* Name and percentage row */}
-      <div className="flex justify-between text-sm">
-        <div className="h-3 w-24 bg-muted rounded"></div>
-        <div className="h-3 w-10 bg-muted rounded"></div>
-      </div>
-
-      {/* Progress bar */}
-      <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden">
-        <div className="h-full w-3/4 bg-(--wv-border) rounded-full"></div>
-      </div>
-
-      {/* Optional message */}
-      <div className="h-3 w-16 bg-muted rounded text-[10px]"></div>
-    </div>
-  );
-}

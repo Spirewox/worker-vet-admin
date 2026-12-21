@@ -19,7 +19,7 @@ const TRAITS = [
   { skill_id: "sk-comm", skill_name: "Communication", base: 52 },
 ];
 const PEOPLE = ["Ada Obi", "Bola Eze", "Chidi Umeh", "Ngozi Ali", "Femi Cole"];
-const PRICE = { training: 500, certificate: 50, hardcopy: 20 };
+const PRICE = { training: 500, certificate: 50 };
 
 // A repeatable number from 0 to 1 for a day and a purpose.
 const chance = (day: number, salt: number) => {
@@ -34,7 +34,6 @@ interface Day {
   passed: number[];
   training: number;
   certificate: number;
-  hardcopy: number;
   hired: number;
 }
 
@@ -58,7 +57,6 @@ const build = (): Day[] => {
       passed,
       training: Math.round((taken - passes) * 0.6),
       certificate,
-      hardcopy: Math.round(certificate * 0.25 * chance(n, 3) * 2),
       hired: chance(n, 4) > 0.55 ? 1 : 0,
     };
   });
@@ -69,7 +67,7 @@ const sum = (days: Day[], pick: (d: Day) => number) => days.reduce((a, d) => a +
 const all = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const tests = (d: Day) => all(d.tests);
 const passes = (d: Day) => all(d.passed);
-const revenue = (d: Day) => d.training * PRICE.training + d.certificate * PRICE.certificate + d.hardcopy * PRICE.hardcopy;
+const revenue = (d: Day) => d.training * PRICE.training + d.certificate * PRICE.certificate;
 const share = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 const change = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : undefined);
 
@@ -110,8 +108,7 @@ const summary = (params: URLSearchParams) => {
     total: sum(days, revenue),
     training: sum(days, (d) => d.training * PRICE.training),
     certificate: sum(days, (d) => d.certificate * PRICE.certificate),
-    hardcopy: sum(days, (d) => d.hardcopy * PRICE.hardcopy),
-    transactions: sum(days, (d) => d.training + d.certificate + d.hardcopy),
+    transactions: sum(days, (d) => d.training + d.certificate),
     totalMoM: change(sum(latest, revenue), sum(before, revenue)),
   };
 };

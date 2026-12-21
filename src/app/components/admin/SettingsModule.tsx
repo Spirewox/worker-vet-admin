@@ -1,8 +1,10 @@
+import { Tabs } from "../brand/Tabs";
+import { useConfirm } from "../brand/Confirm";
 import {useState, useEffect} from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Trash2, Eye, EyeOff, Wallet, SlidersHorizontal, UserCog, History } from "../brand/icons";
+import { Trash2, Eye, EyeOff, Wallet } from "../brand/icons";
 import { PageHead } from "../brand/PageHead";
 import AdminsModule from "./AdminsModule";
 import AuditModule from "./AuditModule";
@@ -23,13 +25,12 @@ const SettingsModule = () => {
     const { logout } = useAuth();
 
     // Pricing config
-    const [pricingForm, setPricingForm] = useState({ training_price: 0, certificate_price: 0, hardcopy_fee: 0 });
+    const [pricingForm, setPricingForm] = useState({ training_price: 0, certificate_price: 0 });
     const [isSubmittingPricing, setIsSubmittingPricing] = useState(false);
     useEffect(() => {
         if (pricing) setPricingForm({
             training_price: pricing.training_price ?? 0,
             certificate_price: pricing.certificate_price ?? 0,
-            hardcopy_fee: pricing.hardcopy_fee ?? 0,
         });
     }, [pricing]);
 
@@ -103,10 +104,11 @@ const SettingsModule = () => {
         
     };
 
+    const confirm = useConfirm();
     const handleDeleteSkill = async(skill: Skill) => {
+        if (!(await confirm({ title: "Delete this trait?", body: `${skill.skill_name} can no longer be chosen for a question or a course.`, yes: "Delete the trait" }))) return;
         try {
             setIsSubmittingSkill(true)
-            if (!confirm(`Delete skill "${skill.skill_name}"?`)) return;
             await axiosDelete(`skills/${skill._id}`,true)
             toast.success("Skill deleted successfully")
             refetchskills()
@@ -141,13 +143,12 @@ const SettingsModule = () => {
     };
 
     const handleDeleteDept = async(dept: Department) => {
+        if (!(await confirm({ title: "Delete this department?", body: `${dept.department_name} may still be named by jobs that are posted. Check those first.`, yes: "Delete the department" }))) return;
         try {
             setIsSubmittingDept(true)
-           if (confirm(`Delete department "${dept.department_name}"? This may affect existing job postings.`)) {
-                await axiosDelete(`departments/${dept._id}`,true)
-                toast.success("Department deleted successfully")
-                refetchDepartments()
-            } 
+            await axiosDelete(`departments/${dept._id}`,true)
+            toast.success("Department deleted")
+            refetchDepartments()
         } catch (error) {
             if(error instanceof Error)
             toast.error(error.message)
@@ -189,17 +190,17 @@ const SettingsModule = () => {
         <div className="space-y-6">
             <PageHead icon="company" label="Admin" title="Settings.">Departments, traits, administrators and prices.</PageHead>
 
-            <div className="flex gap-2 border-b border-border overflow-x-auto overflow-y-hidden">
-                <SettingsTab active={tab === 'general'} onClick={() => setTab('general')} icon={<SlidersHorizontal className="w-4 h-4" />} label="General" />
-                <SettingsTab active={tab === 'admins'} onClick={() => setTab('admins')} icon={<UserCog className="w-4 h-4" />} label="Admins" />
-                <SettingsTab active={tab === 'audit'} onClick={() => setTab('audit')} icon={<History className="w-4 h-4" />} label="Audit log" />
-            </div>
+            <Tabs label="Settings" value={tab} onChange={setTab} tabs={[
+                { value: 'general', label: 'General', icon: 'settings' },
+                { value: 'admins', label: 'Admins', icon: 'profile' },
+                { value: 'audit', label: 'Audit log', icon: 'tracking' },
+            ]} />
 
             {tab === 'admins' ? <AdminsModule /> : tab === 'audit' ? <AuditModule /> : (
             <div className="space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Departments</CardTitle>
+                    <CardTitle>Departments.</CardTitle>
                     <CardDescription>Manage the list of departments available for assessments and job postings.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -236,7 +237,7 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                <CardTitle>Traits</CardTitle>
+                <CardTitle>Traits.</CardTitle>
                 <CardDescription>
                     The traits candidates are tested on.
                 </CardDescription>
@@ -280,12 +281,12 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-muted-foreground" /> Pricing</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-muted-foreground" /> Pricing.</CardTitle>
                     <CardDescription>Set the fees (in {CURRENCY_SYMBOL}) candidates pay for training and certificates.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={handleSavePricing} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="text-sm font-medium text-foreground-secondary">Training course ({CURRENCY_SYMBOL})</label>
                                 <Input type="number" min="0" value={pricingForm.training_price}
@@ -296,11 +297,6 @@ const SettingsModule = () => {
                                 <Input type="number" min="0" value={pricingForm.certificate_price}
                                     onChange={e => setPricingForm(p => ({ ...p, certificate_price: Number(e.target.value) }))} className="mt-1" />
                             </div>
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Hard-copy fee ({CURRENCY_SYMBOL})</label>
-                                <Input type="number" min="0" value={pricingForm.hardcopy_fee}
-                                    onChange={e => setPricingForm(p => ({ ...p, hardcopy_fee: Number(e.target.value) }))} className="mt-1" />
-                            </div>
                         </div>
                         <Button type="submit" disabled={isSubmittingPricing}>{isSubmittingPricing ? "Saving..." : "Save prices"}</Button>
                     </form>
@@ -309,7 +305,7 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Test rules</CardTitle>
+                    <CardTitle>Test rules.</CardTitle>
                     <CardDescription>Pass mark, time limit, and retake policy applied to candidate assessments.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -348,7 +344,7 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Change password</CardTitle>
+                    <CardTitle>Change password.</CardTitle>
                     <CardDescription>Update your account password. You will be logged out after a successful change.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -418,17 +414,6 @@ const SettingsModule = () => {
 
 export default SettingsModule
 
-const SettingsTab = ({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) => (
-    <button
-        onClick={onClick}
-        className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap ${
-            active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
-        }`}
-    >
-        {icon} {label}
-    </button>
-)
-
 export const EmptyState = ({ text }: { text: string }) => (
   <div className="flex items-center justify-center h-24 text-sm text-muted-foreground border border-dashed rounded-lg">
     {text}
@@ -436,12 +421,7 @@ export const EmptyState = ({ text }: { text: string }) => (
 );
 
 const GridSkeleton = () => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-    {Array.from({ length: 6 }).map((_, i) => (
-      <div
-        key={i}
-        className="h-12 rounded-lg bg-muted animate-pulse"
-      />
-    ))}
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" role="status" aria-label="Loading">
+    {Array.from({ length: 6 }).map((_, i) => <span key={i} className="wv-bone h-12 rounded-control" />)}
   </div>
 );

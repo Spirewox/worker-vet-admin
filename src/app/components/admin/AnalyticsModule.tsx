@@ -73,11 +73,10 @@ const AnalyticsModule: React.FC = () => {
 
       <section className="space-y-6" aria-labelledby="a-revenue">
         <h2 id="a-revenue" className="font-display font-extrabold text-h3 tracking-display">Revenue.</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
           <StatCard title="Total revenue" value={formatNaira(revenue?.total)} description={label} trend={changeText(revenue?.totalMoM, dated, ["more", "less"])} plate />
           <StatCard title="Training" value={formatNaira(revenue?.training)} description="Course purchases" />
           <StatCard title="Certificates" value={formatNaira(revenue?.certificate)} description="Certificates issued" />
-          <StatCard title="Hard copies" value={formatNaira(revenue?.hardcopy)} description="Printed and posted" />
         </div>
         <TimePanel title="Revenue over time." sub={label} measure="Revenue" format={formatNaira} short={shortNaira} loading={trendsLoading}
           data={points.map((t) => ({ label: t.month, value: t.revenue }))} />

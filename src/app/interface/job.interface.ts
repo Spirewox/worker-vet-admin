@@ -8,6 +8,11 @@ export interface IJob {
 
   department: string | Department;
 
+  /** Who the job is with. Shown on the listing and the job ad. */
+  employer_name?: string;
+  /** The illustrated icon chosen for the listing, by name. */
+  icon?: string;
+
   requirements?: string;
   location?: string;
   salary_range?: string;

@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Mail, Plus, ShieldCheck, Trash2, X } from "../brand/icons";
 import { DataTable } from "../brand/DataTable";
 import { EmptyState } from "../brand/EmptyState";
+import { LoadingTable } from "../brand/Loader";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
-import { NativeSelect } from "../ui/native-select";
+import { Dropdown, type DropdownOption } from "../brand/Dropdown";
+import { useConfirm } from "../brand/Confirm";
 import { useAdmins } from "../../hooks/useCandidates";
 import type { AdminUser, AdminRole } from "../../hooks/useCandidates";
 import { useAuth } from "../../context/AuthContext";
@@ -15,9 +17,17 @@ import { toast } from "react-toastify";
 import { formatDate } from "../../lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 
+const ROLES: DropdownOption<AdminRole>[] = [
+  { value: "super_admin", label: "Super admin", hint: "Full access" },
+  { value: "admin", label: "Admin", hint: "Manages everything" },
+  { value: "editor", label: "Editor", hint: "Content only" },
+  { value: "viewer", label: "Viewer", hint: "Read only" },
+];
+
 const AdminsModule = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const { data: admins, isLoading } = useAdmins(!!user && user.role === "admin");
 
   const [view, setView] = useViewMode("admins");
@@ -45,7 +55,7 @@ const AdminsModule = () => {
   };
 
   const handleDelete = async (admin: AdminUser) => {
-    if (!confirm(`Remove admin "${admin.full_name}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: "Remove this admin?", body: `${admin.full_name} can no longer sign in here. This cannot be undone.`, yes: "Remove the admin" }))) return;
     try {
       await axiosDelete(`users/${admin._id}`, true);
       toast.success("Admin removed successfully");
@@ -72,7 +82,7 @@ const AdminsModule = () => {
       </div>
 
       {isLoading ? (
-        <div className="h-72 rounded-card bg-muted animate-pulse" aria-label="Loading" />
+        <LoadingTable label="Loading administrators" />
       ) : !admins?.length ? (
         <EmptyState figure="empty" title="No administrators yet.">Invite the first one to get started.</EmptyState>
       ) : (
@@ -165,15 +175,12 @@ const AdminsModule = () => {
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground-secondary">Role</label>
-                <NativeSelect
+                <Dropdown
+                  label="Role"
                   value={form.role}
-                  onChange={(e) => setForm((prev) => ({ ...prev, role: e.target.value as AdminRole }))}
-                >
-                  <option value="super_admin">Super admin: full access</option>
-                  <option value="admin">Admin: manages everything</option>
-                  <option value="editor">Editor: content only</option>
-                  <option value="viewer">Viewer: read only</option>
-                </NativeSelect>
+                  onChange={(role) => setForm((prev) => ({ ...prev, role }))}
+                  options={ROLES}
+                />
               </div>
 
               <div className="flex gap-3 pt-2">
