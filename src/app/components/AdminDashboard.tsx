@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
 
 import { Button } from './ui/button';
-import {
-  Card,
-  CardContent
-} from './ui/card';
 
 import {
   Users,
@@ -155,28 +151,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 export const StatCard: React.FC<{
   title: string;
   value: string | number;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   description?: string;
   trend?: string;
   trendUp?: boolean;
-}> = ({ title, value, icon, description, trend, trendUp }) => (
-  <Card>
-    <CardContent className="p-6">
-      <div className="flex justify-between items-start gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
-           {icon}
-        </div>
-      </div>
-      <h3 className="text-2xl font-bold text-foreground mt-3 tracking-tight">{value}</h3>
-      <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
-         {description && <p className="text-xs text-muted-foreground">{description}</p>}
-         {trend && (
-           <span className={`text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${trendUp ? 'bg-muted text-(--wv-status-passed)' : 'bg-muted text-foreground-secondary'}`}>
-             {trend}
-           </span>
-         )}
-      </div>
-    </CardContent>
-  </Card>
+  plate?: boolean;
+}> = ({ title, value, description, trend, plate }) => (
+  <div className={plate
+    ? "rounded-card bg-plate text-plate-foreground p-6"
+    : "rounded-card bg-card p-6 shadow-resting"}>
+    <p className={`text-label tracking-label uppercase font-semibold ${plate ? "text-(--wv-carbon)" : "text-muted-foreground"}`}>{title}</p>
+    <h3 className="font-display font-extrabold text-2xl xl:text-3xl tracking-display mt-3 break-words">{value}</h3>
+    <p className={`text-sm mt-1 ${plate ? "text-(--wv-carbon)" : "text-muted-foreground"}`}>
+      {trend ? trend : description}
+    </p>
+  </div>
 );

@@ -15,7 +15,7 @@ const adminUser = {
 };
 
 const departments = [
-  { _id: "dept-care", department_name: "Patient Care", is_active: true },
+  { _id: "dept-care", department_name: "Patient care", is_active: true },
   { _id: "dept-ops", department_name: "Operations", is_active: true },
   { _id: "dept-admin", department_name: "Administration", is_active: true },
 ];
@@ -48,13 +48,13 @@ const dashboardMetrics = {
 };
 
 const recentAssessments = [
-  { participant_name: "Ada Obi", job_department: "Patient Care", percentage: 90, result: "pass", submitted_at: "2026-06-12T10:00:00Z" },
+  { participant_name: "Ada Obi", job_department: "Patient care", percentage: 90, result: "pass", submitted_at: "2026-06-12T10:00:00Z" },
   { participant_name: "Bola Eze", job_department: "Administration", percentage: 48, result: "fail", submitted_at: "2026-06-12T09:10:00Z" },
   { participant_name: "Chidi Umeh", job_department: "Operations", percentage: 72, result: "pass", submitted_at: "2026-06-11T16:30:00Z" },
 ];
 
 const deptPassRates = [
-  { department_name: "Patient Care", percentage: 78, total_people: 220, total_passed: 172 },
+  { department_name: "Patient care", percentage: 78, total_people: 220, total_passed: 172 },
   { department_name: "Operations", percentage: 61, total_people: 140, total_passed: 85 },
   { department_name: "Administration", percentage: 54, total_people: 96, total_passed: 52 },
 ];
@@ -74,7 +74,7 @@ const revenueSummary = {
 
 const transactions = [
   { _id: "t1", reference: "WV-TXN-1001", candidate_name: "Ada Obi", type: "training", description: "Workplace Ethics course", amount: 500, status: "success", created_at: "2026-06-12T10:05:00Z" },
-  { _id: "t2", reference: "WV-TXN-1002", candidate_name: "Ada Obi", type: "certificate", description: "Patient Care certificate", amount: 50, status: "success", created_at: "2026-06-12T10:20:00Z" },
+  { _id: "t2", reference: "WV-TXN-1002", candidate_name: "Ada Obi", type: "certificate", description: "Patient care certificate", amount: 50, status: "success", created_at: "2026-06-12T10:20:00Z" },
   { _id: "t3", reference: "WV-TXN-1003", candidate_name: "Chidi Umeh", type: "training", description: "Communication course", amount: 500, status: "success", created_at: "2026-06-11T14:00:00Z" },
   { _id: "t4", reference: "WV-TXN-1004", candidate_name: "Bola Eze", type: "hardcopy", description: "Hard-copy certificate", amount: 20, status: "pending", created_at: "2026-06-11T11:30:00Z" },
   { _id: "t5", reference: "WV-TXN-1005", candidate_name: "Ngozi Ali", type: "certificate", description: "Operations certificate", amount: 50, status: "refunded", created_at: "2026-06-10T08:45:00Z" },
@@ -107,13 +107,13 @@ const trainingCourses = [
 ];
 
 const certificates = [
-  { _id: "c1", certificate_id: "WV-CERT-AB12CD", candidate: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com" }, type: "assessment", title: "Patient Care", score: 90, status: "issued", issued_at: "2026-06-12T10:30:00Z" },
+  { _id: "c1", certificate_id: "WV-CERT-AB12CD", candidate: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com" }, type: "assessment", title: "Patient care", score: 90, status: "issued", issued_at: "2026-06-12T10:30:00Z" },
   { _id: "c2", certificate_id: "WV-CERT-EF34GH", candidate: { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com" }, type: "training", title: "Effective Communication", score: 80, status: "issued", issued_at: "2026-06-11T15:00:00Z" },
   { _id: "c3", certificate_id: "WV-CERT-IJ56KL", candidate: { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com" }, type: "assessment", title: "Operations", score: 76, status: "revoked", issued_at: "2026-06-09T12:00:00Z" },
 ];
 
 const hardcopyOrders = [
-  { _id: "h1", certificate_id: "WV-CERT-AB12CD", candidate_name: "Ada Obi", course_title: "Patient Care", address: "12 Marina Rd", city: "Lagos", country: "Nigeria", fee: 20, status: "pending", requested_at: "2026-06-12T11:00:00Z" },
+  { _id: "h1", certificate_id: "WV-CERT-AB12CD", candidate_name: "Ada Obi", course_title: "Patient care", address: "12 Marina Rd", city: "Lagos", country: "Nigeria", fee: 20, status: "pending", requested_at: "2026-06-12T11:00:00Z" },
   { _id: "h2", certificate_id: "WV-CERT-EF34GH", candidate_name: "Chidi Umeh", course_title: "Effective Communication", address: "5 Wuse Zone", city: "Abuja", country: "Nigeria", fee: 20, status: "shipped", tracking: "NIPOST-99201", requested_at: "2026-06-10T09:00:00Z" },
 ];
 
@@ -134,7 +134,7 @@ const trends = [
 
 const funnel = [
   { stage: "Registered", count: 1240 },
-  { stage: "Took assessment", count: 880 },
+  { stage: "Took the test", count: 880 },
   { stage: "Passed", count: 564 },
   { stage: "Certified", count: 412 },
   { stage: "Hired", count: 96 },
@@ -146,7 +146,7 @@ const assessmentConfig = { pass_mark: 70, time_limit: 600, max_attempts: 3, reta
 
 const candidatesRes = {
   data: [
-    { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", target_department: "Patient Care", cv: { filename: "ada.pdf", url: "#" }, recent_activity: { department_name: "Patient Care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
+    { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", target_department: "Patient care", cv: { filename: "ada.pdf", url: "#" }, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
     { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 802", target_department: "Operations", cv: { filename: "chidi.pdf", url: "#" }, recent_activity: { department_name: "Operations", result: "pass", submitted_at: "2026-06-11T16:30:00Z" } },
   ],
   meta: { page: 1, limit: 20, total: 2, totalPages: 1, search: null },
@@ -176,7 +176,7 @@ const candidateSkills = {
 const talents = [
   {
     _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", cv: { filename: "ada.pdf", url: "#" },
-    certified_departments: [{ department_id: "dept-care", department_name: "Patient Care", score: 90, date: "2026-06-12T10:00:00Z" }],
+    certified_departments: [{ department_id: "dept-care", department_name: "Patient care", score: 90, date: "2026-06-12T10:00:00Z" }],
     avg_score: 88, pass_rate: 100, assessments_taken: 3, last_active: "2026-06-12T10:00:00Z", shortlisted: true,
     top_skills: [{ skill_name: "Trust", percentage: 92 }, { skill_name: "Ethics", percentage: 90 }, { skill_name: "Communication", percentage: 88 }],
   },
@@ -189,7 +189,7 @@ const talents = [
   {
     _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 803", cv: { filename: "ngozi.pdf", url: "#" },
     certified_departments: [
-      { department_id: "dept-care", department_name: "Patient Care", score: 84, date: "2026-06-08T10:00:00Z" },
+      { department_id: "dept-care", department_name: "Patient care", score: 84, date: "2026-06-08T10:00:00Z" },
       { department_id: "dept-admin", department_name: "Administration", score: 79, date: "2026-05-30T10:00:00Z" },
     ],
     avg_score: 81, pass_rate: 90, assessments_taken: 4, last_active: "2026-06-08T10:00:00Z", shortlisted: false,
@@ -197,11 +197,11 @@ const talents = [
   },
 ];
 
-const talentStats = { total: talents.length, certified: 4, avg_score: 81, top_department: "Patient Care" };
+const talentStats = { total: talents.length, certified: 4, avg_score: 81, top_department: "Patient care" };
 
 const assessmentHistory = [
   {
-    date: "2026-06-12T10:00:00Z", job_name: "Care Assistant", department_name: "Patient Care", score: "9/10", percentage: 90, result: "pass",
+    date: "2026-06-12T10:00:00Z", job_name: "Care Assistant", department_name: "Patient care", score: "9/10", percentage: 90, result: "pass",
     skills: [
       { skill_name: "Trust", percentage: 92 },
       { skill_name: "Integrity", percentage: 88 },
