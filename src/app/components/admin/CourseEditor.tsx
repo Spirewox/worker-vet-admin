@@ -79,7 +79,7 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
     }
     if (course.resources.some((r) => !r.label.trim() || !safeUrl(r.url))) found.push({ part: "resources", text: "Each resource needs a name and a full web address." });
     const quiz = course.quiz.filter((q) => !blankQuestion(q));
-    if (!quiz.length) found.push({ part: "quiz", text: "Add a question. The course ends with a short check." });
+    if (!quiz.length) found.push({ part: "quiz", text: "Add a question. The course ends with a few." });
     if (quiz.some((q) => !q.question.trim() || q.options.some((o) => !o.trim()))) found.push({ part: "quiz", text: "Finish every question and each of its answers." });
     return found;
   };
@@ -151,7 +151,7 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
             <button type="button" className="wv-step font-semibold text-primary" onClick={addModule}><span className="flex items-center gap-2"><Plus className="w-4 h-4" /> Add a module</span></button>
             <p className="wv-label px-3 pt-4 pb-1">At the end</p>
             {step("resources", "Resources", String(course.resources.length))}
-            {step("quiz", "Check", String(course.quiz.filter((q) => !blankQuestion(q)).length))}
+            {step("quiz", "Questions", String(course.quiz.filter((q) => !blankQuestion(q)).length))}
           </nav>
 
           <div className="space-y-6 min-w-0">
@@ -270,14 +270,14 @@ const Resources = ({ list, onChange }: { list: TrainingResourceItem[]; onChange:
   );
 };
 
-// ---- The check at the end ----
+// ---- The questions at the end ----
 
 const Quiz = ({ list, onChange }: { list: TrainingQuizQuestion[]; onChange: (list: TrainingQuizQuestion[]) => void }) => {
   const name = useId();
   const edit = (i: number, patch: Partial<TrainingQuizQuestion>) => onChange(list.map((q, x) => (x === i ? { ...q, ...patch } : q)));
   return (
     <section className="rounded-card bg-card shadow-resting p-6 space-y-6">
-      <div><h2 className="font-display font-extrabold text-h4 tracking-display">Check.</h2><p className="text-foreground-secondary mt-2">Candidates answer these after the last module. Mark the right answer of each.</p></div>
+      <div><h2 className="font-display font-extrabold text-h4 tracking-display">Questions.</h2><p className="text-foreground-secondary mt-2">Candidates answer these after the last module. Mark the right answer of each.</p></div>
       {list.map((q, i) => (
         <fieldset key={i} className="border-t border-border pt-5 space-y-4">
           <div className="flex items-end gap-3">

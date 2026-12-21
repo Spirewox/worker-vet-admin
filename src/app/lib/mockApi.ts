@@ -274,7 +274,7 @@ const sampleAnalysis = (id: string, jobId?: string): CandidateAnalysis => {
       ...(id === "u1" ? [{ question: "What did you do between August 2022 and March 2023?", reason: "The CV does not say." }] : []),
       { question: "How do you hand work over at the end of a shift?", reason: "Handover depends on clear, honest reporting." },
     ],
-    training: low.map((x) => ({ trait: x.trait, reason: `Scored ${x.percentage}%. The course ends with a check, and the trait can be tested again.` })),
+    training: low.map((x) => ({ trait: x.trait, reason: `Scored ${x.percentage}%. The course ends with questions, and the trait can be tested again.` })),
     read: { cv: hasPdf(id), tests: r.tests.length, applications: r.applications.length, courses: r.courses.length },
     written_at: new Date().toISOString(),
   };
