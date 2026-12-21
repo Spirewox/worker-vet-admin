@@ -1,0 +1,42 @@
+[
+  {
+    "family": "Funnel Display",
+    "id": "funnel-display",
+    "weight": 800,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "funnel-display-800.ttf",
+    "woff2": "funnel-display-800.woff2"
+  },
+  {
+    "family": "Funnel Display",
+    "id": "funnel-display",
+    "weight": 700,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "funnel-display-700.ttf",
+    "woff2": "funnel-display-700.woff2"
+  },
+  {
+    "family": "Funnel Sans",
+    "id": "funnel-sans",
+    "weight": 400,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "funnel-sans-400.ttf",
+    "woff2": "funnel-sans-400.woff2"
+  },
+  {
+    "family": "Funnel Sans",
+    "id": "funnel-sans",
+    "weight": 600,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "funnel-sans-600.ttf",
+    "woff2": "funnel-sans-600.woff2"
+  }
+]

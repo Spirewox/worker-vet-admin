@@ -4,7 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
-import { Shield, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { Label } from './ui/label';
+import { LogoMark } from './Logo';
 import { axiosPost } from '../lib/api';
 
 export const AdminLogin: React.FC = () => {
@@ -31,21 +33,21 @@ export const AdminLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <Card className="w-full max-w-md border-blue-100 shadow-xl shadow-blue-50">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-blue-200">
-            <Shield className="w-6 h-6 text-white" />
-          </div>
-          <CardTitle className="text-2xl font-bold text-slate-900">Admin Portal</CardTitle>
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <Card className="w-full max-w-md border-border shadow-xl ">
+        <CardHeader className="space-y-1 text-left">
+          <LogoMark className="h-12 mb-4" />
+          <CardTitle className="text-2xl font-bold text-foreground">Admin portal</CardTitle>
           <CardDescription>
-            Secure access for Workervet administrators
+            Sign in to run the platform.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
+              <Label htmlFor="admin-email">Email address</Label>
               <Input
+                id="admin-email"
                 type="email"
                 placeholder="admin@workervet.com"
                 value={email}
@@ -54,7 +56,9 @@ export const AdminLogin: React.FC = () => {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="admin-password">Password</Label>
               <Input
+                id="admin-password"
                 type="password"
                 placeholder="Password"
                 value={password}
@@ -63,17 +67,17 @@ export const AdminLogin: React.FC = () => {
               />
             </div>
             {error && (
-              <div className="text-sm text-red-500 font-medium text-center bg-red-50 p-2 rounded">
+              <div className="text-sm text-destructive font-medium text-left bg-muted p-2 rounded">
                 {error}
               </div>
             )}
-            <Button type="submit" disabled={loading} className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700">
-              <Lock className="w-4 h-4 mr-2" /> Access Dashboard
+            <Button type="submit" disabled={loading} className="cursor-pointer w-full bg-primary hover:bg-primary-pressed">
+              <Lock className="w-4 h-4 mr-2" /> Sign in
             </Button>
           </form>
         </CardContent>
-        {/* <CardFooter className="flex justify-center border-t border-slate-50 pt-4">
-          <Button variant="link" className="text-slate-400" onClick={() => navigate('/login')}>
+        {/* <CardFooter className="flex justify-center border-t border-border pt-4">
+          <Button variant="link" className="text-muted-foreground" onClick={() => navigate('/login')}>
             Return to Candidate Login
           </Button>
         </CardFooter> */}

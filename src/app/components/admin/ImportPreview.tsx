@@ -64,7 +64,7 @@ export function ImportPreview({
   const handleValidityChange = useCallback(
     (index: number, valid: boolean) => {
       setValidity(prev => {
-        if (prev[index] === valid) return prev; // 🚀 prevent useless updates
+        if (prev[index] === valid) return prev; // prevent useless updates
         return { ...prev, [index]: valid };
       });
     },

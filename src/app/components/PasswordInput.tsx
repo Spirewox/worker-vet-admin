@@ -15,7 +15,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLA
       <button
         type="button"
         onClick={() => setShow(!show)}
-        className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+        className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground-secondary"
       >
         {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>

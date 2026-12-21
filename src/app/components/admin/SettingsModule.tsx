@@ -187,11 +187,11 @@ const SettingsModule = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">System Settings</h2>
-                <p className="text-slate-500 mt-1">Configure departments, skills, admins and platform preferences.</p>
+                <h2 className="text-2xl font-bold tracking-tight text-foreground">Settings.</h2>
+                <p className="text-muted-foreground mt-1">Configure departments, skills, admins and platform preferences.</p>
             </div>
 
-            <div className="flex gap-2 border-b border-slate-200 overflow-x-auto">
+            <div className="flex gap-2 border-b border-border overflow-x-auto">
                 <SettingsTab active={tab === 'general'} onClick={() => setTab('general')} icon={<SlidersHorizontal className="w-4 h-4" />} label="General" />
                 <SettingsTab active={tab === 'admins'} onClick={() => setTab('admins')} icon={<UserCog className="w-4 h-4" />} label="Admins" />
                 <SettingsTab active={tab === 'audit'} onClick={() => setTab('audit')} icon={<History className="w-4 h-4" />} label="Audit Log" />
@@ -222,11 +222,11 @@ const SettingsModule = () => {
                                 <EmptyState text="No departments yet. Add your first department." />
                             ) :
                         departments?.map(dept => (
-                            <div key={dept._id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
-                                <span className="font-medium text-slate-700">{dept.department_name}</span>
+                            <div key={dept._id} className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                                <span className="font-medium text-foreground-secondary">{dept.department_name}</span>
                                 <button 
                                     onClick={() => handleDeleteDept(dept)}
-                                    className="text-slate-400 hover:text-red-500 transition-colors"
+                                    className="text-muted-foreground hover:text-destructive transition-colors"
                                 >
                                     <Trash2 className="w-4 h-4" />
                                 </button>
@@ -265,12 +265,12 @@ const SettingsModule = () => {
                     skills?.map(skill => (
                     <div
                         key={skill._id}
-                        className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200"
+                        className="flex items-center justify-between p-3 bg-background rounded-lg border border-border"
                     >
-                        <span className="font-medium text-slate-700">{skill.skill_name}</span>
+                        <span className="font-medium text-foreground-secondary">{skill.skill_name}</span>
                         <button
                         onClick={() => handleDeleteSkill(skill)}
-                        className="text-slate-400 hover:text-red-500 transition-colors"
+                        className="text-muted-foreground hover:text-destructive transition-colors"
                         >
                         <Trash2 className="w-4 h-4" />
                         </button>
@@ -282,24 +282,24 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-slate-500" /> Pricing</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-muted-foreground" /> Pricing</CardTitle>
                     <CardDescription>Set the fees (in {CURRENCY_SYMBOL}) candidates pay for training and certificates.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={handleSavePricing} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Training course ({CURRENCY_SYMBOL})</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Training course ({CURRENCY_SYMBOL})</label>
                                 <Input type="number" min="0" value={pricingForm.training_price}
                                     onChange={e => setPricingForm(p => ({ ...p, training_price: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Certificate ({CURRENCY_SYMBOL})</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Certificate ({CURRENCY_SYMBOL})</label>
                                 <Input type="number" min="0" value={pricingForm.certificate_price}
                                     onChange={e => setPricingForm(p => ({ ...p, certificate_price: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Hard-copy fee ({CURRENCY_SYMBOL})</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Hard-copy fee ({CURRENCY_SYMBOL})</label>
                                 <Input type="number" min="0" value={pricingForm.hardcopy_fee}
                                     onChange={e => setPricingForm(p => ({ ...p, hardcopy_fee: Number(e.target.value) }))} className="mt-1" />
                             </div>
@@ -318,27 +318,27 @@ const SettingsModule = () => {
                     <form onSubmit={handleSaveConfig} className="space-y-4">
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Pass mark (%)</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Pass mark (%)</label>
                                 <Input type="number" min="0" max="100" value={configForm.pass_mark}
                                     onChange={e => setConfigForm(p => ({ ...p, pass_mark: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Time limit (sec)</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Time limit (sec)</label>
                                 <Input type="number" min="0" value={configForm.time_limit}
                                     onChange={e => setConfigForm(p => ({ ...p, time_limit: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Max attempts</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Max attempts</label>
                                 <Input type="number" min="1" value={configForm.max_attempts}
                                     onChange={e => setConfigForm(p => ({ ...p, max_attempts: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Retake cooldown (hrs)</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Retake cooldown (hrs)</label>
                                 <Input type="number" min="0" value={configForm.retake_cooldown_hours}
                                     onChange={e => setConfigForm(p => ({ ...p, retake_cooldown_hours: Number(e.target.value) }))} className="mt-1" />
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-slate-700">Cert validity (days)</label>
+                                <label className="text-sm font-medium text-foreground-secondary">Cert validity (days)</label>
                                 <Input type="number" min="0" value={configForm.validity_days}
                                     onChange={e => setConfigForm(p => ({ ...p, validity_days: Number(e.target.value) }))} className="mt-1" />
                             </div>
@@ -366,7 +366,7 @@ const SettingsModule = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground-secondary"
                             >
                                 {showPasswords.current ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -382,7 +382,7 @@ const SettingsModule = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowPasswords(prev => ({ ...prev, newPwd: !prev.newPwd }))}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground-secondary"
                             >
                                 {showPasswords.newPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -398,7 +398,7 @@ const SettingsModule = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground-secondary"
                             >
                                 {showPasswords.confirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -424,7 +424,7 @@ const SettingsTab = ({ active, onClick, icon, label }: { active: boolean; onClic
     <button
         onClick={onClick}
         className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap ${
-            active ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-800"
+            active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
         }`}
     >
         {icon} {label}
@@ -432,7 +432,7 @@ const SettingsTab = ({ active, onClick, icon, label }: { active: boolean; onClic
 )
 
 export const EmptyState = ({ text }: { text: string }) => (
-  <div className="flex items-center justify-center h-24 text-sm text-slate-500 border border-dashed rounded-lg">
+  <div className="flex items-center justify-center h-24 text-sm text-muted-foreground border border-dashed rounded-lg">
     {text}
   </div>
 );
@@ -442,7 +442,7 @@ const GridSkeleton = () => (
     {Array.from({ length: 6 }).map((_, i) => (
       <div
         key={i}
-        className="h-12 rounded-lg bg-slate-200 animate-pulse"
+        className="h-12 rounded-lg bg-muted animate-pulse"
       />
     ))}
   </div>

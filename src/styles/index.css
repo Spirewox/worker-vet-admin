@@ -1,3 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap');
 @import './tailwind.css';
 @import './theme.css';
+@import '../wv/tokens.css';
+@import '../wv/tailwind-theme.css';
+@import '../wv/workervet.css';
+@import '../wv/product.css';

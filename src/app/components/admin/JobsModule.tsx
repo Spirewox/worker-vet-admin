@@ -213,10 +213,10 @@ const JobsModule = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-6">
+            <div className="flex justify-between items-center border-b border-border pb-6">
                 <div>
-                    <h2 className="text-2xl font-bold tracking-tight text-slate-900">Job Board Management</h2>
-                    <p className="text-slate-500 mt-1">Create and manage job listings.</p>
+                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Jobs.</h2>
+                    <p className="text-muted-foreground mt-1">Create and manage job listings.</p>
                 </div>
                 <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}>
                     <Plus className="w-4 h-4 mr-2" /> Post New Job
@@ -317,16 +317,16 @@ const JobsModule = () => {
               <>
                 {/* Stats */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard title="Total Jobs" value={jobStats?.total ?? 0} icon={<Briefcase className="w-5 h-5 text-blue-600" />} description="All postings" />
-                    <StatCard title="Active" value={jobStats?.active ?? 0} icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />} description="Open positions" />
-                    <StatCard title="Inactive" value={jobStats?.inactive ?? 0} icon={<X className="w-5 h-5 text-slate-500" />} description="Closed / hidden" />
-                    <StatCard title="Applicants" value={jobStats?.total_applicants ?? 0} icon={<Users className="w-5 h-5 text-blue-600" />} description="Across all jobs" />
+                    <StatCard title="Total Jobs" value={jobStats?.total ?? 0} icon={<Briefcase className="w-5 h-5 text-primary" />} description="All postings" />
+                    <StatCard title="Active" value={jobStats?.active ?? 0} icon={<CheckCircle2 className="w-5 h-5 text-(--wv-status-passed)" />} description="Open positions" />
+                    <StatCard title="Inactive" value={jobStats?.inactive ?? 0} icon={<X className="w-5 h-5 text-muted-foreground" />} description="Closed / hidden" />
+                    <StatCard title="Applicants" value={jobStats?.total_applicants ?? 0} icon={<Users className="w-5 h-5 text-primary" />} description="Across all jobs" />
                 </div>
 
                 {/* Toolbar */}
                 <div className="flex flex-col lg:flex-row gap-3">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input className="pl-9" placeholder="Search jobs by title..." value={search} onChange={(e) => setSearch(e.target.value)} />
                     </div>
                     <NativeSelect value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className="lg:w-52">
@@ -345,24 +345,24 @@ const JobsModule = () => {
                     {
                         jobsLoading ? <JobCardSkeleton /> :
                             visibleJobs.map(job => (
-                                <div key={job._id} className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm hover:border-blue-300 hover:shadow transition-all">
+                                <div key={job._id} className="bg-white p-5 rounded-lg border border-border shadow-sm hover:border-(--wv-carbon) hover:shadow transition-all">
                                     {/* Header: title + status toggle */}
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="font-bold text-lg text-slate-900 leading-tight">{job.job_title}</h3>
+                                                <h3 className="font-bold text-lg text-foreground leading-tight">{job.job_title}</h3>
                                                 <Badge variant={job.is_active ? 'success' : 'secondary'} className="text-[10px]">
                                                     {job.is_active ? 'ACTIVE' : 'INACTIVE'}
                                                 </Badge>
                                             </div>
-                                            <div className="mt-1.5 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-slate-500">
+                                            <div className="mt-1.5 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                                                 <span>{(job?.department as Department)?.department_name}</span>
                                                 <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {job.location}</span>
                                                 {job.salary_range && <span className="flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> {job.salary_range}</span>}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="text-xs font-medium text-slate-400 hidden sm:block">{job.is_active ? 'Active' : 'Hidden'}</span>
+                                            <span className="text-xs font-medium text-muted-foreground hidden sm:block">{job.is_active ? 'Active' : 'Hidden'}</span>
                                             <Switch
                                                 checked={!!job.is_active}
                                                 onCheckedChange={() => handleToggleActive(job as IJob)}
@@ -372,12 +372,12 @@ const JobsModule = () => {
                                     </div>
 
                                     {/* Description */}
-                                    <p className="text-sm text-slate-600 line-clamp-2 mt-3">{job.job_description}</p>
+                                    <p className="text-sm text-foreground-secondary line-clamp-2 mt-3">{job.job_description}</p>
 
                                     {/* Footer: stats + actions */}
-                                    <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                                    <div className="mt-4 pt-4 border-t border-border flex items-center justify-between gap-3 flex-wrap">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                                            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                                 <Users className="w-3.5 h-3.5" /> {job.application_count || 0} applicant{job.application_count === 1 ? '' : 's'}
                                             </span>
                                             {!!job.applicant_stats?.shortlisted && (
@@ -405,9 +405,9 @@ const JobsModule = () => {
                                 </div>
                             ))}
                     {!jobsLoading && visibleJobs.length === 0 && (
-                        <div className="text-center py-12 bg-white rounded-xl border border-dashed border-slate-200">
-                            <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                            <p className="text-slate-500 mb-4">{hasFilters ? "No jobs match your filters." : "No jobs posted yet."}</p>
+                        <div className="text-left py-12 bg-white rounded-xl border border-dashed border-border">
+                            <Users className="w-10 h-10 text-muted-foreground mb-3" />
+                            <p className="text-muted-foreground mb-4">{hasFilters ? "No jobs match your filters." : "No jobs posted yet."}</p>
                             {hasFilters
                                 ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
                                 : <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}><Plus className="w-4 h-4 mr-2" /> Post New Job</Button>}
@@ -447,22 +447,22 @@ const JobsModule = () => {
 
             {selectedApplicantsJob?._id && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
                     onClick={() => setSelectedApplicantsJob(null)}
                 >
                     <div
                         className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div className="p-6 border-b border-border flex justify-between items-center bg-background/50">
                             <div>
-                                <h3 className="text-lg font-bold text-slate-900">Applicants</h3>
-                                <p className="text-sm text-slate-500 mt-1">
+                                <h3 className="text-lg font-bold text-foreground">Applicants</h3>
+                                <p className="text-sm text-muted-foreground mt-1">
                                     {selectedApplicantsJob.job_title} • {applicantsData?.meta?.total || selectedApplicantsJob.application_count || 0} applicant{(applicantsData?.meta?.total || selectedApplicantsJob.application_count || 0) === 1 ? '' : 's'}
                                 </p>
                             </div>
                             <Button variant="ghost" size="icon" onClick={() => setSelectedApplicantsJob(null)}>
-                                <X className="w-5 h-5 text-slate-400 hover:text-slate-900" />
+                                <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
                             </Button>
                         </div>
 
@@ -470,17 +470,17 @@ const JobsModule = () => {
                             {applicantsLoading ? (
                                 Array.from({ length: 4 }).map((_, idx) => <ApplicantRowSkeleton key={idx} />)
                             ) : applicantsData?.data?.length === 0 ? (
-                                <div className="text-center py-16 bg-white rounded-xl border border-dashed border-slate-200">
-                                    <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                                    <p className="text-slate-500">No applicants for this job yet.</p>
+                                <div className="text-left py-16 bg-white rounded-xl border border-dashed border-border">
+                                    <Users className="w-12 h-12 text-muted-foreground mb-3" />
+                                    <p className="text-muted-foreground">No applicants for this job yet.</p>
                                 </div>
                             ) : (
                                 applicantsData?.data?.map((application) => (
-                                    <div key={application._id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                                    <div key={application._id} className="rounded-xl border border-border bg-white p-5 shadow-sm">
                                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-3 flex-wrap">
-                                                    <h4 className="text-base font-semibold text-slate-900">{application.applicant.full_name}</h4>
+                                                    <h4 className="text-base font-semibold text-foreground">{application.applicant.full_name}</h4>
                                                     <Badge variant={application.is_certified ? 'success' : 'secondary'}>
                                                         {application.is_certified ? 'Certified' : 'Applied'}
                                                     </Badge>
@@ -489,18 +489,18 @@ const JobsModule = () => {
                                                     </Badge>
                                                 </div>
                                                 <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                                                    <div className="flex items-center gap-2 text-slate-600 min-w-0">
-                                                        <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                                                    <div className="flex items-center gap-2 text-foreground-secondary min-w-0">
+                                                        <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                                                         <span className="truncate">{application.applicant.email}</span>
                                                     </div>
-                                                    <div className="text-slate-600">
-                                                        <span className="font-medium text-slate-700">Phone:</span> {application.applicant.phone || 'N/A'}
+                                                    <div className="text-foreground-secondary">
+                                                        <span className="font-medium text-foreground-secondary">Phone:</span> {application.applicant.phone || 'N/A'}
                                                     </div>
-                                                    <div className="text-slate-600">
-                                                        <span className="font-medium text-slate-700">Target Department:</span> {application.applicant.target_department ? (application.applicant.target_department as Department).department_name : 'N/A'}
+                                                    <div className="text-foreground-secondary">
+                                                        <span className="font-medium text-foreground-secondary">Target Department:</span> {application.applicant.target_department ? (application.applicant.target_department as Department).department_name : 'N/A'}
                                                     </div>
-                                                    <div className="text-slate-600">
-                                                        <span className="font-medium text-slate-700">Applied:</span> {new Date(application.createdAt).toLocaleDateString()}
+                                                    <div className="text-foreground-secondary">
+                                                        <span className="font-medium text-foreground-secondary">Applied:</span> {new Date(application.createdAt).toLocaleDateString()}
                                                     </div>
                                                 </div>
                                                 {application.applicant.cv?.filename && (
@@ -509,7 +509,7 @@ const JobsModule = () => {
                                                             href={application.applicant.cv.url}
                                                             target="_blank"
                                                             rel="noreferrer"
-                                                            className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                                                            className="text-sm font-medium text-primary hover:text-primary"
                                                         >
                                                             View CV: {application.applicant.cv.filename}
                                                         </a>
@@ -533,7 +533,7 @@ const JobsModule = () => {
                                                 </Select>
                                                 <Button
                                                     onClick={() => handleInviteApplicant(application.applicant, selectedApplicantsJob.job_title)}
-                                                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                                                    className="bg-primary hover:bg-primary-pressed text-white"
                                                 >
                                                     <Send className="w-4 h-4 mr-2" /> Invite Candidate
                                                 </Button>
@@ -574,17 +574,17 @@ const JobsModule = () => {
 
             {/* Delete confirmation */}
             {jobToDelete && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => !isDeleting && setJobToDelete(null)}>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => !isDeleting && setJobToDelete(null)}>
                     <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
                         <div className="p-6">
                             <div className="flex items-start gap-4">
-                                <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                                    <AlertTriangle className="w-5 h-5 text-red-600" />
+                                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
+                                    <AlertTriangle className="w-5 h-5 text-destructive" />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-bold text-slate-900">Delete job posting?</h3>
-                                    <p className="text-sm text-slate-500 mt-1">
-                                        <span className="font-medium text-slate-700">{jobToDelete.job_title}</span> will be permanently removed. This can't be undone.
+                                    <h3 className="text-lg font-bold text-foreground">Delete job posting?</h3>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        <span className="font-medium text-foreground-secondary">{jobToDelete.job_title}</span> will be permanently removed. This can't be undone.
                                     </p>
                                 </div>
                             </div>
@@ -607,7 +607,7 @@ export default JobsModule
 
 function JobCardSkeleton() {
     return (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex justify-between items-start">
+        <div className="bg-white p-6 rounded-xl border border-border shadow-sm flex justify-between items-start">
             <div className="w-full">
                 <div className="flex items-center gap-3 mb-2">
                     <Skeleton className="h-5 w-48" />
@@ -629,7 +629,7 @@ function JobCardSkeleton() {
 
 function ApplicantRowSkeleton() {
     return (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse">
+        <div className="rounded-xl border border-border bg-white p-5 shadow-sm animate-pulse">
             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 <div className="flex-1 space-y-3">
                     <div className="flex items-center gap-3">

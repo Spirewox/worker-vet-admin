@@ -67,7 +67,7 @@ export function QuestionEditor({
   // const isValid = Object.keys(errors).length === 0;
 
   return (
-    <Card className="border-blue-200 bg-blue-50/30">
+    <Card className="border-border bg-accent/30">
       <CardHeader className="flex flex-row items-start justify-between">
         <div>
           <CardTitle>Question {index + 1}</CardTitle>
@@ -102,7 +102,7 @@ export function QuestionEditor({
                 ))}
               </SelectContent>
             </Select>
-            {errors.skill_category && <p className="text-red-500 text-xs">{errors.skill_category}</p>}
+            {errors.skill_category && <p className="text-destructive text-xs">{errors.skill_category}</p>}
           </div>
 
           <div className="space-y-2">
@@ -120,7 +120,7 @@ export function QuestionEditor({
                 ))}
               </SelectContent>
             </Select>
-            {errors.department && <p className="text-red-500 text-xs">{errors.department}</p>}
+            {errors.department && <p className="text-destructive text-xs">{errors.department}</p>}
           </div>
         </div>
 
@@ -132,7 +132,7 @@ export function QuestionEditor({
             value={question.scenario || ""}
             onChange={(e) => onChange({ ...question, scenario: e.target.value })}
           />
-          {errors.scenario && <p className="text-red-500 text-xs">{errors.scenario}</p>}
+          {errors.scenario && <p className="text-destructive text-xs">{errors.scenario}</p>}
         </div>
 
         {/* Question + Time */}
@@ -144,7 +144,7 @@ export function QuestionEditor({
               value={question.question_text || ""}
               onChange={(e) => onChange({ ...question, question_text: e.target.value })}
             />
-            {errors.question_text && <p className="text-red-500 text-xs">{errors.question_text}</p>}
+            {errors.question_text && <p className="text-destructive text-xs">{errors.question_text}</p>}
           </div>
 
           <div className="space-y-2">
@@ -181,7 +181,7 @@ export function QuestionEditor({
                   size="icon"
                   variant={idx === question.correct_option_index ? "default" : "outline"}
                   onClick={() => onChange({ ...question, correct_option_index: idx })}
-                  className={idx === question.correct_option_index ? "bg-emerald-600 hover:bg-emerald-700" : ""}
+                  className={idx === question.correct_option_index ? "bg-status-passed hover:bg-status-passed" : ""}
                   title="Mark as Correct"
                 >
                   <CheckCircle className="w-4 h-4" />
@@ -189,13 +189,13 @@ export function QuestionEditor({
               </div>
             ))}
           </div>
-          {errors.options && <p className="text-red-500 text-xs">{errors.options}</p>}
-          {errors.correct_option_index && <p className="text-red-500 text-xs">{errors.correct_option_index}</p>}
+          {errors.options && <p className="text-destructive text-xs">{errors.options}</p>}
+          {errors.correct_option_index && <p className="text-destructive text-xs">{errors.correct_option_index}</p>}
         </div>
 
         {/* Submit Validation */}
         {!isValid && (
-          <p className="text-red-600 text-sm mt-2">
+          <p className="text-destructive text-sm mt-2">
             Please fill all required fields before submitting.
           </p>
         )}

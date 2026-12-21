@@ -8,4 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // Honour a port assigned via the PORT env var (e.g. the preview harness).
+  server: {
+    port: process.env.PORT ? Number(process.env.PORT) : 5174,
+    strictPort: !!process.env.PORT,
+  },
 })

@@ -1,3 +1,4 @@
+// wv-ok-file layout: generated fallback component centres a placeholder image, not text
 import React, { useState } from 'react'
 
 const ERROR_IMG_SRC =
@@ -14,7 +15,7 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
 
   return didError ? (
     <div
-      className={`inline-block bg-gray-100 text-center align-middle ${className ?? ''}`}
+      className={`inline-block bg-muted text-center align-middle ${className ?? ''}`}
       style={style}
     >
       <div className="flex items-center justify-center w-full h-full">

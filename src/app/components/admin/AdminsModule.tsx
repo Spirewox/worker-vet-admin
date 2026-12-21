@@ -55,10 +55,10 @@ const AdminsModule = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Admin Management</h2>
-          <p className="text-slate-500 mt-1">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Admins.</h2>
+          <p className="text-muted-foreground mt-1">
             View and manage administrator accounts. Invite new admins — they receive a temporary password by email.
           </p>
         </div>
@@ -71,7 +71,7 @@ const AdminsModule = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UserCog className="w-5 h-5 text-slate-500" /> Administrators
+            <UserCog className="w-5 h-5 text-muted-foreground" /> Administrators
           </CardTitle>
           <CardDescription>
             {isLoading ? "Loading..." : `${admins?.length ?? 0} admin${admins?.length !== 1 ? "s" : ""} registered`}
@@ -81,7 +81,7 @@ const AdminsModule = () => {
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="p-4 border border-slate-200 rounded-lg space-y-3 animate-pulse">
+                <div key={i} className="p-4 border border-border rounded-lg space-y-3 animate-pulse">
                   <div className="flex items-center gap-3">
                     <Skeleton className="w-10 h-10 rounded-full" />
                     <div className="space-y-1.5 flex-1">
@@ -94,10 +94,10 @@ const AdminsModule = () => {
               ))}
             </div>
           ) : admins?.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 border border-dashed border-slate-200 rounded-xl">
-              <Shield className="w-12 h-12 text-slate-300 mb-4" />
-              <p className="text-slate-500 font-medium">No administrators found</p>
-              <p className="text-sm text-slate-400">Invite the first admin to get started.</p>
+            <div className="flex flex-col items-center justify-center py-20 border border-dashed border-border rounded-xl">
+              <Shield className="w-12 h-12 text-muted-foreground mb-4" />
+              <p className="text-muted-foreground font-medium">No administrators found</p>
+              <p className="text-sm text-muted-foreground">Invite the first admin to get started.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -117,33 +117,33 @@ const AdminsModule = () => {
       {/* Invite Modal */}
       {showInvite && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           onClick={() => setShowInvite(false)}
         >
           <div
             className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-xl">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-background/50 rounded-t-xl">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-blue-600" />
-                <h3 className="text-lg font-bold text-slate-900">Invite New Admin</h3>
+                <ShieldCheck className="w-5 h-5 text-primary" />
+                <h3 className="text-lg font-bold text-foreground">Invite New Admin</h3>
               </div>
               <button
                 onClick={() => setShowInvite(false)}
-                className="text-slate-400 hover:text-slate-700 transition-colors"
+                className="text-muted-foreground hover:text-foreground-secondary transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleInvite} className="p-6 space-y-4">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 Fill in the details below. A temporary password will be automatically generated and sent to the provided email address.
               </p>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">Full Name</label>
+                <label className="text-sm font-medium text-foreground-secondary">Full Name</label>
                 <Input
                   placeholder="e.g. Jane Doe"
                   value={form.full_name}
@@ -153,7 +153,7 @@ const AdminsModule = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">Email Address</label>
+                <label className="text-sm font-medium text-foreground-secondary">Email Address</label>
                 <Input
                   type="email"
                   placeholder="e.g. jane@company.com"
@@ -164,7 +164,7 @@ const AdminsModule = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-700">Role</label>
+                <label className="text-sm font-medium text-foreground-secondary">Role</label>
                 <NativeSelect
                   value={form.role}
                   onChange={(e) => setForm((prev) => ({ ...prev, role: e.target.value as AdminRole }))}
@@ -216,9 +216,9 @@ const AdminCard = ({
   isSelf: boolean;
   onDelete: (a: AdminUser) => void;
 }) => (
-  <div className="flex items-start justify-between p-4 border border-slate-200 rounded-lg hover:shadow-md transition-shadow bg-white group">
+  <div className="flex items-start justify-between p-4 border border-border rounded-lg hover:shadow-md transition-shadow bg-white group">
     <div className="flex items-center gap-3 min-w-0">
-      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-white shadow-sm">
+      <div className="w-10 h-10 rounded-full bg-accent text-primary flex items-center justify-center font-bold text-sm shrink-0 ring-2 ring-white shadow-sm">
         {admin.full_name
           .split(" ")
           .map((n) => n[0])
@@ -228,9 +228,9 @@ const AdminCard = ({
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className="font-semibold text-slate-900 text-sm truncate">{admin.full_name}</p>
+          <p className="font-semibold text-foreground text-sm truncate">{admin.full_name}</p>
           {isSelf && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-300 text-blue-600 shrink-0">
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-(--wv-carbon) text-primary shrink-0">
               You
             </Badge>
           )}
@@ -243,10 +243,10 @@ const AdminCard = ({
             {admin.status ?? "active"}
           </Badge>
         </div>
-        <p className="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5">
+        <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
           <Mail className="w-3 h-3 shrink-0" /> {admin.email}
         </p>
-        <p className="text-[10px] text-slate-400 mt-1">
+        <p className="text-[10px] text-muted-foreground mt-1">
           Joined {new Date(admin.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
         </p>
       </div>
@@ -254,7 +254,7 @@ const AdminCard = ({
     {!isSelf && (
       <button
         onClick={() => onDelete(admin)}
-        className="ml-2 text-slate-300 hover:text-red-500 transition-colors shrink-0 opacity-0 group-hover:opacity-100"
+        className="ml-2 text-muted-foreground hover:text-destructive transition-colors shrink-0 opacity-0 group-hover:opacity-100"
         title="Remove admin"
       >
         <Trash2 className="w-4 h-4" />

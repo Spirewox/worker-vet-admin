@@ -344,30 +344,30 @@ const QuestionsModule = () => {
   //   skills: Skill[] = []
   // ) => {
   //   const headers = [
-  //     "Department",
-  //     "Skill",
-  //     "Scenario",
-  //     "Question",
-  //     "Option 1",
-  //     "Option 2",
-  //     "Option 3",
-  //     "Option 4",
-  //     "Correct",
-  //     "Explanation",
-  //     "Time Limit"
+  // "Department",
+  // "Skill",
+  // "Scenario",
+  // "Question",
+  // "Option 1",
+  // "Option 2",
+  // "Option 3",
+  // "Option 4",
+  // "Correct",
+  // "Explanation",
+  // "Time Limit"
   //   ];
 
   //   const sampleRow = [
   //     departments[0]?.department_name || "",
   //     skills[0]?.skill_name || "",
-  //     "Client issue scenario...",
-  //     "What should the employee do?",
-  //     "Act",
-  //     "Decline",
-  //     "Ignore",
-  //     "Consult",
+  // "Client issue scenario...",
+  // "What should the employee do?",
+  // "Act",
+  // "Decline",
+  // "Ignore",
+  // "Consult",
   //     2,
-  //     "Reasoning...",
+  // "Reasoning...",
   //     45
   //   ];
 
@@ -426,17 +426,17 @@ const QuestionsModule = () => {
     const skillSheet = workbook.addWorksheet("Skills");
 
     sheet.addRow([
-      "Department",
-      "Skill",
-      "Scenario",
-      "Question",
-      "Option 1",
-      "Option 2",
-      "Option 3",
-      "Option 4",
-      "Correct",
-      "Explanation",
-      "Time Limit"
+ "Department",
+ "Skill",
+ "Scenario",
+ "Question",
+ "Option 1",
+ "Option 2",
+ "Option 3",
+ "Option 4",
+ "Correct",
+ "Explanation",
+ "Time Limit"
     ]);
 
     deptSheet.addRow(["Department ID", "Department Name"]);
@@ -502,7 +502,7 @@ const QuestionsModule = () => {
           }finally{
             setIsSubmittingImport(false)
           }
-          // 🔥 API call here
+          // API call here
           // submitBulkQuestions(finalQuestions);
     }}
   />
@@ -513,15 +513,15 @@ const QuestionsModule = () => {
     // Overview Mode: Grid of Departments
     return (
       <div className="space-y-6 animate-in fade-in duration-500">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6">
            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">Question Bank</h2>
-              <p className="text-slate-500 mt-1">Select a department to manage its scenario questions.</p>
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">Question bank.</h2>
+              <p className="text-muted-foreground mt-1">Select a department to manage its scenario questions.</p>
            </div>
            <Button 
              variant={isImporting ? 'default' : 'outline'} 
              onClick={() => setIsImporting(!isImporting)}
-             className={isImporting ? "bg-blue-600 hover:bg-blue-700 text-white border-transparent" : ""}
+             className={isImporting ? "bg-primary hover:bg-primary-pressed text-white border-transparent" : ""}
            >
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
              {isImporting ? 'Close Import' : 'Import Questions'}
@@ -529,7 +529,7 @@ const QuestionsModule = () => {
         </div>
 
         {isImporting && (
-          <Card className="border-blue-200 bg-slate-50 mb-6">
+          <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
                  <CardTitle className="text-lg">Import Questions</CardTitle>
@@ -539,14 +539,14 @@ const QuestionsModule = () => {
                  <Button variant="outline" size="sm" onClick={()=>downloadTemplate(departmentsData, skillsData)} className="gap-2">
                    <FileSpreadsheet className="w-4 h-4" /> Download Template
                  </Button>
-                 <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-slate-500 hover:text-red-500">
+                 <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-muted-foreground hover:text-destructive">
                     <X className="w-4 h-4" />
                  </Button>
                </div>
             </CardHeader>
             <CardContent>
                <div className="flex flex-col gap-4">
-                 <div className="p-8 border-2 border-dashed border-slate-300 rounded-lg bg-white flex flex-col items-center justify-center gap-3 text-center hover:bg-slate-50 transition-colors relative">
+                 <div className="p-8 border-2 border-dashed border-border-strong rounded-lg bg-white flex flex-col items-center justify-center gap-3 text-left hover:bg-background transition-colors relative">
                     <Input 
                       type="file" 
                       ref={fileInputRef}
@@ -554,22 +554,22 @@ const QuestionsModule = () => {
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       onChange={handleFileUpload}
                     />
-                    <div className="bg-blue-100 p-3 rounded-full">
-                       <Upload className="w-8 h-8 text-blue-600" />
+                    <div className="bg-accent p-3 rounded-full">
+                       <Upload className="w-8 h-8 text-primary" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Click to upload or drag and drop</p>
-                      <p className="text-xs text-slate-500 mt-1">Supports .xlsx</p>
+                      <p className="text-sm font-medium text-foreground">Click to upload or drag and drop</p>
+                      <p className="text-xs text-muted-foreground mt-1">Supports .xlsx</p>
                     </div>
                  </div>
   
                  {importStatus && (
-                   <div className={`text-sm p-3 rounded-md flex items-center gap-2 ${importStatus.startsWith('Error') ? 'bg-red-50 text-red-700 border border-red-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}>
+                   <div className={`text-sm p-3 rounded-md flex items-center gap-2 ${importStatus.startsWith('Error') ? 'bg-muted text-destructive border border-border' : 'bg-muted text-(--wv-status-passed) border border-border'}`}>
                       {importStatus.startsWith('Error') ? <AlertCircle className="w-4 h-4"/> : <CheckCircle className="w-4 h-4"/>}
                       {importStatus}
                    </div>
                  )}
-                 {/* <div className="text-xs text-slate-500 text-center bg-white p-3 rounded border border-slate-100">
+                 {/* <div className="text-xs text-muted-foreground text-left bg-white p-3 rounded border border-border">
                     <span className="font-semibold">Format Guide:</span> Excel: "Department", "Skill", "Scenario", "Question", "Option 1-4", "Correct", "Time Limit". Word: "Department:", "Skill:", "Time:", etc.
                  </div> */}
                </div>
@@ -580,12 +580,12 @@ const QuestionsModule = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
            {
            questionDeptLoading ? <QuestionByDeptSkeleton/>  :
-           questionsData?.length === 0 ? <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FileText className="w-12 h-12 text-slate-300 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-700">
+           questionsData?.length === 0 ? <div className="flex flex-col items-center justify-center py-20 text-left">
+            <FileText className="w-12 h-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold text-foreground-secondary">
               No departments found
             </h3>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               There are no questions added yet.
             </p>
           </div> :
@@ -593,21 +593,21 @@ const QuestionsModule = () => {
              return (
                <Card 
                  key={dept.department_id} 
-                 className="hover:shadow-md transition-all cursor-pointer border-slate-200 hover:border-blue-300 group relative"
+                 className="hover:shadow-md transition-all cursor-pointer border-border hover:border-(--wv-carbon) group relative"
                  onClick={() => setSelectedDept(dept)}
                >
                  <CardHeader className="p-6">
                    <div className="flex justify-between items-start">
-                     <div className="p-2.5 bg-slate-100 rounded-lg group-hover:bg-blue-50 transition-colors">
+                     <div className="p-2.5 bg-muted rounded-lg group-hover:bg-accent transition-colors">
                        {
-                        <FileText className="w-6 h-6 text-slate-600 group-hover:text-blue-600" />
+                        <FileText className="w-6 h-6 text-foreground-secondary group-hover:text-primary" />
                        }
                      </div>
-                     <Badge variant="secondary" className="bg-slate-100 text-slate-600 font-mono text-xs">
+                     <Badge variant="secondary" className="bg-muted text-foreground-secondary font-mono text-xs">
                        {dept.question_count} Qs
                      </Badge>
                    </div>
-                   <CardTitle className="mt-4 text-lg font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
+                   <CardTitle className="mt-4 text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                      {dept.department_name}
                    </CardTitle>
                    <CardDescription className="line-clamp-1 mt-1">
@@ -627,17 +627,17 @@ const QuestionsModule = () => {
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
-          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-slate-500 hover:text-slate-900">
+          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
              <ArrowLeft className="w-4 h-4 mr-1" /> Back to Overview
            </Button>
            <h2 className="text-2xl font-bold tracking-tight">{selectedDept.department_name} Questions</h2>
-           <p className="text-slate-500">Managing {departmentQuestions?.total} questions.</p>
+           <p className="text-muted-foreground">Managing {departmentQuestions?.total} questions.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button 
             variant={isImporting ? 'default' : 'outline'} 
             onClick={() => setIsImporting(!isImporting)}
-            className={isImporting ? "bg-blue-600 hover:bg-blue-700 text-white border-transparent" : ""}
+            className={isImporting ? "bg-primary hover:bg-primary-pressed text-white border-transparent" : ""}
           >
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
              {isImporting ? 'Close Import' : 'Import'}
@@ -655,7 +655,7 @@ const QuestionsModule = () => {
       </div>
 
       {isImporting && (
-          <Card className="border-blue-200 bg-slate-50 mb-6">
+          <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
                  <CardTitle className="text-lg">Import Questions to {selectedDept?.department_name}</CardTitle>
@@ -665,14 +665,14 @@ const QuestionsModule = () => {
                  <Button variant="outline" size="sm" onClick={()=>downloadTemplate(departmentsData,skillsData)} className="gap-2">
                    <FileSpreadsheet className="w-4 h-4" /> Download Template
                  </Button>
-                 <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-slate-500 hover:text-red-500">
+                 <Button variant="ghost" size="sm" onClick={() => setIsImporting(false)} className="text-muted-foreground hover:text-destructive">
                     <X className="w-4 h-4" />
                  </Button>
                </div>
             </CardHeader>
             <CardContent>
                <div className="flex flex-col gap-4">
-                 <div className="p-8 border-2 border-dashed border-slate-300 rounded-lg bg-white flex flex-col items-center justify-center gap-3 text-center hover:bg-slate-50 transition-colors relative">
+                 <div className="p-8 border-2 border-dashed border-border-strong rounded-lg bg-white flex flex-col items-center justify-center gap-3 text-left hover:bg-background transition-colors relative">
                     <Input 
                       type="file" 
                       ref={fileInputRef}
@@ -680,17 +680,17 @@ const QuestionsModule = () => {
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       onChange={handleFileUpload}
                     />
-                    <div className="bg-blue-100 p-3 rounded-full">
-                       <Upload className="w-8 h-8 text-blue-600" />
+                    <div className="bg-accent p-3 rounded-full">
+                       <Upload className="w-8 h-8 text-primary" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Click to upload or drag and drop</p>
-                      <p className="text-xs text-slate-500 mt-1">Supports .xlsx</p>
+                      <p className="text-sm font-medium text-foreground">Click to upload or drag and drop</p>
+                      <p className="text-xs text-muted-foreground mt-1">Supports .xlsx</p>
                     </div>
                  </div>
   
                  {importStatus && (
-                   <div className={`text-sm p-3 rounded-md flex items-center gap-2 ${importStatus.startsWith('Error') ? 'bg-red-50 text-red-700 border border-red-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}>
+                   <div className={`text-sm p-3 rounded-md flex items-center gap-2 ${importStatus.startsWith('Error') ? 'bg-muted text-destructive border border-border' : 'bg-muted text-(--wv-status-passed) border border-border'}`}>
                       {importStatus.startsWith('Error') ? <AlertCircle className="w-4 h-4"/> : <CheckCircle className="w-4 h-4"/>}
                       {importStatus}
                    </div>
@@ -701,7 +701,7 @@ const QuestionsModule = () => {
       )}
 
       {isAdding && (
-        <Card className="border-blue-200 bg-blue-50/30">
+        <Card className="border-border bg-accent/30">
           <CardHeader>
             <CardTitle>{editingId ? 'Edit Question' : 'New Question'}</CardTitle>
             <CardDescription>Add or edit a scenario-based question for {selectedDept?.department_name}.</CardDescription>
@@ -807,10 +807,10 @@ const QuestionsModule = () => {
                       className={
                         newQuestion.correct_option_id
                           ? opt._id === newQuestion.correct_option_id
-                            ? "bg-emerald-600 hover:bg-emerald-700"
+                            ? "bg-status-passed hover:bg-status-passed"
                             : ""
                           : idx === newQuestion.correct_option_index
-                          ? "bg-emerald-600 hover:bg-emerald-700"
+                          ? "bg-status-passed hover:bg-status-passed"
                           : ""
                       }
                       title="Mark as Correct"
@@ -832,17 +832,17 @@ const QuestionsModule = () => {
 
       <div className="space-y-4">
         {departmentQuestions?.total === 0 ? (
-          <div className="text-center py-12 bg-white rounded-lg border border-dashed border-slate-200">
-            <p className="text-slate-400">No questions found for {selectedDept?.department_name}.</p>
+          <div className="text-left py-12 bg-white rounded-lg border border-dashed border-border">
+            <p className="text-muted-foreground">No questions found for {selectedDept?.department_name}.</p>
           </div>
         ) : (
           departmentQuestions?.questions?.map((q) => (
-            <Card key={q._id} className="relative group hover:border-slate-300 transition-colors">
+            <Card key={q._id} className="relative group hover:border-border-strong transition-colors">
               <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button size="icon" variant="ghost" onClick={() => handleEdit(q)} className="text-slate-400 hover:text-blue-600">
+                <Button size="icon" variant="ghost" onClick={() => handleEdit(q)} className="text-muted-foreground hover:text-primary">
                   <Edit2 className="w-4 h-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(q._id!)} className="text-slate-400 hover:text-red-600">
+                <Button size="icon" variant="ghost" onClick={() => handleDelete(q._id!)} className="text-muted-foreground hover:text-destructive">
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
@@ -850,17 +850,17 @@ const QuestionsModule = () => {
                 <div className="flex items-center gap-2 mb-2">
                   <Badge variant="secondary">{(q.skill_category as Skill).skill_name}</Badge>
                   {q.time_seconds && (
-                    <Badge variant="outline" className="text-slate-500 font-mono text-[10px] gap-1">
+                    <Badge variant="outline" className="text-muted-foreground font-mono text-[10px] gap-1">
                        <Clock className="w-3 h-3"/> {q.time_seconds}s
                     </Badge>
                   )}
                 </div>
-                <p className="font-medium text-slate-800 mb-2">{q.scenario}</p>
-                <p className="text-sm text-slate-600 mb-4 font-medium">{q.question_text}</p>
+                <p className="font-medium text-foreground mb-2">{q.scenario}</p>
+                <p className="text-sm text-foreground-secondary mb-4 font-medium">{q.question_text}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                   {q?.options?.map((opt, i) => (
-                    <div key={i} className={`p-2 rounded border ${opt._id === q.correct_option_id ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-50 text-slate-500 border-transparent'}`}>
-                      {opt.content} {opt._id === q.correct_option_id && <span className="text-xs ml-1 font-bold text-emerald-600">(Correct)</span>}
+                    <div key={i} className={`p-2 rounded border ${opt._id === q.correct_option_id ? 'bg-muted text-(--wv-status-passed) border-border' : 'bg-background text-muted-foreground border-transparent'}`}>
+                      {opt.content} {opt._id === q.correct_option_id && <span className="text-xs ml-1 font-bold text-(--wv-status-passed)">(Correct)</span>}
                     </div>
                   ))}
                 </div>
@@ -879,11 +879,11 @@ const QuestionByDeptSkeleton = ()=>(<div className="grid grid-cols-1 md:grid-col
     {[...Array(6)].map((_, i) => (
       <div
         key={i}
-        className="animate-pulse rounded-lg border border-slate-200 p-6 space-y-4"
+        className="animate-pulse rounded-lg border border-border p-6 space-y-4"
       >
-        <div className="h-10 w-10 bg-slate-200 rounded-lg" />
-        <div className="h-4 bg-slate-200 rounded w-3/4" />
-        <div className="h-3 bg-slate-200 rounded w-1/2" />
+        <div className="h-10 w-10 bg-muted rounded-lg" />
+        <div className="h-4 bg-muted rounded w-3/4" />
+        <div className="h-3 bg-muted rounded w-1/2" />
       </div>
     ))}
   </div>)

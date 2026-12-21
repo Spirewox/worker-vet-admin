@@ -1,0 +1,187 @@
+/* Workervet design tokens. Generated from tokens/tokens.json by tokens/build-tokens.mjs. Do not edit by hand. */
+@font-face{font-family:"Funnel Display";src:url("./fonts/funnel-display-800.woff2") format("woff2");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"Funnel Display";src:url("./fonts/funnel-display-700.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Funnel Sans";src:url("./fonts/funnel-sans-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Funnel Sans";src:url("./fonts/funnel-sans-600.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root {
+  /* colour */
+  --wv-blue: #0066ff; /* Vet Blue. The icon, the one primary action, the one blue thing in every picture. */
+  --wv-ink: #070f1f; /* Ink. The name and all text. */
+  --wv-bond: #f4f7fe; /* Bond. Paper: pages, certificates, screens. */
+  --wv-registry: #001f60; /* Registry. Dark plates, stamp ink, the record line on light paper. */
+  --wv-carbon: #c2d9ff; /* Carbon. Tints, table rows, the second sheet. */
+  --wv-manila: #e3c48d; /* Manila. The file: folders, envelopes, warm surfaces. */
+  --wv-white: #ffffff; /* Cards and fields on Bond, and text on Vet Blue controls. */
+  --wv-mat: #e8ecf3; /* The mat behind cards and specimens. */
+  --wv-blue-light: #357eff; /* Light end of the stamp pad gradient. */
+  --wv-blue-hover: #0058e0; /* Vet Blue under the pointer. */
+  --wv-blue-pressed: #0047b8; /* Vet Blue pressed; dark end of the stamp pad gradient. */
+  --wv-blue-soft: #7fb0ff; /* Blue for links and marks on dark grounds. */
+  --wv-blue-wash: #eaf2ff; /* Selected rows and options. */
+  --wv-slate: #5b6b85; /* Muted text: captions, helper text, axis labels. */
+  --wv-slate-line: #73819d; /* Field borders: 3 to 1 against white and Bond. */
+  --wv-slate-soft: #c3cee3; /* Dividers and disabled borders. */
+  --wv-slate-wash: #dbe2ef; /* Disabled fills. */
+  --wv-night: #0d1b36; /* Raised surface in the dark theme. */
+  --wv-coal: #09090b; /* Coal. The page in the dark theme. */
+  --wv-night-line: #3a4d75; /* Borders in the dark theme. */
+  --wv-mist: #9fb0cc; /* Muted text in the dark theme. */
+  /* status: a small mark beside a word, never a surface */
+  --wv-status-passed: #0e7c4a;
+  --wv-status-waiting: #a8741a;
+  --wv-status-failed: #c23b22;
+  --wv-status-invited: #0066ff;
+  --wv-status-failed-on-dark: #ff9d8a;
+  /* charts: series in this order, never cycled */
+  --wv-chart-series-1: #0066ff;
+  --wv-chart-series-2: #a8741a;
+  --wv-chart-series-3: #3d4fa0;
+  --wv-chart-series-4: #1a93c9;
+  --wv-chart-seq-1: #c2d9ff;
+  --wv-chart-seq-2: #7fb0ff;
+  --wv-chart-seq-3: #0066ff;
+  --wv-chart-seq-4: #0047b8;
+  --wv-chart-seq-5: #001f60;
+  /* type */
+  --wv-font-display: 'Funnel Display', 'Arial Black', sans-serif;
+  --wv-font-text: 'Funnel Sans', system-ui, sans-serif;
+  --wv-weight-display: 800;
+  --wv-weight-text: 400;
+  --wv-weight-strong: 600;
+  --wv-tracking-display: -0.02em;
+  --wv-tracking-label: 0.14em;
+  --wv-leading-display: 1.02;
+  --wv-leading-text: 1.5;
+  --wv-leading-tight: 1.2;
+  --wv-text-label: 12px;
+  --wv-text-small: 14px;
+  --wv-text-body: 16px;
+  --wv-text-lead: 18px;
+  --wv-text-h4: 20px;
+  --wv-text-h3: 26px;
+  --wv-text-h2: 34px;
+  --wv-text-h1: 46px;
+  --wv-text-hero: 64px;
+  --wv-text-poster: 96px;
+  --wv-text-giant: 136px;
+  /* space, shape, depth */
+  --wv-space-1: 4px;
+  --wv-space-2: 8px;
+  --wv-space-3: 12px;
+  --wv-space-4: 16px;
+  --wv-space-5: 24px;
+  --wv-space-6: 32px;
+  --wv-space-7: 48px;
+  --wv-space-8: 72px;
+  --wv-space-9: 96px;
+  --wv-radius-none: 0px;
+  --wv-radius-chart: 4px;
+  --wv-radius-control: 8px;
+  --wv-radius-card: 20px;
+  --wv-radius-round: 999px;
+  --wv-shadow-resting: 0 1px 2px rgba(7,15,31,.06), 0 8px 24px rgba(7,15,31,.07);
+  --wv-shadow-raised: 0 2px 4px rgba(7,15,31,.08), 0 18px 44px rgba(7,15,31,.16);
+  --wv-shadow-focus: 0 0 0 4px rgba(0,102,255,.16);
+  --wv-size-control: 44px;
+  --wv-size-control-small: 36px;
+  --wv-size-icon: 24px;
+  --wv-size-icon-small: 20px;
+  --wv-size-container: 1200px;
+  --wv-size-measure: 68ch;
+  --wv-z-base: 0;
+  --wv-z-sticky: 100;
+  --wv-z-overlay: 200;
+  --wv-z-modal: 300;
+  --wv-z-toast: 400;
+  /* motion */
+  --wv-duration-control: 120ms;
+  --wv-duration-panel: 200ms;
+  --wv-duration-page: 320ms;
+  --wv-duration-scene: 480ms;
+  --wv-duration-scene-out: 280ms;
+  --wv-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --wv-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --wv-distance: 8px;
+  /* gradients and grain: the only ones */
+  --wv-gradient-stamp-pad: linear-gradient(165deg in oklab, #357eff 0%, #0066ff 42%, #0047b8 100%);
+  --wv-grain-stamp-pad: 0.28;
+  --wv-gradient-registry: radial-gradient(farthest-corner at 28% 16% in oklab, #003188 0%, #001f60 52%, #070f1f 100%);
+  --wv-grain-registry: 0.32;
+  --wv-gradient-bond-paper: linear-gradient(170deg in oklab, #f4f7fe 0%, #e0ecff 58%, #c2d9ff 100%);
+  --wv-grain-bond-paper: 0.22;
+  --wv-gradient-file-light: radial-gradient(ellipse 56% 56% at 84% 82% in oklab, #f6daaa 0%, #f6daaa00 100%), radial-gradient(ellipse 62% 62% at 16% 20% in oklab, #c2d9ff 0%, #c2d9ff00 100%), #f4f7fe;
+  --wv-grain-file-light: 0.26;
+  --wv-grain: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIj48ZmlsdGVyIGlkPSJnIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iMC45IiBudW1PY3RhdmVzPSIyIiBzZWVkPSIyMjkxIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdHlwZT0ibWF0cml4IiB2YWx1ZXM9IjAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDEuMTUgLS4xIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSI0MDAiIGZpbHRlcj0idXJsKCNnKSIvPjwvc3ZnPg==");
+  /* the names the brand files use; same values */
+  --vet-blue: var(--wv-blue);
+  --ink: var(--wv-ink);
+  --bond: var(--wv-bond);
+  --registry: var(--wv-registry);
+  --carbon: var(--wv-carbon);
+  --manila: var(--wv-manila);
+  --brand: var(--wv-blue);
+  --ground: var(--wv-bond);
+  --on-brand: var(--wv-bond);
+  --font-display: var(--wv-font-display);
+  --font-text: var(--wv-font-text);
+  --weight-display: 800;
+  --weight-text: 400;
+  --grain: var(--wv-grain);
+  --gradient-stamp-pad: var(--wv-gradient-stamp-pad);
+  --gradient-registry: var(--wv-gradient-registry);
+  --gradient-bond-paper: var(--wv-gradient-bond-paper);
+  --gradient-file-light: var(--wv-gradient-file-light);
+  /* theme: what a colour is for. Components use only these. */
+  --wv-bg: var(--wv-bond);
+  --wv-surface: var(--wv-white);
+  --wv-surface-sunken: var(--wv-mat);
+  --wv-surface-tint: var(--wv-carbon);
+  --wv-surface-selected: var(--wv-blue-wash);
+  --wv-text: var(--wv-ink);
+  --wv-text-secondary: var(--wv-registry);
+  --wv-text-muted: var(--wv-slate);
+  --wv-text-on-action: var(--wv-white);
+  --wv-text-link: var(--wv-blue);
+  --wv-text-danger: var(--wv-status-failed);
+  --wv-border: var(--wv-slate-soft);
+  --wv-border-control: var(--wv-slate-line);
+  --wv-border-strong: var(--wv-registry);
+  --wv-action: var(--wv-blue);
+  --wv-action-hover: var(--wv-blue-hover);
+  --wv-action-pressed: var(--wv-blue-pressed);
+  --wv-commit: var(--wv-ink);
+  --wv-text-on-commit: var(--wv-bond);
+  --wv-disabled: var(--wv-slate-wash);
+  --wv-text-disabled: var(--wv-slate-line);
+  --wv-focus: var(--wv-blue);
+  --wv-plate: var(--wv-registry);
+  --wv-text-on-plate: var(--wv-bond);
+}
+/* Dark theme: proposed. Set data-theme="dark" or class "dark" on <html>. */
+[data-theme="dark"], .dark {
+  --wv-bg: var(--wv-coal);
+  --wv-surface: var(--wv-night);
+  --wv-surface-sunken: var(--wv-coal);
+  --wv-surface-tint: var(--wv-registry);
+  --wv-surface-selected: var(--wv-registry);
+  --wv-text: var(--wv-bond);
+  --wv-text-secondary: var(--wv-carbon);
+  --wv-text-muted: var(--wv-mist);
+  --wv-text-on-action: var(--wv-white);
+  --wv-text-link: var(--wv-blue-soft);
+  --wv-text-danger: var(--wv-status-failed-on-dark);
+  --wv-border: var(--wv-night-line);
+  --wv-border-control: var(--wv-mist);
+  --wv-border-strong: var(--wv-carbon);
+  --wv-action: var(--wv-blue);
+  --wv-action-hover: var(--wv-blue-hover);
+  --wv-action-pressed: var(--wv-blue-pressed);
+  --wv-commit: var(--wv-bond);
+  --wv-text-on-commit: var(--wv-ink);
+  --wv-disabled: var(--wv-night);
+  --wv-text-disabled: var(--wv-night-line);
+  --wv-focus: var(--wv-blue-soft);
+  --wv-plate: var(--wv-registry);
+  --wv-text-on-plate: var(--wv-bond);
+}
+@media (prefers-reduced-motion: reduce) { :root { --wv-duration-control: 0ms; --wv-duration-panel: 0ms; --wv-duration-page: 0ms; --wv-distance: 0px; } }
