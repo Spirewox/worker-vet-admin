@@ -46,30 +46,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   };
 
   const SidebarBody = (
-    <div className="flex flex-col h-full bg-white border-r border-border w-64">
-      {/* Brand */}
-      <div className="h-16 flex items-center px-5 border-b border-border shrink-0">
-        <Logo markClass="w-7 h-7" textClass="text-base" sub="Admin" />
+    <div className="flex flex-col h-full w-64 gap-5 bg-white border-r border-border px-3 py-5">
+      {/* Brand: the logo alone, on the margin */}
+      <div className="flex items-start px-3 pt-1 shrink-0">
+        <Logo markClass="w-7 h-7" textClass="text-base" />
         <button
           onClick={() => setMobileOpen(false)}
           className="md:hidden ml-auto text-muted-foreground hover:text-foreground-secondary"
+          aria-label="Close menu"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto p-3">
-        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Admin</p>
-        <div className="space-y-1">
+      <nav className="flex-1 overflow-y-auto" aria-label="Admin">
+        <p className="px-3 pb-2 text-label tracking-label font-semibold uppercase text-muted-foreground">Admin</p>
+        <div className="flex flex-col gap-0.5">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.path}
               onClick={() => go(item.path)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-control border-l-2 text-sm font-medium transition-colors ${
+              aria-current={isActive(item.path) ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 min-h-11 px-3 rounded-control text-[15px] font-semibold transition-colors ${
                 isActive(item.path)
-                  ? 'border-primary bg-accent text-accent-foreground'
-                  : 'border-transparent text-foreground-secondary hover:bg-muted hover:text-foreground'
+                  ? 'bg-accent text-foreground shadow-[inset_3px_0_0_var(--wv-action)]'
+                  : 'text-foreground-secondary hover:bg-muted hover:text-foreground'
               }`}
             >
               {item.icon}
@@ -79,25 +81,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         </div>
       </nav>
 
-      {/* Footer */}
-      <div className="p-3 border-t border-border shrink-0">
-        <div className="flex items-center gap-3 px-2 py-1.5">
+      {/* Foot: who is signed in, and the way out */}
+      <div className="mt-auto border-t border-border pt-3 px-1 shrink-0">
+        <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm shrink-0">
             AD
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold text-foreground truncate">Administrator</p>
-            <p className="text-[11px] text-muted-foreground truncate">Full access</p>
+            <p className="text-xs text-muted-foreground truncate">Full access</p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onLogout}
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut className="w-4 h-4" />
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onLogout}
-          className="w-full justify-start text-muted-foreground hover:text-foreground mt-1"
-        >
-          <LogOut className="w-4 h-4" /> Logout
-        </Button>
       </div>
     </div>
   );
