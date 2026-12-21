@@ -39,7 +39,7 @@ export const CandidatePerformanceDetail = ({
         </div>
 
         <div className="p-6 space-y-6">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Stat label="Assessments" value={`${skills?.total_assessments ?? 0}`} />
             <Stat label="Pass Rate" value={`${skills?.pass_rate ?? 0}%`} valueClass="text-(--wv-status-passed)" />
             <Stat label="Avg Score" value={`${skills?.avg_score ?? 0}%`} valueClass="text-primary" />
@@ -68,8 +68,8 @@ export const CandidatePerformanceDetail = ({
             <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
               <Briefcase className="w-4 h-4" /> Assessment History &amp; Breakdown
             </h4>
-            <div className="border rounded-lg overflow-hidden">
-              <table className="w-full text-sm text-left">
+            <div className="border rounded-lg overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm text-left">
                 <thead className="bg-background text-muted-foreground font-medium">
                   <tr>
                     <th className="px-4 py-2.5">Date</th>

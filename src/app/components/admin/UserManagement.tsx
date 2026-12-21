@@ -222,7 +222,7 @@ const UserManagementModule: React.FC = () => {
 
       {/* Performance Modal */}
       {(selectedUser?._id && !assessmentHistoryLoading && !candidateSkillsLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4" onClick={() => setSelectedUser(() => ({} as CandidateAct))}>
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
                 <div className="p-6 border-b border-border flex justify-between items-center bg-background/50">
                     <div className="flex items-center gap-4">
@@ -296,8 +296,8 @@ const UserManagementModule: React.FC = () => {
                         <h4 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
                             <Briefcase className="w-4 h-4" /> Assessment History
                         </h4>
-                        <div className="border rounded-lg overflow-hidden">
-                            <table className="w-full text-sm text-left">
+                        <div className="border rounded-lg overflow-x-auto">
+                            <table className="w-full min-w-[560px] text-sm text-left">
                                 <thead className="bg-background text-muted-foreground font-medium">
                                     <tr>
                                         <th className="px-4 py-3">Date</th>

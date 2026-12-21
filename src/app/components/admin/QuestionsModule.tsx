@@ -512,7 +512,7 @@ const QuestionsModule = () => {
   if (!selectedDept) {
     // Overview Mode: Grid of Departments
     return (
-      <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6">
            <div>
               <h2 className="text-2xl font-bold tracking-tight text-foreground">Question bank.</h2>
@@ -624,7 +624,7 @@ const QuestionsModule = () => {
 
   // Detail Mode: Question List
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
           <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">

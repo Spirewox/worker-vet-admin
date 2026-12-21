@@ -447,7 +447,7 @@ const JobsModule = () => {
 
             {selectedApplicantsJob?._id && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4"
                     onClick={() => setSelectedApplicantsJob(null)}
                 >
                     <div
@@ -574,7 +574,7 @@ const JobsModule = () => {
 
             {/* Delete confirmation */}
             {jobToDelete && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => !isDeleting && setJobToDelete(null)}>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4" onClick={() => !isDeleting && setJobToDelete(null)}>
                     <div className="bg-white rounded-xl shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
                         <div className="p-6">
                             <div className="flex items-start gap-4">

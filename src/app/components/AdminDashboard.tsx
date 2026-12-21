@@ -126,18 +126,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       {/* Main column */}
       <div className="md:pl-64 min-w-0">
         {/* Mobile top bar */}
-        <header className="md:hidden h-14 bg-white/80 backdrop-blur-xl border-b border-border text-foreground flex items-center justify-between px-4 sticky top-0 z-20">
-          <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground">
+        <header className="md:hidden h-14 bg-white/80 backdrop-blur-xl border-b border-border text-foreground flex items-center gap-3 px-4 sticky top-0 z-20">
+          <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground" aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
           <Logo markClass="w-6 h-6" textClass="text-sm" />
-          <button onClick={onLogout} className="text-muted-foreground hover:text-foreground">
+          <button onClick={onLogout} className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Log out">
             <LogOut className="w-5 h-5" />
           </button>
         </header>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="">
             <Outlet />
             <p className="mt-10 flex items-center justify-between gap-4 border-t border-border pt-3 text-label tracking-label uppercase font-semibold text-muted-foreground">
               <span>Workervet admin</span>

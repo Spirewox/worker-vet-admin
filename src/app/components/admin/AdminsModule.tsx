@@ -117,7 +117,7 @@ const AdminsModule = () => {
       {/* Invite Modal */}
       {showInvite && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-commit/50 backdrop-blur-sm p-4"
           onClick={() => setShowInvite(false)}
         >
           <div
