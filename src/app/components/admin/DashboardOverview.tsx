@@ -44,7 +44,7 @@ const DashboardOverviewModule: React.FC = () => {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
         <StatCard title="Total candidates" value={metric?.totalCandidates ?? 0} description="Registered users" trend={metric?.totalCandidatesMoM != null ? `${metric.totalCandidatesMoM}% more than last month` : undefined} plate />
         <StatCard title="Tests taken" value={metric?.assessmentsTaken ?? 0} description="Completed tests" />
         <StatCard title="Average pass rate" value={`${metric?.avgPassRate ?? 0}%`} description="Across all departments" trend={metric?.passRateMoM != null ? `${Math.abs(metric.passRateMoM)}% ${(metric.passRateMoM ?? 0) >= 0 ? "more" : "less"} than last month` : undefined} />
@@ -52,7 +52,7 @@ const DashboardOverviewModule: React.FC = () => {
       </div>
 
       {/* Revenue KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
         <StatCard title="Total revenue" value={formatNaira(revenue?.total)} description="All payments" trend={revenue?.totalMoM != null ? `${revenue.totalMoM}% more than last month` : undefined} plate />
         <StatCard title="Training sales" value={formatNaira(revenue?.training)} description="Course purchases" />
         <StatCard title="Certificate sales" value={formatNaira(revenue?.certificate)} description="Certificates issued" />
@@ -60,8 +60,8 @@ const DashboardOverviewModule: React.FC = () => {
       </div>
 
       {/* Tests taken + revenue mix */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-8">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Tests taken</CardTitle>
             <CardDescription>By month.</CardDescription>
@@ -111,8 +111,8 @@ const DashboardOverviewModule: React.FC = () => {
       </div>
 
       {/* Department bar + Skill radar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-8">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Pass rate by department</CardTitle>
             <CardDescription>Share of tests passed.</CardDescription>
@@ -168,8 +168,8 @@ const DashboardOverviewModule: React.FC = () => {
       </div>
 
       {/* Funnel + Recent activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-8">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>From sign-up to hire</CardTitle>
             <CardDescription>Each stage, as a share of sign-ups.</CardDescription>

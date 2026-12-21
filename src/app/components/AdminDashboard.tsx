@@ -52,7 +52,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         <Logo markClass="w-7 h-7" textClass="text-base" />
         <button
           onClick={() => setMobileOpen(false)}
-          className="md:hidden ml-auto text-muted-foreground hover:text-foreground-secondary"
+          className="lg:hidden ml-auto text-muted-foreground hover:text-foreground-secondary"
           aria-label="Close menu"
         >
           <X className="w-5 h-5" />
@@ -109,13 +109,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
       {/* Desktop sidebar (fixed) */}
-      <aside className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 md:z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30">
         {SidebarBody}
       </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-commit/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 z-50 animate-in slide-in-from-left duration-200">
             {SidebarBody}
@@ -124,9 +124,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       )}
 
       {/* Main column */}
-      <div className="md:pl-64 min-w-0">
+      <div className="lg:pl-64 min-w-0">
         {/* Mobile top bar */}
-        <header className="md:hidden h-14 bg-white/80 backdrop-blur-xl border-b border-border text-foreground flex items-center gap-3 px-4 sticky top-0 z-20">
+        <header className="lg:hidden h-14 bg-white/80 backdrop-blur-xl border-b border-border text-foreground flex items-center gap-3 px-4 sticky top-0 z-20">
           <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground" aria-label="Open menu">
             <Menu className="w-5 h-5" />
           </button>
