@@ -7,6 +7,8 @@ import { useJobs } from "../../hooks/useJobs";
 import type { Interview, JobRef, Person } from "../../interface/hiring.interface";
 import { toDay } from "../../lib/dateRange";
 import { dayOf, interviewLink, invitation, stageOf, timeOf } from "../../lib/hiring";
+import { signInLink } from "../../lib/jobLink";
+import { fullPhone } from "../../lib/phone";
 import { Dropdown } from "../brand/Dropdown";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
@@ -73,8 +75,8 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
 
   const about = !interview ? "invite" : moved ? "moved" : place !== interview.place && d.held === "link" ? "link" : "invite";
   const message = invitation({
-    candidate: { full_name: who?.full_name ?? "" }, job, starts_at: (starts ?? new Date()).toISOString(), minutes: d.minutes, held: d.held, place,
-    interviewer: d.interviewer.trim(), extra: d.extra, call_number: d.call.trim(),
+    candidate: { full_name: who?.full_name ?? "", phone: who?.phone }, job, starts_at: (starts ?? new Date()).toISOString(), minutes: d.minutes, held: d.held, place,
+    interviewer: d.interviewer.trim(), extra: d.extra, call_number: d.call.trim(), sign_in: signInLink,
   }, about);
 
   const save = () => {
@@ -100,7 +102,7 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
             {who && starts ? <><p className="font-semibold break-words">{message.subject}</p><p className="mt-3 text-foreground-secondary whitespace-pre-line break-words">{message.body}</p></>
               : <p className="text-muted-foreground">Choose {who ? "the day and time" : "a candidate, a day and a time"} to see the message.</p>}
           </div>
-          <p className="text-sm text-muted-foreground">Once it is saved you can also call them, or send the same words on WhatsApp.</p>
+          <p className="text-sm text-muted-foreground">{who && !fullPhone(who.phone) ? "There is no number to call them on, so the message asks for one." : "Once it is saved you can also call them, or send the same words on WhatsApp."}</p>
         </div>
       )}>
       {choose && <Field label="Candidate" id="iv-who" problem={problems.candidate}><PersonPicker id="iv-who" people={found?.data ?? []} value={d.candidate} onChange={(candidate) => set({ candidate })} /></Field>}

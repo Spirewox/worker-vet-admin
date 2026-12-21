@@ -9,6 +9,7 @@ The Workervet team, for every employer. Employers do not sign in. Most candidate
 ## Interviews
 - **The invitation** reaches the candidate by email. HR also calls, and may send a WhatsApp message, outside the system. These are ways to invite, never kinds of interview.
 - **The interview** is held on a link that the admin adds and the candidate gets by email. It can be added later: the invitation then says that the link will follow, the list says "No link yet", and saving the link emails it. An address can be given in place of a link.
+- A candidate with no phone number that can be called is asked for one in the email: sign in and add it, or give it by phone or in a reply. The candidate app asks too. The number sent at sign-up (`phone` on `POST users/candidate`) and in the profile (`PATCH users/candidate/profile`) must reach the `phone` that the admin app reads.
 - HR writes down what the candidate said: coming, wants another time, not coming, or no answer, with the way they were reached. Each contact is kept. A candidate who does sign in can answer there too.
 - Moving an interview sets the answer back to waiting and emails the new time.
 - Afterwards: whether they came, notes, a rating for each trait, and a decision (hire, second interview, not taken on, not decided).

@@ -42,6 +42,15 @@ test("moved and link-added emails say what changed", () => {
   assert.match(invitation(base, "cancelled").body, /cancelled/i);
   assert.doesNotMatch(invitation(base, "cancelled").body, /meet\.google/);
 });
+test("someone we cannot call is asked for a number, and nobody else is", () => {
+  const ask = (phone?: string, more = {}, about: "invite" | "cancelled" = "invite") =>
+    invitation({ ...base, sign_in: "https://site.example/login", ...more, candidate: { full_name: "Ada Obi", phone } }, about).body;
+  for (const none of [undefined, "", "  "]) assert.match(ask(none), /do not have a phone number for you\. Sign in at https:\/\/site\.example\/login and add it, or call 0800 000 0000/);
+  assert.match(ask("0803 000"), /is not whole\. Sign in at \S+ and correct it/);
+  assert.match(ask("", { call_number: "" }), /or send it in a reply to this message/);
+  assert.doesNotMatch(ask("0803 000 0001"), /phone number/);
+  assert.doesNotMatch(ask("", {}, "cancelled"), /phone number/);
+});
 test("a passed interview with nothing recorded waits for its outcome", () => {
   const now = new Date(base.starts_at).getTime();
   const i = { starts_at: base.starts_at, minutes: 30, status: "scheduled" as const };

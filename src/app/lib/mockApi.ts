@@ -127,7 +127,7 @@ const candidatesRes = {
   data: [
     { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", target_department: "Patient care", cv: CV.ada, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
     { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 800 000 0002", target_department: "Operations", cv: CV.chidi, recent_activity: { department_name: "Operations", result: "pass", submitted_at: "2026-06-11T16:30:00Z" } },
-    { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 800 000 0003", target_department: "Patient care", cv: null, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T10:00:00Z" } },
+    { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "", target_department: "Patient care", cv: null, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T10:00:00Z" } },
     { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", target_department: "Patient care", cv: CV.femi, recent_activity: { department_name: "Patient care", result: "fail", submitted_at: "2026-06-10T09:00:00Z" } },
   ],
   meta: { page: 1, limit: 20, total: 4, totalPages: 1, search: null },
@@ -336,7 +336,7 @@ const talents = [
     top_skills: [{ skill_name: "Integrity", percentage: 82 }, { skill_name: "Professionalism", percentage: 78 }],
   },
   {
-    _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 800 000 0003", cv: null,
+    _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "", cv: null,
     certified_departments: [
       { department_id: "dept-care", department_name: "Patient care", score: 84, date: "2026-06-08T10:00:00Z" },
       { department_id: "dept-admin", department_name: "Administration", score: 79, date: "2026-05-30T10:00:00Z" },

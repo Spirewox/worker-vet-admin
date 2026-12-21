@@ -40,7 +40,9 @@ export const dayOf = (iso: string) => day(new Date(iso));
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 type Invited = Pick<Interview, "starts_at" | "minutes" | "held" | "place" | "interviewer"> & {
-  candidate: { full_name: string }; job?: { job_title: string; employer_name?: string } | null; extra?: string; call_number?: string;
+  candidate: { full_name: string; phone?: string }; job?: { job_title: string; employer_name?: string } | null; extra?: string; call_number?: string;
+  /** Where the candidate signs in. Given, anyone without a number that can be called is asked to add one there. */
+  sign_in?: string;
 };
 /** The words sent to the candidate, by email and by WhatsApp alike. */
 export const invitation = (i: Invited, about: "invite" | "moved" | "link" | "cancelled" = "invite") => {
@@ -59,6 +61,9 @@ export const invitation = (i: Invited, about: "invite" | "moved" | "link" | "can
   }[about];
   const where = i.held === "address" ? `Address: ${i.place}` : i.place ? `Link: ${i.place}` : "We will send you the link before the day.";
   const how = i.held === "link" && i.place ? "\n\nAt the time of the interview, open the link on your phone or computer." : "";
+  const phone = i.candidate.phone?.trim();
+  const askPhone = i.sign_in && !fullPhone(phone)
+    && `${phone ? "The phone number we have for you is not whole" : "We do not have a phone number for you"}. Sign in at ${i.sign_in} and ${phone ? "correct" : "add"} it, or ${i.call_number ? `call ${i.call_number} and tell us` : "send it in a reply to this message"}, so that we can reach you about your interview.`;
   return {
     subject: lead.subject,
     body: [
@@ -67,6 +72,7 @@ export const invitation = (i: Invited, about: "invite" | "moved" | "link" | "can
       [`Day: ${dayOf(i.starts_at)}`, `Time: ${timeOf(i.starts_at)}, for about ${i.minutes} minutes`, where, i.interviewer && `You will meet: ${i.interviewer}`].filter(Boolean).join("\n") + how,
       i.extra?.trim(),
       `If the time does not suit you, ${contact}.`,
+      askPhone,
       "Workervet",
     ].filter(Boolean).join("\n\n"),
   };
