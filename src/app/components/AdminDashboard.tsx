@@ -25,6 +25,8 @@ const NAV: NavGroup[] = [
     items: [
       { path: '/admin/users', label: 'Candidates', icon: 'team' },
       { path: '/admin/jobs', label: 'Jobs', icon: 'jobs' },
+      { path: '/admin/interviews', label: 'Interviews', icon: 'calendar' },
+      { path: '/admin/employees', label: 'Employees', icon: 'company' },
       { path: '/admin/questions', label: 'Questions', icon: 'test' },
     ],
   },

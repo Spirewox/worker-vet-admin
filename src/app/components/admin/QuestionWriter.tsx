@@ -7,11 +7,11 @@ import { useConfirm } from "../brand/Confirm";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Input } from "../ui/input";
-import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { axiosPatch, axiosPost } from "../../lib/api";
 import type { Question } from "../../interface/question.interface";
 import type { Department, Skill } from "../../interface/settings.interface";
+import { Field } from "./Form";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 const SECONDS = { least: 10, most: 300 };
@@ -229,11 +229,3 @@ export const QuestionWriter = ({ question, department, departments, skills, onCl
     </div>
   );
 };
-
-const Field = ({ label, id, hint, problem, children }: { label: string; id: string; hint?: string; problem?: string; children: React.ReactNode }) => (
-  <div className="space-y-2" data-problem={problem ? "" : undefined}>
-    <Label htmlFor={id}>{label}</Label>
-    {children}
-    {(problem || hint) && <p id={`${id}-note`} role={problem ? "alert" : undefined} className={`text-sm ${problem ? "text-destructive" : "text-muted-foreground"}`}>{problem || hint}</p>}
-  </div>
-);

@@ -11,6 +11,9 @@ import AnalyticsModule from './components/admin/AnalyticsModule';
 import UserManagementModule from './components/admin/UserManagement';
 import QuestionsModule from './components/admin/QuestionsModule';
 import JobsModule from './components/admin/JobsModule';
+import InterviewsModule from './components/admin/InterviewsModule';
+import EmployeesModule from './components/admin/EmployeesModule';
+import EmployeeRecord from './components/admin/EmployeeRecord';
 import SettingsModule from './components/admin/SettingsModule';
 import CertificatesModule from './components/admin/CertificatesModule';
 import PaymentsModule from './components/admin/PaymentsModule';
@@ -55,6 +58,9 @@ function AppContent() {
         <Route path="users" element={<UserManagementModule />} />
         <Route path="questions" element={<QuestionsModule />} />
         <Route path="jobs" element={<JobsModule />} />
+        <Route path="interviews" element={<InterviewsModule />} />
+        <Route path="employees" element={<EmployeesModule />} />
+        <Route path="employees/:id" element={<EmployeeRecord />} />
         <Route path="training" element={<Suspense fallback={<Loader label="Opening training" />}><TrainingModule /></Suspense>} />
         <Route path="certificates" element={<CertificatesModule />} />
         <Route path="payments" element={<PaymentsModule />} />

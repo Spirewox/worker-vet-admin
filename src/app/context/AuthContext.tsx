@@ -31,6 +31,8 @@ export interface IUser {
     url: string;
   } | null;
   status ?: ValidUserStatus
+  /** What an admin may do. Without it, nothing kept for super admins is shown. */
+  admin_role ?: "super_admin" | "admin" | "editor" | "viewer"
   target_department ?: string
     
 }

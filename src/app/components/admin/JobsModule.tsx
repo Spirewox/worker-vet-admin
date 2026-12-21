@@ -29,6 +29,7 @@ import { adFromJob } from "../../lib/jobAd";
 import { formatDate } from "../../lib/format";
 import { jobLink } from "../../lib/jobLink";
 import { CandidateRecord, type RecordOf, type RecordPane } from "./CandidateRecord";
+import { HiringFlow, type HiringStep } from "./HiringFlow";
 import { JobAdCanvas, JobAdDialog } from "./JobAdDialog";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
@@ -48,6 +49,7 @@ const JobsModule = () => {
     const confirm = useConfirm();
     const [adJob, setAdJob] = useState<IJob | null>(null);
     const [record, setRecord] = useState<{ of: RecordOf; start: RecordPane } | null>(null);
+    const [hiring, setHiring] = useState<HiringStep | null>(null);
 
     // Filters
     const [search, setSearch] = useState('');
@@ -79,7 +81,7 @@ const JobsModule = () => {
         { page: applicantsPage, limit: applicantLimit },
     )
 
-    const PIPELINE_STATUSES: ApplicationStatus[] = ["applied", "under_review", "shortlisted", "hired", "rejected"];
+    const PIPELINE_STATUSES: ApplicationStatus[] = ["applied", "under_review", "shortlisted", "interview", "hired", "rejected"];
     const handleUpdateApplicationStatus = async (applicationId: string, status: ApplicationStatus) => {
         try {
             await axiosPatch(`jobs/applications/${applicationId}/status`, { status }, true);
@@ -218,12 +220,6 @@ const JobsModule = () => {
             console.log(error);
             toast.error("The link was not copied. Try again.");
         }
-    };
-
-    const handleInviteApplicant = (candidate: { full_name: string; email: string }, jobTitle: string) => {
-        const subject = encodeURIComponent(`Interview Invitation - ${jobTitle}`);
-        const body = encodeURIComponent(`Dear ${candidate.full_name},\n\nThank you for applying for the ${jobTitle} role on Workervet. We would like to invite you for an interview to discuss your application further.\n\nPlease let us know your availability for the coming week.\n\nBest regards,\nThe Hiring Team`);
-        window.location.href = `mailto:${candidate.email}?subject=${subject}&body=${body}`;
     };
 
     return (
@@ -468,7 +464,9 @@ const JobsModule = () => {
                             <ul className="divide-y divide-border border-y border-border">
                                 {applicantsData.data.map((application) => {
                                     const who = application.applicant;
-                                    const open = (start: RecordPane) => setRecord({ of: { ...who, job: { _id: selectedApplicantsJob._id!, job_title: selectedApplicantsJob.job_title } }, start });
+                                    const forJob = { _id: selectedApplicantsJob._id!, job_title: selectedApplicantsJob.job_title, employer_name: selectedApplicantsJob.employer_name };
+                                    const invite = () => setHiring({ step: 'invite', candidate: who, job: forJob });
+                                    const open = (start: RecordPane) => setRecord({ of: { ...who, job: forJob }, start });
                                     return (
                                         <li key={application._id} className="py-5 flex flex-col lg:flex-row lg:items-center gap-4">
                                             <div className="min-w-0 flex-1">
@@ -484,12 +482,12 @@ const JobsModule = () => {
                                                     className="w-44!"
                                                     label={`Stage for ${who.full_name}`}
                                                     value={application.status ?? 'applied'}
-                                                    onChange={(v) => handleUpdateApplicationStatus(application._id, v)}
-                                                    options={PIPELINE_STATUSES.map((v) => ({ value: v, label: STAGE[v] }))}
+                                                    onChange={(v) => (v === 'interview' ? invite() : v === 'hired' ? setHiring({ step: 'hire', candidate: who, job: forJob }) : handleUpdateApplicationStatus(application._id, v))}
+                                                    options={PIPELINE_STATUSES.map((v) => ({ value: v, label: STAGE[v], hint: v === 'interview' ? 'Opens the invitation' : v === 'hired' ? 'Opens their employee record' : undefined }))}
                                                 />
                                                 {who.cv?.filename && <Button variant="outline" onClick={() => open("cv")}><FileText className="w-4 h-4" /> Open CV</Button>}
                                                 <Button variant="outline" onClick={() => open("analysis")}>View record</Button>
-                                                <Button variant="outline" size="icon" aria-label={`Invite ${who.full_name}`} title="Invite" onClick={() => handleInviteApplicant(who, selectedApplicantsJob.job_title)}><Send className="w-4 h-4" /></Button>
+                                                <Button variant="outline" size="icon" aria-label={`Invite ${who.full_name}`} title="Invite" onClick={invite}><Send className="w-4 h-4" /></Button>
                                             </div>
                                         </li>
                                     );
@@ -513,6 +511,7 @@ const JobsModule = () => {
                 </Dialog>
             )}
 
+            {hiring && <HiringFlow start={hiring} onClose={() => setHiring(null)} />}
             {record && <CandidateRecord of={record.of} start={record.start} onClose={() => setRecord(null)} />}
             {adJob && <JobAdDialog job={adJob} onClose={() => setAdJob(null)} />}
         </div>
@@ -566,7 +565,7 @@ const JobActions = ({ job, onApplicants, onCopy, onEdit, onDelete, onAd, wide }:
 };
 
 const STAGE: Record<ApplicationStatus, string> = {
-    applied: "Applied", under_review: "Under review", shortlisted: "Shortlisted", hired: "Hired", rejected: "Not taken on",
+    applied: "Applied", under_review: "Under review", shortlisted: "Shortlisted", interview: "Interview", hired: "Hired", rejected: "Not taken on",
 };
 
 /** The illustrated icons a listing can wear. One is suggested from the title. */

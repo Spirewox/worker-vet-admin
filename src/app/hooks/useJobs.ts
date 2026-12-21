@@ -18,6 +18,7 @@ export type ApplicationStatus =
   | "applied"
   | "under_review"
   | "shortlisted"
+  | "interview"
   | "hired"
   | "rejected";
 

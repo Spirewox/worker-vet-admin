@@ -54,6 +54,7 @@ const drawn: Record<string, string> = {
   waiting: '<path d="M12 3.500a8.500 8.500 0 1 1-8.500 8.500"/>',
   table: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M3.500 9.500h17M3.500 14.500h17M9.500 9.500v10"/>',
   cards: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  phone: '<path d="M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A16 16 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>',
   // For the course editor.
   bold: '<path d="M7 4.500h6a3.750 3.750 0 0 1 0 7.500H7zM7 12h7a3.750 3.750 0 0 1 0 7.500H7z"/>',
   italic: '<path d="M10 4.500h7M7 19.500h7M14 4.500l-4 15"/>',

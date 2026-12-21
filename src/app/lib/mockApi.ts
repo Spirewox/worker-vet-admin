@@ -7,6 +7,7 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import type { CandidateAnalysis, CandidateRecordInput, CourseDraft, CourseDraftInput } from "../interface/ai.interface";
 import type { CandidateProfile } from "../interface/profile.interface";
 import type { RichNode } from "../components/brand/RichContent";
+import { createHiring } from "./mockHiring";
 import { resolveSeries } from "./mockSeries";
 import { requirementPoints } from "./requirements";
 import cvAda from "./sample/cv-ada.pdf?url";
@@ -33,6 +34,7 @@ const adminUser = {
   email: "admin@workervet.com",
   phone: "+234 800 000 0000",
   role: "admin",
+  admin_role: "super_admin",
   status: "active",
 };
 
@@ -123,10 +125,10 @@ const assessmentConfig = { pass_mark: 70, time_limit: 600, max_attempts: 3, reta
 
 const candidatesRes = {
   data: [
-    { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", target_department: "Patient care", cv: CV.ada, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
-    { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 802", target_department: "Operations", cv: CV.chidi, recent_activity: { department_name: "Operations", result: "pass", submitted_at: "2026-06-11T16:30:00Z" } },
-    { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 803", target_department: "Patient care", cv: null, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T10:00:00Z" } },
-    { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 804", target_department: "Patient care", cv: CV.femi, recent_activity: { department_name: "Patient care", result: "fail", submitted_at: "2026-06-10T09:00:00Z" } },
+    { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", target_department: "Patient care", cv: CV.ada, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
+    { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 800 000 0002", target_department: "Operations", cv: CV.chidi, recent_activity: { department_name: "Operations", result: "pass", submitted_at: "2026-06-11T16:30:00Z" } },
+    { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 800 000 0003", target_department: "Patient care", cv: null, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T10:00:00Z" } },
+    { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", target_department: "Patient care", cv: CV.femi, recent_activity: { department_name: "Patient care", result: "fail", submitted_at: "2026-06-10T09:00:00Z" } },
   ],
   meta: { page: 1, limit: 20, total: 4, totalPages: 1, search: null },
 };
@@ -175,7 +177,7 @@ const people: Record<string, SamplePerson> = {
     ],
     courses: [{ _id: "k1", trait: "Ethics", title: "Workplace ethics", score: 100, completed_at: "2026-06-02T15:00:00Z" }],
     profile: {
-      headline: "Care assistant with four years in residential and home care", about: "I keep written handover notes for every shift and enjoy showing new starters the work.", phone: "+234 801", location: "Lagos", linkedin: "https://www.linkedin.com/in/example", links: [],
+      headline: "Care assistant with four years in residential and home care", about: "I keep written handover notes for every shift and enjoy showing new starters the work.", phone: "+234 800 000 0001", location: "Lagos", linkedin: "https://www.linkedin.com/in/example", links: [],
       experience: [
         { role: "Care assistant", employer: "Sample Residential Home", from: "March 2023", to: "now", summary: "Personal care and medicine rounds for twelve residents on each shift." },
         { role: "Home carer", employer: "Sample Home Care", from: "January 2021", to: "August 2022", summary: "Six home visits a day." },
@@ -188,7 +190,7 @@ const people: Record<string, SamplePerson> = {
     tests: [{ date: "2026-06-11T16:30:00Z", job_name: "Operations coordinator", department_name: "Operations", score: "8/10", percentage: 76, result: "pass", skills: marks(["Trust", 71], ["Integrity", 82], ["Communication", 64], ["Professionalism", 78]) }],
     applications: [{ _id: "h3", job_title: "Operations coordinator", employer_name: "Sample Wholesale Store", status: "under_review", applied_at: "2026-06-11T17:00:00Z" }],
     courses: [{ _id: "k2", trait: "Communication", title: "Clear communication", score: 80, completed_at: "2026-06-11T18:00:00Z" }],
-    profile: { headline: "Operations coordinator", about: "", phone: "+234 802", location: "Abuja", linkedin: "", links: [], experience: [{ role: "Operations coordinator", employer: "Sample Wholesale Store", from: "June 2022", to: "now", summary: "Plans the daily delivery schedule for four drivers." }], education: [], cv: CV.chidi },
+    profile: { headline: "Operations coordinator", about: "", phone: "+234 800 000 0002", location: "Abuja", linkedin: "", links: [], experience: [{ role: "Operations coordinator", employer: "Sample Wholesale Store", from: "June 2022", to: "now", summary: "Plans the daily delivery schedule for four drivers." }], education: [], cv: CV.chidi },
   },
   u3: {
     traits: [["Trust", 83], ["Integrity", 80], ["Ethics", 79], ["Communication", 86], ["Professionalism", 77]],
@@ -205,6 +207,11 @@ const people: Record<string, SamplePerson> = {
     courses: [], profile: null,
   },
 };
+// The two sample employees, who are no longer on the list of candidates.
+Object.assign(people, {
+  s1: { traits: [["Trust", 83], ["Integrity", 80], ["Ethics", 79], ["Communication", 71], ["Professionalism", 77]], tests: [{ date: "2025-10-02T10:00:00Z", job_name: "Care assistant", department_name: "Patient care", score: "8/10", percentage: 78, result: "pass", skills: marks(["Trust", 83], ["Communication", 71]) }], applications: [{ _id: "h5", job_title: "Care assistant", employer_name: "Sample Residential Home", status: "hired", applied_at: "2025-10-03T10:00:00Z" }], courses: [], profile: null },
+  s2: { traits: [["Trust", 72], ["Integrity", 70], ["Ethics", 74], ["Communication", 81]], tests: [{ date: "2025-08-02T10:00:00Z", job_name: "Stock clerk", department_name: "Operations", score: "7/10", percentage: 74, result: "pass", skills: marks(["Trust", 72], ["Integrity", 70], ["Ethics", 74], ["Communication", 81]) }], applications: [{ _id: "h6", job_title: "Stock clerk", employer_name: "Sample Wholesale Store", status: "hired", applied_at: "2025-08-03T10:00:00Z" }], courses: [], profile: null },
+} satisfies Record<string, SamplePerson>);
 const nameOf = (id: string) => candidatesRes.data.find((c) => c._id === id)?.full_name ?? "";
 const skillsOf = (id: string) => {
   const p = people[id] ?? people.u1;
@@ -317,19 +324,19 @@ const base64 = async (url: string) => {
 
 const talents = [
   {
-    _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", cv: CV.ada,
+    _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", cv: CV.ada,
     certified_departments: [{ department_id: "dept-care", department_name: "Patient care", score: 90, date: "2026-06-12T10:00:00Z" }],
     avg_score: 69, pass_rate: 50, assessments_taken: 2, last_active: "2026-06-12T10:00:00Z", shortlisted: true,
     top_skills: [{ skill_name: "Trust", percentage: 92 }, { skill_name: "Ethics", percentage: 90 }, { skill_name: "Communication", percentage: 88 }],
   },
   {
-    _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 802", cv: CV.chidi,
+    _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 800 000 0002", cv: CV.chidi,
     certified_departments: [{ department_id: "dept-ops", department_name: "Operations", score: 76, date: "2026-06-11T16:30:00Z" }],
     avg_score: 76, pass_rate: 100, assessments_taken: 1, last_active: "2026-06-11T16:30:00Z", shortlisted: false,
     top_skills: [{ skill_name: "Integrity", percentage: 82 }, { skill_name: "Professionalism", percentage: 78 }],
   },
   {
-    _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 803", cv: null,
+    _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "+234 800 000 0003", cv: null,
     certified_departments: [
       { department_id: "dept-care", department_name: "Patient care", score: 84, date: "2026-06-08T10:00:00Z" },
       { department_id: "dept-admin", department_name: "Administration", score: 79, date: "2026-05-30T10:00:00Z" },
@@ -368,8 +375,21 @@ const parse = (config: InternalAxiosRequestConfig) => {
   };
 };
 
+// Built on the first request, once every list it reads is there.
+let hiring: ReturnType<typeof createHiring> | undefined;
+const startHiring = () => createHiring({
+  person: (id) => { const c = candidatesRes.data.find((x) => x._id === id); return c && { _id: c._id, full_name: c.full_name, email: c.email, phone: c.phone }; },
+  job: (id) => { const j = jobsRes.data.find((x) => x._id === id); return j && { _id: j._id, job_title: j.job_title, employer_name: j.employer_name }; },
+  traits: (id) => (people[id]?.traits ?? []).map(([trait, percentage]) => ({ trait, percentage })),
+  setStage: (id, stage) => { for (const a of applicants) if ((a.applicant as { _id: string })._id === id) a.status = stage; },
+  log: (action, target) => { auditEntries.unshift({ _id: `a-${++made}`, actor: adminUser.full_name, action, target, created_at: new Date().toString() }); },
+  viewer: () => ({ name: adminUser.full_name, superAdmin: adminUser.admin_role === "super_admin" }),
+});
+
 const answer = (config: InternalAxiosRequestConfig) => {
   const { method, path, params } = parse(config);
+  const hired = (hiring ??= startHiring())(method, path, params, method === "get" ? {} : read(config));
+  if (hired !== undefined) return structuredClone(hired);
   return (method === "get" ? resolveSeries(path, params) : undefined) ?? recent(resolve(config));
 };
 
@@ -421,8 +441,8 @@ const store = (method: string, path: string, config: InternalAxiosRequestConfig)
 };
 
 const applicants: { _id: string; status: string; [key: string]: unknown }[] = [
-  { _id: "ap1", is_certified: true, status: "shortlisted", createdAt: "2026-06-10T10:00:00Z", applicant: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", cv: CV.ada, target_department: departments[0] } },
-  { _id: "ap2", is_certified: false, status: "applied", createdAt: "2026-06-11T10:00:00Z", applicant: { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 804", cv: CV.femi, target_department: departments[0] } },
+  { _id: "ap1", is_certified: true, status: "shortlisted", createdAt: "2026-06-10T10:00:00Z", applicant: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", cv: CV.ada, target_department: departments[0] } },
+  { _id: "ap2", is_certified: false, status: "applied", createdAt: "2026-06-11T10:00:00Z", applicant: { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", cv: CV.femi, target_department: departments[0] } },
 ];
 
 /** The answers that take time: the AI, and saving a picture. */

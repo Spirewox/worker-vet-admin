@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { FlatIcon, RotateCcw, Send, X, traitIcon } from "../brand/icons";
 import { Loader, LoadingBlock } from "../brand/Loader";
 import { safeUrl } from "../brand/RichContent";
@@ -9,6 +10,10 @@ import { useCandidateAssessmentHistory, useCandidateSkills } from "../../hooks/u
 import { useCandidateAnalysis, useCandidateHistory, useCandidateProfile } from "../../hooks/useCandidateRecord";
 import type { AnalysisPoint, AnalysisSource, CandidateAnalysis } from "../../interface/ai.interface";
 import { formatDate, formatDateTime } from "../../lib/format";
+import { useEmployees, useInterviews } from "../../hooks/useHiring";
+import { stageOf } from "../../lib/hiring";
+import { HiringFlow, type HiringStep } from "./HiringFlow";
+import { InterviewStanding } from "./InterviewRecord";
 import { CvViewer, type CvFile } from "./CvViewer";
 
 export type RecordPane = "cv" | "analysis" | "history" | "profile";
@@ -16,9 +21,10 @@ export interface RecordOf {
   _id: string;
   full_name: string;
   email: string;
+  phone?: string;
   cv?: CvFile | null;
   /** The job they were opened from, so the analysis can read them against it. */
-  job?: { _id: string; job_title: string };
+  job?: { _id: string; job_title: string; employer_name?: string };
 }
 
 const PANES: { value: RecordPane; label: string }[] = [
@@ -35,11 +41,10 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
   const side = pane === "cv" ? "analysis" : pane;
   const cv = profile?.cv ?? who.cv;
 
-  const invite = () => {
-    const subject = encodeURIComponent(who.job ? `Interview for ${who.job.job_title}` : "Interview invitation from Workervet");
-    const body = encodeURIComponent(`Dear ${who.full_name},\n\nWe have read your record on Workervet and would like to invite you to an interview${who.job ? ` for the ${who.job.job_title} role` : ""}.\n\nPlease tell us when you are free in the coming week.\n\nThe hiring team`);
-    window.location.href = `mailto:${who.email}?subject=${subject}&body=${body}`;
-  };
+  const { data: interviews } = useInterviews();
+  const { data: jobs } = useEmployees({ candidate: who._id });
+  const coming = interviews?.find((i) => i.candidate._id === who._id && stageOf(i) !== "past");
+  const [hiring, setHiring] = useState<HiringStep | null>(null);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -50,8 +55,11 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
             <DialogTitle className="font-display font-extrabold text-h4 tracking-display truncate leading-tight">{who.full_name}</DialogTitle>
             <DialogDescription className="truncate">{who.job ? `Applied for ${who.job.job_title}` : profile?.headline || who.email}</DialogDescription>
           </div>
+          {!!jobs?.length && <button type="button" onClick={() => setPane("history")} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Has an employment record</button>}
           <div className="flex items-center gap-2 max-sm:w-full">
-            <Button onClick={invite} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>
+            {coming
+              ? <Button onClick={() => setHiring({ step: "record", id: coming._id })} className="max-sm:flex-1">Open the interview</Button>
+              : <Button onClick={() => setHiring({ step: "invite", candidate: { _id: who._id, full_name: who.full_name, email: who.email, phone: who.phone }, job: who.job })} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>}
             <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close the record"><X className="w-4 h-4" /></Button></DialogClose>
           </div>
         </header>
@@ -75,6 +83,7 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
             </div>
           </div>
         </div>
+        {hiring && <HiringFlow start={hiring} onClose={() => setHiring(null)} />}
       </DialogContent>
     </Dialog>
   );
@@ -183,7 +192,7 @@ const Points = ({ title, points }: { title: string; points: AnalysisPoint[] }) =
 
 // ---- History ----
 
-const STATUS: Record<string, string> = { applied: "Applied", under_review: "Under review", shortlisted: "Shortlisted", hired: "Hired", rejected: "Not taken on" };
+const STATUS: Record<string, string> = { applied: "Applied", under_review: "Under review", shortlisted: "Shortlisted", interview: "Interview", hired: "Hired", rejected: "Not taken on" };
 
 const Meter = ({ label, value }: { label: string; value?: number }) => (
   <div>
@@ -209,6 +218,7 @@ const History = ({ id }: { id: string }) => {
           <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">{skills.skills.map((s) => <Meter key={s.skill_id} label={s.skill_name} value={s.message ? undefined : s.percentage} />)}</div>
         </section>
       )}
+      <Hiring id={id} />
       <section className="space-y-3"><H>Tests taken.</H>
         {!tests?.length ? <p className="text-foreground-secondary">No test yet.</p> : (
           <ul className="divide-y divide-border border-y border-border">
@@ -250,6 +260,37 @@ const History = ({ id }: { id: string }) => {
         )}
       </section>
     </div>
+  );
+};
+
+/** What came after the tests: interviews, and jobs held. How a job ended is read in the employee record. */
+const Hiring = ({ id }: { id: string }) => {
+  const { data: interviews } = useInterviews();
+  const { data: jobs } = useEmployees({ candidate: id });
+  const met = (interviews ?? []).filter((i) => i.candidate._id === id).sort((x, y) => y.starts_at.localeCompare(x.starts_at));
+  return (
+    <>
+      {!!jobs?.length && (
+        <section className="space-y-3"><H>Employment.</H>
+          <ul className="divide-y divide-border border-y border-border">{jobs.map((e) => (
+            <li key={e._id} className="py-3 flex items-center justify-between gap-4">
+              <div><p className="font-semibold">{[e.job_title, e.employer_name].filter(Boolean).join(" at ")}</p><p className="text-sm text-muted-foreground">{formatDate(e.started_on)} to {e.ended_on ? formatDate(e.ended_on) : "now"}</p></div>
+              <Button asChild variant="outline" size="sm"><Link to={`/admin/employees/${e._id}`}>Open the record</Link></Button>
+            </li>
+          ))}</ul>
+        </section>
+      )}
+      {!!met.length && (
+        <section className="space-y-3"><H>Interviews.</H>
+          <ul className="divide-y divide-border border-y border-border">{met.map((i) => (
+            <li key={i._id} className="py-3 flex items-start justify-between gap-4">
+              <div><p className="font-semibold">{i.job?.job_title ?? "No job in particular"}</p><p className="text-sm text-muted-foreground">{formatDateTime(i.starts_at)}, with {i.interviewer}</p>{i.outcome?.notes && <p className="text-sm text-foreground-secondary mt-1">{i.outcome.notes}</p>}</div>
+              <InterviewStanding interview={i} />
+            </li>
+          ))}</ul>
+        </section>
+      )}
+    </>
   );
 };
 

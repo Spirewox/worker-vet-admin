@@ -22,6 +22,7 @@ import type { Talent, TalentPoolParams } from "../../hooks/useTalentPool";
 import type { Department } from "../../interface/settings.interface";
 import type { IJob } from "../../interface/job.interface";
 import { CandidateRecord, type RecordPane } from "./CandidateRecord";
+import { HiringFlow } from "./HiringFlow";
 import { formatDate } from "../../lib/format";
 import { downloadCsv } from "../../lib/export";
 
@@ -44,6 +45,7 @@ const TalentPool = () => {
   const [sort, setSort] = useState<NonNullable<TalentPoolParams["sort"]>>("avg_score");
   const [shortlistedOnly, setShortlistedOnly] = useState(false);
   const [jobId, setJobId] = useState("");
+  const [inviting, setInviting] = useState<Talent | null>(null);
   const [detail, setDetail] = useState<{ of: Talent; start: RecordPane } | null>(null);
 
   useEffect(() => {
@@ -84,11 +86,7 @@ const TalentPool = () => {
     }
   };
 
-  const invite = (t: Talent) => {
-    const subject = encodeURIComponent("Opportunity at Workervet");
-    const body = encodeURIComponent(`Dear ${t.full_name},\n\nYour verified performance on Workervet stood out. We'd like to discuss an opportunity with you.\n\nBest regards,\nThe Hiring Team`);
-    window.location.href = `mailto:${t.email}?subject=${subject}&body=${body}`;
-  };
+  const invite = (t: Talent) => setInviting(t);
 
   const exportPool = () =>
     downloadCsv(
@@ -246,6 +244,7 @@ const TalentPool = () => {
         </div>
       )}
 
+      {inviting && <HiringFlow start={{ step: "invite", candidate: inviting, job: view === "match" && selectedJob ? { _id: selectedJob._id!, job_title: selectedJob.job_title, employer_name: selectedJob.employer_name } : undefined }} onClose={() => setInviting(null)} />}
       {detail && (
         <CandidateRecord
           of={{ ...detail.of, job: view === "match" && selectedJob?._id ? { _id: selectedJob._id, job_title: selectedJob.job_title } : undefined }}
