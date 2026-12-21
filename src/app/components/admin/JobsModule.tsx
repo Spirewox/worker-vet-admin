@@ -4,7 +4,6 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Label } from "../ui/label";
-import { NativeSelect } from "../ui/native-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -179,7 +178,7 @@ const JobsModule = () => {
     const handleToggleActive = async (job: IJob) => {
         try {
             await axiosPatch(`jobs/${job._id}`, { is_active: !job.is_active }, true);
-            toast.success(`Job ${job.job_title} is now ${!job.is_active ? 'ACTIVE' : 'INACTIVE'}`);
+            toast.success(`${job.job_title} is now ${!job.is_active ? 'open' : 'closed'}`);
             refetchJobs();
         } catch (error) {
             console.log(error);
@@ -215,18 +214,18 @@ const JobsModule = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center border-b border-border pb-6">
                 <div>
-                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Jobs.</h2>
+                    <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Jobs.</h2>
                     <p className="text-muted-foreground mt-1">Create and manage job listings.</p>
                 </div>
                 <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}>
-                    <Plus className="w-4 h-4 mr-2" /> Post New Job
+                    <Plus className="w-4 h-4 mr-2" /> Post a job
                 </Button>
             </div>
 
             {isEditing ? (
                 <Card className="max-w-3xl mx-auto">
                     <CardHeader>
-                        <CardTitle>{currentJob._id ? 'Edit Job' : 'Post New Job'}</CardTitle>
+                        <CardTitle>{currentJob._id ? 'Edit the job' : 'Post a job'}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleSubmit} className="space-y-4">
@@ -324,21 +323,35 @@ const JobsModule = () => {
                 </div>
 
                 {/* Toolbar */}
-                <div className="flex flex-col lg:flex-row gap-3">
-                    <div className="relative flex-1">
+                <div className="space-y-3">
+                    <div className="relative max-w-md">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input className="pl-9" placeholder="Search jobs by title..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                        <Input className="pl-9" placeholder="Search by title" value={search} onChange={(e) => setSearch(e.target.value)} />
                     </div>
-                    <NativeSelect value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className="lg:w-52">
-                        <option value="">All departments</option>
-                        {departmentsData?.map((d) => <option key={d._id} value={d._id}>{d.department_name}</option>)}
-                    </NativeSelect>
-                    <NativeSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')} className="lg:w-40">
-                        <option value="all">All statuses</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                    </NativeSelect>
-                    {hasFilters && <Button variant="outline" onClick={clearFilters}><X className="w-4 h-4 mr-1" /> Clear</Button>}
+                    <div className="wv-toolbar">
+                        <button type="button" className="wv-filter" aria-pressed={departmentFilter === ''} onClick={() => setDepartmentFilter('')}>
+                            All departments
+                        </button>
+                        {departmentsData?.map((d) => (
+                            <button key={d._id} type="button" className="wv-filter" aria-pressed={departmentFilter === d._id}
+                                onClick={() => setDepartmentFilter(d._id)}>
+                                {d.department_name}
+                            </button>
+                        ))}
+                        <div className="wv-toolbar__end">
+                            {(['all', 'active', 'inactive'] as const).map((v) => (
+                                <button key={v} type="button" className="wv-filter" aria-pressed={statusFilter === v}
+                                    onClick={() => setStatusFilter(v)}>
+                                    {v === 'all' ? 'All' : v === 'active' ? 'Open' : 'Closed'}
+                                </button>
+                            ))}
+                            {hasFilters && (
+                                <button type="button" className="wv-filter" onClick={clearFilters}>
+                                    <X className="w-3.5 h-3.5" /> Clear
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 <div className="grid gap-4">
@@ -351,8 +364,8 @@ const JobsModule = () => {
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3 className="font-bold text-lg text-foreground leading-tight">{job.job_title}</h3>
-                                                <Badge variant={job.is_active ? 'success' : 'secondary'} className="text-[10px]">
-                                                    {job.is_active ? 'ACTIVE' : 'INACTIVE'}
+                                                <Badge variant="outline">
+                                                    {job.is_active ? 'Open' : 'Closed'}
                                                 </Badge>
                                             </div>
                                             <div className="mt-1.5 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -381,10 +394,10 @@ const JobsModule = () => {
                                                 <Users className="w-3.5 h-3.5" /> {job.application_count || 0} applicant{job.application_count === 1 ? '' : 's'}
                                             </span>
                                             {!!job.applicant_stats?.shortlisted && (
-                                                <Badge variant="warning" className="gap-1"><Star className="w-3 h-3" /> {job.applicant_stats.shortlisted} shortlisted</Badge>
+                                                <Badge variant="outline" className="gap-1"><Star className="w-3 h-3" /> {job.applicant_stats.shortlisted} shortlisted</Badge>
                                             )}
                                             {!!job.applicant_stats?.hired && (
-                                                <Badge variant="success" className="gap-1"><CheckCircle2 className="w-3 h-3" /> {job.applicant_stats.hired} hired</Badge>
+                                                <Badge variant="outline" className="gap-1"><CheckCircle2 className="w-3 h-3" /> {job.applicant_stats.hired} hired</Badge>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -397,7 +410,7 @@ const JobsModule = () => {
                                             <Button variant="outline" size="sm" onClick={() => { setCurrentJob({ ...job, department: (job.department as Department)._id }); setIsEditing(true); }} aria-label={`Edit ${job.job_title}`}>
                                                 <Edit2 className="w-4 h-4" />
                                             </Button>
-                                            <Button variant="destructive" size="sm" onClick={() => setJobToDelete(job as IJob)} aria-label={`Delete ${job.job_title}`}>
+                                            <Button variant="outline" size="sm" className="text-destructive" onClick={() => setJobToDelete(job as IJob)} aria-label={`Delete ${job.job_title}`}>
                                                 <Trash2 className="w-4 h-4" />
                                             </Button>
                                         </div>
@@ -410,7 +423,7 @@ const JobsModule = () => {
                             <p className="text-muted-foreground mb-4">{hasFilters ? "No jobs match your filters." : "No jobs posted yet."}</p>
                             {hasFilters
                                 ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
-                                : <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}><Plus className="w-4 h-4 mr-2" /> Post New Job</Button>}
+                                : <Button onClick={() => { setCurrentJob({}); setIsEditing(true); }}><Plus className="w-4 h-4 mr-2" /> Post a job</Button>}
                         </div>
                     )}
 

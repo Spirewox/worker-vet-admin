@@ -96,7 +96,7 @@ const TrainingModule = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Training.</h2>
+          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Training.</h2>
           <p className="text-muted-foreground mt-1">Create and manage paid video training courses.</p>
         </div>
         <Button onClick={startNew}><Plus className="w-4 h-4 mr-2" /> New Course</Button>
@@ -203,7 +203,7 @@ const CourseEditor = ({
       <button onClick={onCancel} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="w-4 h-4" /> Back to courses
       </button>
-      <h2 className="text-2xl font-bold tracking-tight text-foreground">
+      <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">
         {isNew ? "New training course" : "Edit course"}
       </h2>
 

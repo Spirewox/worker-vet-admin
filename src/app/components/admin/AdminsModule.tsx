@@ -57,7 +57,7 @@ const AdminsModule = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Admins.</h2>
+          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Admins.</h2>
           <p className="text-muted-foreground mt-1">
             View and manage administrator accounts. Invite new admins — they receive a temporary password by email.
           </p>

@@ -515,7 +515,7 @@ const QuestionsModule = () => {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6">
            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">Question bank.</h2>
+              <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Question bank.</h2>
               <p className="text-muted-foreground mt-1">Select a department to manage its scenario questions.</p>
            </div>
            <Button 
@@ -630,7 +630,7 @@ const QuestionsModule = () => {
           <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsAdding(false); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
              <ArrowLeft className="w-4 h-4 mr-1" /> Back to Overview
            </Button>
-           <h2 className="text-2xl font-bold tracking-tight">{selectedDept.department_name} Questions</h2>
+           <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h2>
            <p className="text-muted-foreground">Managing {departmentQuestions?.total} questions.</p>
         </div>
         <div className="flex items-center gap-2">

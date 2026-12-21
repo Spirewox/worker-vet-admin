@@ -70,8 +70,9 @@ const CertificatesModule = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Certificates.</h2>
-          <p className="text-muted-foreground mt-1">Issued credentials and hard-copy fulfillment.</p>
+          <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
+          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Certificates.</h2>
+          <p className="text-muted-foreground mt-2">Issued credentials and hard-copy fulfilment.</p>
         </div>
         {tab === "issued" && (
           <Button variant="outline" onClick={exportCerts}><Download className="w-4 h-4 mr-2" /> Export CSV</Button>
@@ -97,28 +98,40 @@ const CertificatesModule = () => {
             ) : !filteredCerts.length ? (
               <Empty text="No certificates found." />
             ) : (
-              <div className="divide-y divide-border">
-                {filteredCerts.map((c) => (
-                  <div key={c._id} className="flex items-center gap-4 px-6 py-4">
-                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                      <Award className="w-5 h-5 text-(--wv-status-waiting)" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground truncate">{c.candidate.full_name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{c.title} · {c.certificate_id}</p>
-                    </div>
-                    <Badge variant="outline" className="capitalize">{c.type}</Badge>
-                    {c.score != null && <span className="text-sm font-semibold text-foreground-secondary">{c.score}%</span>}
-                    <span className="text-xs text-muted-foreground hidden md:block">{formatDate(c.issued_at)}</span>
-                    {c.status === "revoked" ? (
-                      <Badge variant="destructive">Revoked</Badge>
-                    ) : (
-                      <Button size="sm" variant="outline" onClick={() => revoke(c)}>
-                        <Ban className="w-3.5 h-3.5 mr-1.5 text-destructive" /> Revoke
-                      </Button>
-                    )}
-                  </div>
-                ))}
+              <div className="overflow-x-auto px-6 pb-6">
+                <table className="wv-table wv-table--rows min-w-[640px]">
+                  <thead>
+                    <tr>
+                      <th>Candidate</th>
+                      <th>Type</th>
+                      <th className="wv-num">Score</th>
+                      <th>Issued</th>
+                      <th aria-label="Standing" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCerts.map((c) => (
+                      <tr key={c._id}>
+                        <td>
+                          <p className="font-semibold text-foreground">{c.candidate.full_name}</p>
+                          <p className="text-xs text-muted-foreground">{c.title} · {c.certificate_id}</p>
+                        </td>
+                        <td><Badge variant="outline" className="capitalize">{c.type}</Badge></td>
+                        <td className="wv-num text-sm font-semibold tabular-nums">{c.score != null ? `${c.score}%` : "—"}</td>
+                        <td className="text-sm text-muted-foreground whitespace-nowrap">{formatDate(c.issued_at)}</td>
+                        <td className="wv-num">
+                          {c.status === "revoked" ? (
+                            <Badge variant="destructive">Revoked</Badge>
+                          ) : (
+                            <Button size="sm" variant="outline" onClick={() => revoke(c)}>
+                              <Ban className="w-3.5 h-3.5 text-destructive" /> Revoke
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </CardContent>

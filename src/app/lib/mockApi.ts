@@ -159,9 +159,9 @@ const admins = [
 
 const jobsRes = {
   data: [
-    { _id: "job-1", job_title: "Care Assistant", job_description: "Compassionate hands-on care.", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true, application_count: 14, applicant_stats: { shortlisted: 3, hired: 1 } },
-    { _id: "job-2", job_title: "Operations Coordinator", job_description: "Keep the floor running.", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true, application_count: 8, applicant_stats: { shortlisted: 2, hired: 0 } },
-    { _id: "job-3", job_title: "Records Officer", job_description: "Manage confidential records.", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false, application_count: 5, applicant_stats: { shortlisted: 0, hired: 0 } },
+    { _id: "job-1", job_title: "Care assistant", job_description: "Compassionate hands-on care.", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true, application_count: 14, applicant_stats: { shortlisted: 3, hired: 1 } },
+    { _id: "job-2", job_title: "Operations coordinator", job_description: "Keep the floor running.", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true, application_count: 8, applicant_stats: { shortlisted: 2, hired: 0 } },
+    { _id: "job-3", job_title: "Records officer", job_description: "Manage confidential records.", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false, application_count: 5, applicant_stats: { shortlisted: 0, hired: 0 } },
   ],
   meta: { filters: { department: null, search: null }, limit: 20, page: 1, total: 3, totalPages: 1 },
 };
@@ -201,7 +201,7 @@ const talentStats = { total: talents.length, certified: 4, avg_score: 81, top_de
 
 const assessmentHistory = [
   {
-    date: "2026-06-12T10:00:00Z", job_name: "Care Assistant", department_name: "Patient care", score: "9/10", percentage: 90, result: "pass",
+    date: "2026-06-12T10:00:00Z", job_name: "Care assistant", department_name: "Patient care", score: "9/10", percentage: 90, result: "pass",
     skills: [
       { skill_name: "Trust", percentage: 92 },
       { skill_name: "Integrity", percentage: 88 },
@@ -311,7 +311,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
         { _id: "ap1", is_certified: true, status: "shortlisted", createdAt: "2026-06-10T10:00:00Z", applicant: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 801", cv: { filename: "ada.pdf", url: "#" }, target_department: departments[0] } },
         { _id: "ap2", is_certified: false, status: "applied", createdAt: "2026-06-11T10:00:00Z", applicant: { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 803", cv: { filename: "femi.pdf", url: "#" }, target_department: departments[0] } },
       ],
-      meta: { page: 1, limit: 20, total: 2, totalPages: 1, search: null, job: { _id: "job-1", job_title: "Care Assistant" } },
+      meta: { page: 1, limit: 20, total: 2, totalPages: 1, search: null, job: { _id: "job-1", job_title: "Care assistant" } },
     };
   }
 

@@ -1,7 +1,6 @@
 import {Fragment, useEffect, useState} from "react"
 import { Input } from "../ui/input";
-import { BarChart, Briefcase, Calendar, ChevronDown, Mail, Search, Send, Star, TrendingUp, Users, X } from "lucide-react";
-import { Card } from "../ui/card";
+import { Briefcase, ChevronDown, Search, Send, Star, TrendingUp, Users, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { useCandidateAssessmentHistory, useCandidates, useCandidateSkills } from "../../hooks/useCandidates";
@@ -65,7 +64,7 @@ const UserManagementModule: React.FC = () => {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Candidates.</h2>
+          <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">Candidates.</h2>
           <p className="text-muted-foreground mt-1">Verified talent ready to be sourced and shortlisted.</p>
         </div>
         <SubTabs tab={tab} setTab={setTab} />
@@ -74,125 +73,113 @@ const UserManagementModule: React.FC = () => {
     );
   }
 
+  const shown = (usersData?.data ?? []).filter(
+    (u) => filter === 'all' || u?.recent_activity?.result === 'pass'
+  );
+
   return (
     <div className="space-y-6">
-      <SubTabs tab={tab} setTab={setTab} />
-      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-end gap-4 border-b border-border pb-6">
-        <div>
-           <h2 className="text-2xl font-bold tracking-tight text-foreground">Candidates.</h2>
-           <p className="text-muted-foreground mt-1">Monitor candidate registrations, assessment history, and certifications.</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-           <div className="relative">
-             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-             <Input 
-                placeholder="Search candidates..." 
-                className="pl-9 w-full sm:w-64"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-             />
-           </div>
-           <div className="flex p-1 bg-white border border-border rounded-lg shadow-sm">
-             <button 
-               onClick={() => setFilter('all')}
-               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${filter === 'all' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-             >
-               All
-             </button>
-             <button 
-               onClick={() => setFilter('success')}
-               className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${filter === 'success' ? 'bg-muted text-(--wv-status-passed)' : 'text-muted-foreground hover:text-foreground'}`}
-             >
-               Certified
-             </button>
-           </div>
-        </div>
+      <div>
+        <p className="text-label tracking-label uppercase font-semibold text-muted-foreground">On record</p>
+        <h2 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground mt-1">Candidates.</h2>
+        <p className="text-muted-foreground mt-2">Every registration, with the tests behind it.</p>
       </div>
+      <SubTabs tab={tab} setTab={setTab} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {usersData?.data?.length === 0 ? (
-          <div className="col-span-full text-left py-20 bg-white rounded-xl border border-dashed border-border">
-            <div className="w-16 h-16 bg-background rounded-full flex items-center justify-center mb-4">
-               <Users className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-medium text-foreground">No candidates found</h3>
-            <p className="text-muted-foreground">Try adjusting your filters or search terms.</p>
+      <div className="bg-card rounded-card shadow-resting p-6 space-y-4">
+        {/* Toolbar */}
+        <div className="wv-toolbar">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search by name or email"
+              className="pl-9 w-64"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <button type="button" className="wv-filter" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            All
+          </button>
+          <button type="button" className="wv-filter" aria-pressed={filter === 'success'} onClick={() => setFilter('success')}>
+            Passed their last test
+          </button>
+        </div>
+
+        {shown.length === 0 ? (
+          <div className="border border-dashed border-border rounded-control p-8">
+            <p className="font-semibold text-foreground">No candidates match.</p>
+            <p className="text-sm text-muted-foreground mt-1">Clear the search or a filter to see more.</p>
           </div>
         ) : (
-          usersData?.data?.map((user, idx) => (
-            <Card key={idx} className="flex flex-col h-full hover:shadow-lg transition-all duration-200 border-border overflow-hidden group">
-              <div className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                   <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-foreground-secondary font-bold text-lg ring-4 ring-white shadow-sm group-hover:bg-accent group-hover:text-primary transition-colors">
-                         {user.full_name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase()}
+          <div className="overflow-x-auto">
+            <table className="wv-table wv-table--rows min-w-[720px]">
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>Target department</th>
+                  <th>Last test</th>
+                  <th>Result</th>
+                  <th>CV</th>
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((u, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <div className="wv-person">
+                        <span className="w-8 h-8 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-xs shrink-0">
+                          {u.full_name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-foreground">{u.full_name}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">{u.email}</span>
+                        </span>
                       </div>
-                      <div>
-                         <h3 className="font-bold text-base text-foreground leading-tight">{user.full_name}</h3>
-                         <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                           <Mail className="w-3 h-3" /> {user.email}
-                         </div>
-                      </div>
-                   </div>
-                </div>
-
-                <div className="space-y-3 mb-6">
-                   <div className="bg-background rounded-lg p-3 space-y-2 text-sm border border-border">
-                      {user.target_department && (
-                        <div className="flex items-center justify-between">
-                           <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Target</span>
-                           <span className="font-medium text-foreground-secondary text-right">{(user.target_department as Department).department_name}</span>
-                        </div>
+                    </td>
+                    <td className="text-sm text-foreground-secondary">
+                      {(u.target_department as Department)?.department_name || "—"}
+                    </td>
+                    <td className="text-sm text-foreground-secondary whitespace-nowrap">
+                      {u.recent_activity
+                        ? <>
+                            {u.recent_activity.department_name}
+                            <span className="block text-xs text-muted-foreground">
+                              {new Date(u.recent_activity.submitted_at).toLocaleDateString()}
+                            </span>
+                          </>
+                        : <span className="text-muted-foreground">No test yet</span>}
+                    </td>
+                    <td>
+                      {u.recent_activity ? (
+                        <Badge variant={u.recent_activity.result === "pass" ? "success" : "destructive"}>
+                          {u.recent_activity.result === "pass" ? "Passed" : "Not passed"}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline">Waiting</Badge>
                       )}
-                      <div className="flex items-center justify-between">
-                         <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Phone</span>
-                         <span className="font-medium text-foreground-secondary">{user.phone || 'N/A'}</span>
-                      </div>
-                      {user.cv.filename && (
-                         <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">CV</span>
-                            <Link to={user.cv.url} target="_blank" className="font-medium text-primary truncate max-w-[120px]" title={user.cv.filename}>{user.cv.filename}</Link>
-                         </div>
-                      )}
-                   </div>
-                </div>
-                
-                <Button 
-                    variant="outline" 
-                    className="w-full text-primary border-border hover:bg-accent"
-                    onClick={() => setSelectedUser(()=> user)}
-                >
-                    <BarChart className="w-4 h-4 mr-2" /> View Performance
-                </Button>
-              </div>
-
-              <div className="mt-auto bg-background/50 border-t border-border p-4">
-                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
-                   <Briefcase className="w-3 h-3" /> Recent Activity
-                 </h4>
-                 <div className="space-y-2 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
-                    {user?.recent_activity ? ( <div className="flex items-center justify-between bg-white p-2.5 rounded border border-border shadow-sm">
-                           <div className="min-w-0 flex-1 mr-2">
-                              <div className="font-medium text-xs text-foreground truncate" title={user?.recent_activity.department_name}>
-                                 {user?.recent_activity.department_name}
-                              </div>
-                              <div className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                                 <Calendar className="w-3 h-3" /> {new Date(user?.recent_activity.submitted_at).toLocaleDateString()}
-                              </div>
-                           </div>
-                           <Badge variant={user?.recent_activity?.result == "pass" ? "success" : "destructive"} className="h-5 px-1.5 text-[9px] uppercase">
-                             {user?.recent_activity?.result == "pass" ? "Pass" : "Fail"}
-                           </Badge>
-                        </div>) : (
-                      <div className="text-left py-2 text-sm text-muted-foreground italic bg-white rounded border border-dashed border-border">
-                        No assessments taken
-                      </div>
-                    )}
-                 </div>
-              </div>
-            </Card>
-          ))
+                    </td>
+                    <td>
+                      {u.cv?.filename
+                        ? <Link to={u.cv.url} target="_blank" className="text-sm font-medium text-primary hover:underline">Open CV</Link>
+                        : <span className="text-sm text-muted-foreground">—</span>}
+                    </td>
+                    <td className="wv-num">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedUser(() => u)}>
+                        View record
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
+
+        <p className="border-t border-border pt-3 text-label tracking-label uppercase font-semibold text-muted-foreground">
+          {shown.length} candidate{shown.length === 1 ? "" : "s"} shown · page {page} of {totalPages}
+        </p>
       </div>
 
       {totalPages > 1 && (
