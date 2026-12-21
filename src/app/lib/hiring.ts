@@ -1,5 +1,6 @@
 // The rules of hiring that no single screen owns. Tested in tests/hiring.test.ts.
 import type { Decision, Employee, Entry, Ground, Interview, LeavingWay, Reply, Way } from "../interface/hiring.interface";
+import { fullPhone } from "./phone.ts";
 
 export const REPLY: Record<Reply, { label: string; variant: "outline" | "success" | "warning" | "destructive" }> = {
   waiting: { label: "No answer yet", variant: "outline" },
@@ -17,19 +18,6 @@ export const GROUND: Record<Ground, string> = {
 /** What each rating means, from 1 to 5. */
 export const RATING = ["Poor", "Below what the job needs", "Meets what the job needs", "Good", "Excellent"];
 
-/** The whole number with its country code, as WhatsApp wants it. Null when it is not a whole number. */
-export const fullPhone = (phone?: string | null): string | null => {
-  if (!phone || !/^\+?[\d\s().-]+$/.test(phone.trim())) return null;
-  let digits = phone.replace(/\D/g, "");
-  const abroad = phone.trim().startsWith("+") || digits.startsWith("00");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  // Numbers typed the local way are Nigerian: 0803 000 0001, or 803 000 0001.
-  if (!abroad && /^0[789]\d{9}$/.test(digits)) digits = `234${digits.slice(1)}`;
-  else if (!abroad && /^[789]\d{9}$/.test(digits)) digits = `234${digits}`;
-  if (digits.startsWith("2340")) digits = `234${digits.slice(4)}`;
-  if (digits.startsWith("234")) return digits.length === 13 ? digits : null;
-  return (abroad && digits.length >= 8 && digits.length <= 15) ? digits : null;
-};
 export const whatsAppUrl = (phone: string | null | undefined, text: string) => {
   const number = fullPhone(phone);
   return number && `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atWork, fullPhone, interviewLink, invitation, overall, stageOf, whatsAppUrl } from "../src/app/lib/hiring.ts";
+import { atWork, interviewLink, invitation, overall, stageOf, whatsAppUrl } from "../src/app/lib/hiring.ts";
+import { fullPhone } from "../src/app/lib/phone.ts";
 
 test("a local number gains the country code", () => {
   assert.equal(fullPhone("0803 000 0001"), "2348030000001");
