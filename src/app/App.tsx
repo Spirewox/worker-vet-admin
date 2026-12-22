@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLogin } from './components/AdminLogin';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ToastContainer } from 'react-toastify';
+import { Toasts } from './components/brand/Toasts';
 import { Loader } from './components/brand/Loader';
 import { ConfirmProvider } from './components/brand/Confirm';
 import DashboardOverviewModule from './components/admin/DashboardOverview';
@@ -78,7 +78,7 @@ export default function App() {
   return (
     <BrowserRouter>
     <AuthProvider>
-      <ToastContainer position="bottom-right" />
+      <Toasts />
         <ConfirmProvider><AppContent /></ConfirmProvider>
     </AuthProvider>
     </BrowserRouter>

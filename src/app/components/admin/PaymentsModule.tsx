@@ -55,10 +55,10 @@ const PaymentsModule = () => {
     if (!(await confirm({ title: "Refund this payment?", body: `${formatNaira(t.amount)} goes back to ${t.candidate_name} for ${t.description}.`, yes: "Refund it", no: "Leave it" }))) return;
     try {
       await axiosPatch(`payments/transactions/${t._id}/refund`, {}, true);
-      toast.success("Transaction refunded");
+      toast.success("Payment refunded.");
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to refund");
+      toast.error(e instanceof Error ? e.message : "The payment was not refunded. Try again.");
     }
   };
 

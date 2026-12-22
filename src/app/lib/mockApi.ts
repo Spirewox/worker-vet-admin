@@ -153,9 +153,9 @@ const admins = [
 
 const jobsRes: { data: Record<string, any>[]; meta: Record<string, unknown> } = { // eslint-disable-line @typescript-eslint/no-explicit-any
   data: [
-    { _id: "job-1", job_title: "Care assistant", job_description: "Support residents with daily care on a rota that includes some weekends.", employer_name: "Sample Residential Home", requirements: "Experience in a care home or home care\nWilling to work some weekends\nAble to write clear handover notes", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true },
-    { _id: "job-2", job_title: "Operations coordinator", job_description: "Plan the day's deliveries and keep stock records right.", employer_name: "Sample Wholesale Store", requirements: "Two years in stock, delivery or store work\nComfortable with spreadsheets\nAble to lead a small team", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true },
-    { _id: "job-3", job_title: "Records officer", job_description: "File, find and protect confidential records.", requirements: "Careful with private information\nAccurate typing", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false },
+    { _id: "job-1", job_title: "Care assistant", job_description: "Support residents with daily care on a rota that includes some weekends.", employer_name: "Sample Residential Home", requirements: "Experience in a care home or home care\nWilling to work some weekends\nAble to write clear handover notes", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true, createdAt: "2026-05-28T09:00:00Z" },
+    { _id: "job-2", job_title: "Operations coordinator", job_description: "Plan the day's deliveries and keep stock records right.", employer_name: "Sample Wholesale Store", requirements: "Two years in stock, delivery or store work\nComfortable with spreadsheets\nAble to lead a small team", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true, createdAt: "2026-06-05T09:00:00Z" },
+    { _id: "job-3", job_title: "Records officer", job_description: "File, find and protect confidential records.", requirements: "Careful with private information\nAccurate typing", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false, createdAt: "2026-04-14T09:00:00Z" },
   ],
   meta: { filters: { department: null, search: null }, limit: 20, page: 1, total: 3, totalPages: 1 },
 };
@@ -452,7 +452,7 @@ const store = (method: string, path: string, config: InternalAxiosRequestConfig)
     if (profile) profile.phone = phone;
   } else if (area === "jobs" && id !== "applications") {
     const patch = { ...body, ...(body.department ? { department: departments.find((d) => d._id === body.department) ?? body.department } : {}) };
-    if (method === "post") { jobsRes.data.unshift({ _id, is_active: true, ...patch }); return { _id }; }
+    if (method === "post") { jobsRes.data.unshift({ _id, is_active: true, createdAt: new Date().toString(), ...patch }); return { _id }; }
     change(jobsRes.data, id, method, patch);
   } else if (area === "users" && (id === "admin" || method === "delete")) {
     if (adminUser.admin_level !== "owner") throw refused(403, "Only an owner can change admins.");

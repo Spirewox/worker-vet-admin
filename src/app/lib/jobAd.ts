@@ -7,18 +7,25 @@ import manager from "../assets/cast/woman-manager.webp";
 import carer from "../assets/cast/woman-care.webp";
 import founder from "../assets/cast/man-founder.webp";
 import graduate from "../assets/cast/man-graduate.webp";
+import interview from "../assets/photos/interview.webp";
+import chair from "../assets/photos/chair.webp";
+import laptop from "../assets/photos/laptop.webp";
+import candidate from "../assets/photos/candidate.webp";
 import { flatIconUrl, jobIcon, lineIconSvg } from "../components/brand/icons";
 import type { IJob } from "../interface/job.interface";
+import { shortDescription } from "./adText";
 import { jobLink } from "./jobLink";
 import { requirementPoints } from "./requirements";
 import { plainLink } from "./shortLink";
 
-export type AdLayout = "figure" | "requirements";
+export type AdLayout = "figure" | "requirements" | "description";
 export type AdSize = "portrait" | "square" | "story";
 export type AdFigure = "woman-manager" | "woman-care" | "man-founder" | "man-graduate";
+export type AdPhoto = "interview" | "chair" | "laptop" | "candidate";
 
 export const AD_LAYOUTS: { value: AdLayout; label: string }[] = [
   { value: "requirements", label: "Requirements" },
+  { value: "description", label: "Short description" },
   { value: "figure", label: "Figure" },
 ];
 export const AD_SIZES: { value: AdSize; label: string }[] = [
@@ -32,18 +39,27 @@ export const AD_FIGURES: { value: AdFigure; label: string; src: string }[] = [
   { value: "man-founder", label: "Founder", src: founder },
   { value: "man-graduate", label: "Graduate", src: graduate },
 ];
+/** The brand's photographs. `at` is the part to keep in view when one is cropped, across and down. */
+export const AD_PHOTOS: { value: AdPhoto; label: string; src: string; at: [number, number] }[] = [
+  { value: "interview", label: "Interview", src: interview, at: [0.5, 0.36] },
+  { value: "chair", label: "Empty chair", src: chair, at: [0.9, 0.9] },
+  { value: "laptop", label: "At a laptop", src: laptop, at: [0.5, 0.3] },
+  { value: "candidate", label: "Candidate", src: candidate, at: [0.5, 0.2] },
+];
 
 export interface AdWords {
   title: string;
   employer: string;
   location: string;
   salary: string;
+  /** What the work is, in two or three sentences. */
+  description: string;
   points: string[];
   icon: string;
   /** Where to apply. Empty until the job is posted. */
   link: string;
 }
-export interface AdDesign { layout: AdLayout; size: AdSize; figure: AdFigure }
+export interface AdDesign { layout: AdLayout; size: AdSize; figure: AdFigure; photo: AdPhoto }
 
 /** What a job says, ready to edit before it is drawn. */
 export const adFromJob = (job: Partial<IJob>): { words: AdWords; design: AdDesign } => {
@@ -52,20 +68,25 @@ export const adFromJob = (job: Partial<IJob>): { words: AdWords; design: AdDesig
   return {
     words: {
       title: job.job_title?.trim() ?? "", employer: job.employer_name?.trim() ?? "", location: job.location?.trim() ?? "",
-      salary: (job.salary_range ?? "").replace(/\s*-\s*/, " to "), points, icon, link: jobLink(job._id),
+      salary: (job.salary_range ?? "").replace(/\s*-\s*/, " to "), description: shortDescription(job.job_description), points, icon, link: jobLink(job._id),
     },
-    design: { layout: points.length >= 2 ? "requirements" : "figure", size: "portrait", figure: icon === "care" ? "woman-care" : "woman-manager" },
+    design: { layout: points.length >= 2 ? "requirements" : "figure", size: "portrait", figure: icon === "care" ? "woman-care" : "woman-manager", photo: icon === "computer" ? "laptop" : "interview" },
   };
 };
 
 export const hiringLine = (employer: string) => `${employer.trim() || "Our client"} is hiring`;
 
+/** The way in, and what it takes. The same words stand on every ad. */
+const APPLY = "Apply for the job";
+const TEST = "Character test is mandatory";
+
 /** The words to post beside the picture. */
-export const adCaption = (w: AdWords) => [
+export const adCaption = (w: AdWords, layout: AdLayout) => [
   `${hiringLine(w.employer)}: ${w.title}${w.location ? `, ${w.location}` : ""}.`,
+  layout === "description" && w.description,
   w.salary && `Salary: ${w.salary}.`,
   w.points.length ? `What you need:\n${w.points.map((p) => `- ${p}`).join("\n")}` : "",
-  `Take the Workervet test, then apply with your certificate.${w.link ? `\nApply here: ${w.link}` : ""}`,
+  `${APPLY}${w.link ? `: ${w.link}` : "."}\n${TEST}.`,
 ].filter(Boolean).join("\n\n");
 
 const SIZES: Record<AdSize, { w: number; h: number; top: number; bottom: number }> = {
@@ -161,13 +182,15 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
   const requirements = design.layout === "requirements";
   const face = requirements ? c.bond : c.ink;
 
+  const photo = AD_PHOTOS.find((p) => p.value === design.photo)!;
+
   await Promise.all([document.fonts.load(`800 100px ${display}`), document.fonts.load(`600 24px ${sans}`), document.fonts.load(`400 38px ${sans}`)]);
-  const [logo, figure, place, pay, certified, next, tick, jobPicture] = await Promise.all([
+  const [logo, figure, place, pay, next, tick, jobPicture, scene] = await Promise.all([
     picture(requirements ? logoReversed : logoPrimary),
     picture(AD_FIGURES.find((f) => f.value === design.figure)!.src),
     lineIcon("location", requirements ? c.bond : c.blue, 104), lineIcon("subscription", requirements ? c.bond : c.blue, 104),
-    lineIcon("certified", c.blue, 104), lineIcon("next", c.bond, 72), lineIcon("passed", c.blue, 80),
-    picture(flatIconUrl(words.icon)),
+    lineIcon("next", c.bond, 72), lineIcon("passed", c.blue, 80),
+    picture(flatIconUrl(words.icon)), design.layout === "description" ? picture(photo.src) : null,
   ]);
 
   // Drawn aside and copied in one go, so the preview never shows a half.
@@ -180,19 +203,153 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
   const font = (weight: number, px: number, family = sans) => { ctx.font = `${weight} ${px}px ${family}`; };
   const roomy = design.size === "story";
   const tight = design.size === "square";
+  const recordTop = roomy ? h - size.bottom : h - size.bottom - 38;
+  const link = plainLink(words.link);
+  let y = 0;
+
+  // The foot: a rule and the particulars. A story has none, the app covers it.
+  const record = (room: number) => {
+    if (roomy) return;
+    font(600, 22);
+    ctx.letterSpacing = "3.1px";
+    const line = [words.title, words.location].filter(Boolean).join(" · ").toUpperCase();
+    const { text } = clip(ctx, line, room);
+    ctx.fillStyle = requirements ? c.bond : c.registry;
+    ctx.fillRect(M, recordTop, Math.max(440, ctx.measureText(text).width), 2);
+    ctx.fillText(text, M, recordTop + 18);
+    ctx.letterSpacing = "0px";
+  };
+  // Where and how much, on one line.
+  const particulars = () => {
+    font(400, 38);
+    let x = M;
+    for (const [icon, text, field] of [[place, words.location, "location"], [pay, words.salary, "salary"]] as const) {
+      if (!text) continue;
+      const room = w - M - x - 60;
+      if (room < 160) { cut.add(field); continue; }
+      const fits = clip(ctx, text, room);
+      if (fits.cut) cut.add(field);
+      ctx.drawImage(icon, x, y - 3, 44, 44);
+      ctx.fillStyle = face;
+      ctx.fillText(fits.text, x + 58, y);
+      x += 58 + ctx.measureText(fits.text).width + 48;
+    }
+  };
+  // The way to apply, the width of the page.
+  const button = link ? 188 : 144;
+  const applyBar = (bar: number) => {
+    box(ctx, M, bar, w - 2 * M, button, 12, c.ink);
+    font(800, 44, display);
+    ctx.fillStyle = c.bond;
+    ctx.fillText(APPLY, M + 44, bar + 30);
+    font(600, 30);
+    ctx.fillText(TEST, M + 44, bar + 84);
+    if (link) {
+      fit(ctx, link, w - 2 * M - 88 - 56, 30, font, 400);
+      ctx.fillStyle = c.rule;
+      ctx.fillText(link, M + 44, bar + 128);
+    }
+    ctx.drawImage(next, w - M - 44 - 36, bar + button / 2 - 18, 36, 36);
+  };
+  const nowHiring = (fill: string, ink: string, atEnd = false) => {
+    font(600, 24);
+    ctx.letterSpacing = "3.4px";
+    const chip = "NOW HIRING";
+    const wide = ctx.measureText(chip).width + 41;
+    const x = atEnd ? w - M - wide : M;
+    box(ctx, x, y, wide, 56, 8, fill);
+    ctx.fillStyle = ink;
+    ctx.fillText(chip, x + 22, y + 17);
+    ctx.letterSpacing = "0px";
+  };
+  const finish = () => {
+    if (current()) {
+      target.width = w;
+      target.height = h;
+      target.getContext("2d")!.drawImage(canvas, 0, 0);
+    }
+    return { cut: [...cut] };
+  };
+
+  if (scene) {
+    // A photograph, and the words on paper under it. The words are measured
+    // first and the photograph takes what they leave.
+    const gap = tight ? { top: 36, logo: 24, who: 10, role: 18, text: 22, row: 22, bar: 28 } : { top: 52, logo: 36, who: 14, role: 26, text: 34, row: 34, bar: 40 };
+    const room = w - 2 * M;
+    const leastPhoto = roomy ? 560 : tight ? 236 : 380;
+    const row = words.location || words.salary ? 44 + gap.row : 0;
+    const role = words.title.trim() || "Job title";
+    const whoPx = tight ? 32 : 36;
+    const measure = (px: number, body: number) => {
+      font(800, px, display);
+      ctx.letterSpacing = `${-0.02 * px}px`;
+      const title = wrap(ctx, role, room);
+      const wide = title.some((l) => ctx.measureText(l).width > room);
+      ctx.letterSpacing = "0px";
+      font(400, body);
+      const text = wrap(ctx, words.description, room);
+      const height = gap.top + 54 + gap.logo + whoPx + gap.who + title.length * px * 0.98 + gap.role
+        + (text.length ? text.length * body * 1.32 + gap.text : 0) + row + button + gap.bar;
+      return { px, body, title, text, wide, height };
+    };
+    const [mostRole, leastRole, mostBody, leastBody] = roomy ? [140, 64, 44, 34] : tight ? [104, 48, 32, 26] : [132, 56, 40, 30];
+    const maxTitle = roomy ? 3 : 2;
+    let set = measure(mostRole, mostBody);
+    const fits = () => !set.wide && set.title.length <= maxTitle && set.height <= recordTop - leastPhoto;
+    // The role gives way first, then the description, because that is what this ad is for.
+    while (!fits() && (set.px > leastRole || set.body > leastBody)) {
+      set = set.px > leastRole ? measure(set.px - 4, set.body) : measure(set.px, set.body - 1);
+    }
+    const title = set.title.slice(0, maxTitle);
+    if (set.wide || set.title.length > maxTitle) cut.add("job title");
+    set.height -= (set.title.length - title.length) * set.px * 0.98;
+    const text = [...set.text];
+    while (text.length > 1 && set.height > recordTop - leastPhoto) { text.pop(); set.height -= set.body * 1.32; }
+    if (text.length < set.text.length) { cut.add("description"); text[text.length - 1] += "…"; }
+
+    const edge = Math.round(recordTop - set.height);
+    const scale = Math.max(w / scene.width, edge / scene.height);
+    const [sw, sh] = [w / scale, edge / scale];
+    ctx.drawImage(scene, (scene.width - sw) * photo.at[0], (scene.height - sh) * photo.at[1], sw, sh, 0, 0, w, edge);
+    ctx.save();
+    ctx.translate(0, edge);
+    plate(ctx, "--wv-gradient-bond-paper", w, h - edge);
+    ctx.restore();
+    // The label shares the logo's row, so nothing covers the photograph.
+    y = edge + gap.top;
+    nowHiring(c.blue, c.bond, true);
+    ctx.drawImage(logo, M, y, 260, (260 * logo.height) / logo.width);
+    y += 54 + gap.logo;
+    fit(ctx, hiringLine(words.employer), room, whoPx, font, 400, 26);
+    const who = clip(ctx, hiringLine(words.employer), room);
+    if (who.cut) cut.add("employer");
+    ctx.fillStyle = c.ink;
+    ctx.fillText(who.text, M, y);
+    y += whoPx + gap.who;
+    font(800, set.px, display);
+    ctx.letterSpacing = `${-0.02 * set.px}px`;
+    for (const [i, line] of title.entries()) {
+      const more = i === maxTitle - 1 && set.title.length > maxTitle ? "…" : "";
+      ctx.fillText(clip(ctx, line + more, room).text, M - set.px * 0.03, y);
+      y += set.px * 0.98;
+    }
+    ctx.letterSpacing = "0px";
+    y += gap.role;
+    font(400, set.body);
+    for (const line of text) { ctx.fillText(clip(ctx, line, room).text, M, y); y += set.body * 1.32; }
+    if (text.length) y += gap.text;
+    particulars();
+    applyBar(y + row);
+    record(room);
+    return finish();
+  }
 
   plate(ctx, requirements ? "--wv-gradient-stamp-pad" : "--wv-gradient-bond-paper", w, h);
   ctx.drawImage(logo, M, top, 300, (300 * logo.height) / logo.width);
-  let y = top + 54 + (tight ? 44 : roomy ? 84 : 72);
+  y = top + 54 + (tight ? 44 : roomy ? 84 : 72);
 
   // The chip.
-  font(600, 24);
-  ctx.letterSpacing = "3.4px";
-  const chip = "NOW HIRING";
-  box(ctx, M, y, ctx.measureText(chip).width + 41, 56, 8, requirements ? c.bond : c.blue);
-  ctx.fillStyle = requirements ? c.registry : c.bond;
-  ctx.fillText(chip, M + 22, y + 17);
-  ctx.letterSpacing = "0px";
+  nowHiring(requirements ? c.bond : c.blue, requirements ? c.registry : c.bond);
   y += 56 + (tight ? 28 : 40);
 
   // Who is hiring.
@@ -203,11 +360,9 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
   ctx.fillText(who.text, M, y);
   y += 40 + (tight ? 16 : 24);
 
-  const recordTop = roomy ? h - size.bottom : h - size.bottom - 38;
   const pad = tight ? 32 : 44;
   const inner = w - 2 * M - 2 * pad;
-  const link = plainLink(words.link);
-  const footH = (tight ? 88 : 112) + (link ? (tight ? 26 : 30) : 0);
+  const footH = (tight ? 98 : 142) + (link ? (tight ? 32 : 40) : 0);
   const headH = 22 + (tight ? 20 : 30);
   const over = tight ? 28 : 48;
   const listAt = (body: number) => {
@@ -244,36 +399,13 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
   ctx.letterSpacing = "0px";
   y += tight ? 24 : 40;
 
-  // The foot: a rule and the particulars. A story has none, the app covers it.
-  if (!roomy) {
-    font(600, 22);
-    ctx.letterSpacing = "3.1px";
-    const line = [words.title, words.location, requirements && "Certificate required"].filter(Boolean).join(" · ").toUpperCase();
-    const record = clip(ctx, line, w - 2 * M - (requirements ? 0 : 300)).text;
-    ctx.fillStyle = requirements ? c.bond : c.registry;
-    ctx.fillRect(M, recordTop, Math.max(440, ctx.measureText(record).width), 2);
-    ctx.fillText(record, M, recordTop + 18);
-    ctx.letterSpacing = "0px";
-  }
+  record(w - 2 * M - (requirements ? 0 : 300));
 
   if (requirements) {
-    // Where and how much, on one line.
-    font(400, 38);
-    let x = M;
-    for (const [icon, text, field] of [[place, words.location, "location"], [pay, words.salary, "salary"]] as const) {
-      if (!text) continue;
-      const room = w - M - x - 60;
-      if (room < 160) { cut.add(field); continue; }
-      const fits = clip(ctx, text, room);
-      if (fits.cut) cut.add(field);
-      ctx.drawImage(icon, x, y - 3, 44, 44);
-      ctx.fillStyle = c.bond;
-      ctx.fillText(fits.text, x + 58, y);
-      x += 58 + ctx.measureText(fits.text).width + 48;
-    }
+    particulars();
     if (words.location || words.salary) y += 44 + (tight ? 28 : 44);
 
-    // The card: what the job asks for, then the certificate.
+    // The card: what the job asks for, then the way to apply.
     const space = recordTop - over - y;
     let body = roomy ? 38 : tight ? 28 : 34;
     let { rows, height: listH } = listAt(body);
@@ -315,14 +447,19 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
     const line = cy + (footH - mark) / 2 + (rows.length ? 14 : 0);
     ctx.drawImage(jobPicture, M + pad, line, mark, mark);
     const [big, small] = tight ? [36, 28] : [44, 32];
-    const block = big + (link ? 12 + small : 0);
+    const block = big + 12 + small + (link ? 10 + small : 0);
+    const x = M + pad + mark + 24;
+    let at = line + (mark - block) / 2;
     font(800, big, display);
     ctx.fillStyle = c.ink;
-    ctx.fillText("Apply with your certificate", M + pad + mark + 24, line + (mark - block) / 2);
+    ctx.fillText(APPLY, x, at);
+    at += big + 12;
+    font(600, small);
+    ctx.fillText(TEST, x, at);
     if (link) {
       fit(ctx, link, inner - mark - 24, small, font);
       ctx.fillStyle = c.pressed;
-      ctx.fillText(link, M + pad + mark + 24, line + (mark - block) / 2 + big + 12);
+      ctx.fillText(link, x, at + small + 10);
     }
   } else {
     // The figure stands on the foot of the page, right of the words.
@@ -331,11 +468,10 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
     ctx.drawImage(figure, w - 56 - wide, h - tall + 6, wide, tall);
     const room = w - 56 - wide - 40 - M - 78;
     font(400, 38);
-    // The way to apply stands in front of the figure, the width of the page.
-    const button = link ? 148 : 104;
+    // The way to apply stands in front of the figure.
     const bar = recordTop - (roomy ? 0 : tight ? 24 : 40) - button;
     const foot = bar - (tight ? 16 : 32);
-    const rows = [[place, words.location, "location"], [pay, words.salary, "salary"], [certified, "Workervet certificate required", ""]] as const;
+    const rows = [[place, words.location, "location"], [pay, words.salary, "salary"]] as const;
     for (const [icon, text, field] of rows) {
       if (!text) continue;
       if (y + 52 > foot) { if (field) cut.add(field); continue; }
@@ -346,24 +482,10 @@ export const drawJobAd = async (target: HTMLCanvasElement, words: AdWords, desig
       ctx.fillText(fits.text, M + 78, y + 7);
       y += tight ? 66 : 82;
     }
-    box(ctx, M, bar, w - 2 * M, button, 12, c.ink);
-    font(link ? 800 : 600, link ? 40 : 34, link ? display : sans);
-    ctx.fillStyle = c.bond;
-    ctx.fillText("Apply with your certificate", M + 44, bar + (link ? 32 : 35));
-    if (link) {
-      fit(ctx, link, w - 2 * M - 88 - 56, 32, font);
-      ctx.fillStyle = c.rule;
-      ctx.fillText(link, M + 44, bar + 86);
-    }
-    ctx.drawImage(next, w - M - 44 - 36, bar + button / 2 - 18, 36, 36);
+    applyBar(bar);
   }
 
-  if (current()) {
-    target.width = w;
-    target.height = h;
-    target.getContext("2d")!.drawImage(canvas, 0, 0);
-  }
-  return { cut: [...cut] };
+  return finish();
 };
 
 export const adBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((done, fail) =>

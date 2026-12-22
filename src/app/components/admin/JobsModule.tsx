@@ -5,7 +5,8 @@ import { DataTable } from "../brand/DataTable";
 import { Dropdown } from "../brand/Dropdown";
 import { Tip } from "../brand/Tip";
 import { EmptyState } from "../brand/EmptyState";
-import { FilterChips, FilterPanel } from "../brand/FilterPanel";
+import { FilterMany, FilterSpan, SavedFilters } from "../brand/FilterFields";
+import { FilterChips, FilterPanel, type AppliedFilter } from "../brand/FilterPanel";
 import { LoadingCards, LoadingTable } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { ViewToggle, useViewMode } from "../brand/ViewToggle";
@@ -18,7 +19,12 @@ import { Textarea } from "../ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom";
-import { useJobs, useJobStats } from "../../hooks/useJobs";
+import { useFilters } from "../../hooks/useFilters";
+import { useAllJobs, useJobStats } from "../../hooks/useJobs";
+import { readableDay } from "../../lib/dateRange";
+import { choicesFrom, daysWords, spanWords } from "../../lib/filters";
+import { formatNaira } from "../../lib/format";
+import { JOB_ANSWERS, NO_JOB_FILTERS, isJobWanted, sortJobs, type JobFilters } from "../../lib/listFilters";
 import { useAdminPermissions } from "../../lib/adminLevel";
 import { StatCard } from "../AdminDashboard";
 import { useAuth } from "../../context/AuthContext";
@@ -34,9 +40,12 @@ import { JobAdCanvas, JobAdDialog } from "./JobAdDialog";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
 
+const SORTS: { value: JobFilters['sort']; label: string }[] = [
+    { value: '', label: 'Newest' }, { value: 'people', label: 'Most applicants' }, { value: 'pay', label: 'Highest salary' }, { value: 'title', label: 'Title' },
+];
+
 const JobsModule = () => {
     const { user } = useAuth()
-    const [page, setPage] = useState(1)
     const limit = 20
     const { data: departmentsData } = useDepartments()
     const [isEditing, setIsEditing] = useState(false);
@@ -49,15 +58,34 @@ const JobsModule = () => {
 
     // Filters
     const [search, setSearch] = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [departmentFilter, setDepartmentFilter] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+    const { f, set, clear, query, use } = useFilters(NO_JOB_FILTERS, JOB_ANSWERS);
+    const { data: allJobs, isLoading: jobsLoading, isError: jobsFailed, refetch: refetchJobs } = useAllJobs(!!user && user.role == "admin");
+    const { data: jobStats } = useJobStats(!!user && user.role == "admin")
+    const wantedJobs = sortJobs((allJobs ?? []).filter((j) => isJobWanted(j, f, search)), f.sort);
+    // The page belongs to the list it was opened on. Another list starts at its first.
+    const listed = `${query}|${search.trim()}`;
+    const [opened, setOpened] = useState({ listed, page: 1 });
+    const totalPages = Math.max(1, Math.ceil(wantedJobs.length / limit));
+    const page = opened.listed === listed ? Math.min(opened.page, totalPages) : 1;
+    const setPage = (n: number) => setOpened({ listed, page: n });
+    const visibleJobs = wantedJobs.slice((page - 1) * limit, page * limit);
 
-    useEffect(() => {
-        const h = setTimeout(() => setDebouncedSearch(search.trim()), 400);
-        return () => clearTimeout(h);
-    }, [search]);
-    useEffect(() => { setPage(1); }, [debouncedSearch, departmentFilter]);
+    const departments = (departmentsData ?? []).map((d) => ({ value: d._id, label: d.department_name }));
+    const pay = spanWords(f.pay_from, f.pay_to, formatNaira);
+    const people = spanWords(f.people_from, f.people_to);
+    const posted = daysWords(f.from, f.to, readableDay);
+    const applied: AppliedFilter[] = [
+        ...f.department.map((v) => ({ label: departments.find((d) => d.value === v)?.label ?? 'Department', clear: () => set({ department: f.department.filter((x) => x !== v) }) })),
+        ...f.employer.map((v) => ({ label: v, clear: () => set({ employer: f.employer.filter((x) => x !== v) }) })),
+        ...f.place.map((v) => ({ label: v, clear: () => set({ place: f.place.filter((x) => x !== v) }) })),
+        ...(f.standing ? [{ label: f.standing === 'open' ? 'Open' : 'Closed', clear: () => set({ standing: '' }) }] : []),
+        ...(pay ? [{ label: `Pays ${pay}`, clear: () => set({ pay_from: '', pay_to: '' }) }] : []),
+        ...(people ? [{ label: `Applicants: ${people}`, clear: () => set({ people_from: '', people_to: '' }) }] : []),
+        ...(posted ? [{ label: `Posted ${posted}`, clear: () => set({ from: '', to: '' }) }] : []),
+        ...(f.asks ? [{ label: f.asks === 'yes' ? 'Asks for a lowest score' : 'No lowest score', clear: () => set({ asks: '' }) }] : []),
+    ];
+    const hasFilters = !!search.trim() || !!applied.length;
+    const clearFilters = () => { setSearch(''); clear(); };
 
     const [view, setView] = useViewMode('jobs');
     const startNew = () => { setCurrentJob({}); setIsEditing(true); };
@@ -65,24 +93,12 @@ const JobsModule = () => {
     // ?edit=<id> opens that job to edit it.
     const [params, setParams] = useSearchParams();
     const wanted = canManageHiring ? params.get('edit') ?? undefined : undefined;
-    const { data: linked } = useJobs(!!wanted && !!user && user.role == "admin", { job: wanted, page: 1, limit: 1 });
     useEffect(() => {
-        const job = wanted && linked?.data.find((j) => j._id === wanted);
+        const job = wanted && allJobs?.find((j) => j._id === wanted);
         if (!job) return;
         startEdit(job);
         setParams((p) => { p.delete('edit'); return p; }, { replace: true });
-    }, [wanted, linked, setParams]);
-    const hasFilters = !!debouncedSearch || !!departmentFilter || statusFilter !== 'all';
-    const clearFilters = () => { setSearch(''); setDebouncedSearch(''); setDepartmentFilter(''); setStatusFilter('all'); };
-
-    const { data: jobsData, isLoading: jobsLoading, refetch: refetchJobs } = useJobs(!!user && user.role == "admin", { page, limit, search: debouncedSearch || undefined, department: departmentFilter || undefined })
-    const { data: jobStats } = useJobStats(!!user && user.role == "admin")
-
-    const visibleJobs = (jobsData?.data ?? []).filter(j =>
-        statusFilter === 'all' ? true : statusFilter === 'active' ? j.is_active : !j.is_active
-    );
-
-    const totalPages = jobsData?.meta?.totalPages || 1;
+    }, [wanted, allJobs, setParams]);
     const rangeRegex = /^\d*\s?-?\s?\d*$/;
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -94,10 +110,10 @@ const JobsModule = () => {
             const salary = currentJob.salary_range ? formatNairaRange(currentJob.salary_range) ?? currentJob.salary_range : '';
             if (currentJob._id) {
                 await axiosPatch(`jobs/${currentJob._id}`, { ...currentJob, ...asks, salary_range: salary }, true)
-                toast.success("Job saved")
+                toast.success("Job saved.")
             } else {
                 const saved = await axiosPost("jobs", { ...currentJob, ...asks, salary_range: salary }, true)
-                toast.success("Job posted")
+                toast.success("Job posted.")
                 // A new job wants telling people about, so its ad opens next.
                 const department = departmentsData?.find((d) => d._id === currentJob.department) ?? currentJob.department;
                 setAdJob({ ...currentJob, _id: saved?._id ?? saved?.data?._id, department, salary_range: salary } as IJob);
@@ -106,7 +122,7 @@ const JobsModule = () => {
             setIsEditing(false);
             setCurrentJob({});
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to save job posting")
+            toast.error(error instanceof Error ? error.message : "The job was not saved. Try again.")
         } finally {
             setIsSubmitting(false)
         }
@@ -117,7 +133,7 @@ const JobsModule = () => {
         if (!job._id || !(await confirm({ title: "Delete this job?", body: `${job.job_title} comes off the job board for good. This cannot be undone.`, yes: "Delete the job" }))) return;
         try {
             await axiosDelete(`jobs/${job._id}`, true)
-            toast.success("Job deleted")
+            toast.success("Job deleted.")
             refetchJobs()
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "The job was not deleted. Try again.")
@@ -169,24 +185,24 @@ const JobsModule = () => {
     const handleToggleActive = async (job: IJob) => {
         try {
             await axiosPatch(`jobs/${job._id}`, { is_active: !job.is_active }, true);
-            toast.success(`${job.job_title} is now ${!job.is_active ? 'open' : 'closed'}`);
+            toast.success(`${job.job_title} is now ${!job.is_active ? 'open' : 'closed'}.`);
             refetchJobs();
         } catch (error) {
             console.log(error);
             if (error instanceof Error) toast.error(error.message);
-            toast.error('Failed to update job status');
+            toast.error("The job was not changed. Try again.");
         }
     };
 
     const handleCopyFrontendUrl = async (job: IJob) => {
         if (!job._id) {
-            toast.error("Unable to copy URL for this job");
+            toast.error("This job has no link to copy yet.");
             return;
         }
 
         try {
             await navigator.clipboard.writeText(jobLink(job._id));
-            toast.success("Link copied");
+            toast.success("Link copied.");
         } catch (error) {
             console.log(error);
             toast.error("The link was not copied. Try again.");
@@ -320,36 +336,42 @@ const JobsModule = () => {
                     list="jobs"
                     start={(
                         <div className="relative w-full">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input className="pl-9" aria-label="Search jobs" placeholder="Search by title" value={search} onChange={(e) => setSearch(e.target.value)} />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                            <Input className="pl-9" aria-label="Search jobs" placeholder="Title, employer or location" value={search} onChange={(e) => setSearch(e.target.value)} />
                         </div>
                     )}
                     end={<ViewToggle view={view} onChange={setView} />}
-                    applied={[
-                        departmentsData?.find((d) => d._id === departmentFilter)?.department_name ?? '',
-                        statusFilter === 'all' ? '' : statusFilter === 'active' ? 'Open' : 'Closed',
-                    ].filter(Boolean)}
-                    onClear={clearFilters}
+                    applied={applied}
+                    onClear={clear}
+                    found={allJobs && `${wantedJobs.length} of ${allJobs.length} ${allJobs.length === 1 ? 'job' : 'jobs'}`}
+                    foot={<SavedFilters list="jobs" query={query} filtered={!!applied.length} onUse={use} />}
                 >
-                    <label className="wv-filters__field"><span>Department</span>
-                        <Dropdown value={departmentFilter} onChange={setDepartmentFilter}
-                            options={[{ value: '', label: 'All departments' }, ...(departmentsData ?? []).map((d) => ({ value: d._id, label: d.department_name }))]} />
-                    </label>
-                    <FilterChips label="Standing" value={statusFilter} onChange={setStatusFilter}
-                        options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Open' }, { value: 'inactive', label: 'Closed' }]} />
+                    <FilterMany label="Department" any="All departments" value={f.department} onChange={(department) => set({ department })} options={departments} />
+                    <FilterMany label="Employer" any="Any employer" value={f.employer} onChange={(employer) => set({ employer })} options={choicesFrom((allJobs ?? []).map((j) => j.employer_name))} />
+                    <FilterMany label="Location" any="Anywhere" value={f.place} onChange={(place) => set({ place })} options={choicesFrom((allJobs ?? []).map((j) => j.location))} />
+                    <label className="wv-filters__field"><span>Sort by</span><Dropdown<JobFilters['sort']> value={f.sort} onChange={(sort) => set({ sort })} options={SORTS} /></label>
+                    <FilterSpan label="Salary (₦)" min={0} step={1000} from={f.pay_from} to={f.pay_to} onChange={(c) => set({ ...(c.from !== undefined && { pay_from: c.from }), ...(c.to !== undefined && { pay_to: c.to }) })} />
+                    <FilterSpan label="Applicants" min={0} step={1} from={f.people_from} to={f.people_to} onChange={(c) => set({ ...(c.from !== undefined && { people_from: c.from }), ...(c.to !== undefined && { people_to: c.to }) })} />
+                    <FilterSpan label="Posted" days from={f.from} to={f.to} onChange={set} />
+                    <FilterChips<JobFilters['standing']> label="Standing" value={f.standing} onChange={(standing) => set({ standing })}
+                        options={[{ value: '', label: 'All' }, { value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }]} />
+                    <FilterChips<JobFilters['asks']> label="Lowest score asked for" value={f.asks} onChange={(asks) => set({ asks })}
+                        options={[{ value: '', label: 'Any' }, { value: 'yes', label: 'Set' }, { value: 'no', label: 'Not set' }]} />
                 </FilterPanel>
 
-                {jobsLoading ? (view === "table" ? <LoadingTable label="Loading jobs" /> : <LoadingCards count={4} className="grid grid-cols-1 xl:grid-cols-2 gap-6" label="Loading jobs" />) : visibleJobs.length === 0 ? (
+                {jobsLoading ? (view === "table" ? <LoadingTable label="Loading jobs" /> : <LoadingCards count={4} className="grid grid-cols-1 xl:grid-cols-2 gap-6" label="Loading jobs" />) : jobsFailed ? (
+                    <EmptyState title="The jobs did not load." action={<Button variant="outline" onClick={() => refetchJobs()}>Try again</Button>}>Check your connection.</EmptyState>
+                ) : visibleJobs.length === 0 ? (
                     <EmptyState figure={hasFilters ? "searching" : "jobs"} title={hasFilters ? "No jobs match." : "No jobs posted yet."}
                         action={hasFilters
                             ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
                             : canManageHiring && <Button variant="outline" onClick={startNew}>Post a job</Button>}>
-                        {hasFilters ? "Try another title or department." : "A job you post goes on the job board with its department's test."}
+                        {hasFilters ? "Try another title, or fewer filters." : "A job you post goes on the job board with its department's test."}
                     </EmptyState>
                 ) : view === 'table' ? (
                     <DataTable
                         label="Jobs"
-                        rows={visibleJobs as IJob[]}
+                        rows={visibleJobs}
                         rowKey={(job) => job._id!}
                         minWidth={900}
                         columns={[
@@ -365,7 +387,7 @@ const JobsModule = () => {
                     />
                 ) : (
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                        {(visibleJobs as IJob[]).map((job) => (
+                        {visibleJobs.map((job) => (
                             <article key={job._id} className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
                                 <div className="flex items-start justify-between gap-3">
                                     <JobName job={job} />
@@ -392,7 +414,7 @@ const JobsModule = () => {
                     </div>
                 )}
 
-                <PageControls page={page} totalPages={totalPages} total={jobsData?.meta?.total ?? 0} limit={limit} noun="jobs" onPage={setPage} />
+                <PageControls page={page} totalPages={totalPages} total={wantedJobs.length} limit={limit} noun="jobs" onPage={setPage} />
               </>
             )}
 

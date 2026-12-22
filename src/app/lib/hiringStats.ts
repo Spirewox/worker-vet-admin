@@ -9,17 +9,17 @@ const DAY = 86_400_000;
 const mean = (xs: number[]) => Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10;
 
 /** The day of a moment, in the reader's own time. A bare day stays as it is written. */
-const dayOf = (value: string) => {
+export const ownDay = (value: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const d = new Date(value);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const within = (dates: Dates, value?: string | null) =>
-  !!value && (!dates.from || !dates.to || (dayOf(value) >= dates.from && dayOf(value) <= dates.to));
+  !!value && (!dates.from || !dates.to || (ownDay(value) >= dates.from && ownDay(value) <= dates.to));
 
 /** A person at work is due a rating this long after the last one, or after they started. */
 export const RATE_EVERY = 90;
-const isDue = (e: Employee, now: number) => {
+export const isDue = (e: Employee, now: number) => {
   if (e.ended_on) return false;
   const last = e.entries.filter((x) => x.kind === "review").map((x) => x.on).sort().at(-1) ?? e.started_on;
   return now - new Date(last).getTime() > RATE_EVERY * DAY;

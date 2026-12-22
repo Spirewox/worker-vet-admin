@@ -94,6 +94,9 @@ export const Icon = ({ name, filled: force, className = "w-5 h-5", ...props }: I
   const body = (solid ? filled[name] ?? drawnFilled[name] : undefined) ?? line[name] ?? drawn[name] ?? "";
   // The kit's filled files use a mask with a fixed id; give each copy its own.
   const markup = body.replace(/id="([^"]+)"/g, `id="$1-${id}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${id})`);
+  // The same object while the drawing is the same. A new one makes React draw
+  // the icon again, and a press that began on the old drawing is then lost.
+  const html = React.useMemo(() => ({ __html: markup }), [markup]);
   return (
     <svg
       viewBox="0 0 24 24"
@@ -105,7 +108,7 @@ export const Icon = ({ name, filled: force, className = "w-5 h-5", ...props }: I
       aria-hidden={props["aria-label"] ? undefined : true}
       {...props}
       className={`shrink-0 ${className}`}
-      dangerouslySetInnerHTML={{ __html: markup }}
+      dangerouslySetInnerHTML={html}
     />
   );
 };

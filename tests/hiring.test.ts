@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atWork, interviewLink, invitation, overall, stageOf, whatsAppUrl } from "../src/app/lib/hiring.ts";
+import { atWork, changeOf, interviewLink, invitation, mapUrl, overall, stageOf, whatsAppUrl } from "../src/app/lib/hiring.ts";
 import { fullPhone } from "../src/app/lib/phone.ts";
 
 test("a local number gains the country code", () => {
@@ -41,6 +41,30 @@ test("moved and link-added emails say what changed", () => {
   assert.match(invitation(base, "link").subject, /link/i);
   assert.match(invitation(base, "cancelled").body, /cancelled/i);
   assert.doesNotMatch(invitation(base, "cancelled").body, /meet\.google/);
+});
+const inPerson = { ...base, held: "address" as const, place: "1 Sample Street, Ikeja, Lagos" };
+test("an interview in person gives the address, and never speaks of a link", () => {
+  const m = invitation(inPerson).body;
+  assert.match(m, /in person/);
+  assert.match(m, /^Address: 1 Sample Street, Ikeja, Lagos$/m);
+  assert.doesNotMatch(m, /link/i);
+  assert.doesNotMatch(invitation(base).body, /in person/);
+});
+test("a changed place is told as a change, not as a first invitation", () => {
+  const was = { starts_at: base.starts_at, held: base.held, place: base.place };
+  assert.equal(changeOf(was, was), "invite");
+  assert.equal(changeOf(was, { ...was, held: "address", place: "1 Sample Street" }), "place");
+  assert.equal(changeOf({ ...was, held: "address", place: "1 Sample Street" }, { ...was, held: "address", place: "2 Sample Street" }), "place");
+  assert.equal(changeOf({ ...was, held: "address", place: "1 Sample Street" }, { ...was, held: "address", place: " 1 Sample Street " }), "invite");
+  assert.equal(changeOf({ ...was, place: "" }, was), "link");
+  assert.equal(changeOf(was, { ...was, starts_at: "2027-01-05T10:00:00.000Z" }), "moved");
+  assert.equal(changeOf(was, { held: "address", place: "1 Sample Street", starts_at: "2027-01-05T10:00:00.000Z" }), "both");
+  assert.match(invitation(inPerson, "place").body, /will now be held in person/);
+  assert.match(invitation(base, "place").body, /will now be held online/);
+  assert.match(invitation(inPerson, "both").subject, /New time and place/);
+});
+test("an address opens on the map, whatever is typed in it", () => {
+  assert.equal(mapUrl("1 Sample Street,\n Ikeja & Lagos"), "https://www.google.com/maps/search/?api=1&query=1%20Sample%20Street%2C%20Ikeja%20%26%20Lagos");
 });
 test("someone we cannot call is asked for a number, and nobody else is", () => {
   const ask = (phone?: string, more = {}, about: "invite" | "cancelled" = "invite") =>

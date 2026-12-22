@@ -65,6 +65,9 @@ test("the candidates list filters, sorts and pages", () => {
   assert.deepEqual(names("result=fail"), ["b"]);
   assert.deepEqual(names("status=none&sort=name&order=asc"), ["c", "b"]);
   assert.deepEqual(names("sort=best_score&order=desc&limit=1&page=2"), ["c"]);
+  assert.deepEqual(names("min_score=40&max_score=80&sort=skill:t&order=desc"), ["c", "b"]);
+  assert.deepEqual(names("submitted_from=2026-12-02"), []);
+  assert.equal(names("submitted_from=2026-12-01&submitted_to=2026-12-01").length, 3);
 });
 test("a name that begins like a formula is plain text in the sheet", () => {
   assert.match(setup().csv(new URLSearchParams()), /"'=Chidi"/);

@@ -35,6 +35,19 @@ export const interviewLink = (typed: string): string | null => {
   } catch { return null; }
 };
 
+/** The address on a map. */
+export const mapUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim().replace(/\s+/g, " "))}`;
+
+type Held = Pick<Interview, "starts_at" | "held" | "place">;
+/** What the candidate has to be told after a change. "invite" when neither the time nor the place is new. */
+export const changeOf = (was: Held, now: Held): "invite" | "moved" | "place" | "both" | "link" => {
+  const moved = new Date(was.starts_at).getTime() !== new Date(now.starts_at).getTime();
+  const placed = was.held !== now.held || (now.held === "address" && was.place.trim() !== now.place.trim());
+  if (moved) return placed ? "both" : "moved";
+  if (placed) return "place";
+  return now.held === "link" && now.place && now.place !== was.place ? "link" : "invite";
+};
+
 const day = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(/^(\w+) /, "$1, ");
 export const dayOf = (iso: string) => day(new Date(iso));
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -45,7 +58,7 @@ type Invited = Pick<Interview, "starts_at" | "minutes" | "held" | "place" | "int
   sign_in?: string;
 };
 /** The words sent to the candidate, by email and by WhatsApp alike. */
-export const invitation = (i: Invited, about: "invite" | "moved" | "link" | "cancelled" = "invite") => {
+export const invitation = (i: Invited, about: ReturnType<typeof changeOf> | "cancelled" = "invite") => {
   const role = i.job ? [i.job.job_title, i.job.employer_name].filter(Boolean).join(" at ") : "";
   const forRole = role ? ` for ${role}` : "";
   const contact = i.call_number ? `call ${i.call_number}` : "reply to this message";
@@ -55,11 +68,13 @@ export const invitation = (i: Invited, about: "invite" | "moved" | "link" | "can
     body: `Hello ${first},\n\nYour interview${forRole} on ${dayOf(i.starts_at)} is cancelled. You do not need to do anything.\n\nIf you have a question, ${contact}.\n\nWorkervet`,
   };
   const lead = {
-    invite: { subject: `Your interview${forRole}`, line: `You are invited to an interview${forRole}.` },
+    invite: { subject: `Your interview${forRole}`, line: `You are invited to an interview${forRole}${i.held === "address" ? ", in person" : ""}.` },
     moved: { subject: `New time for your interview${forRole}`, line: `Your interview${forRole} has a new time.` },
+    place: { subject: `New place for your interview${forRole}`, line: `Your interview${forRole} will now be held ${i.held === "address" ? "in person, at the address below" : "online"}.` },
+    both: { subject: `New time and place for your interview${forRole}`, line: `Your interview${forRole} has a new time and place.` },
     link: { subject: `The link for your interview${forRole}`, line: `Here is the link for your interview${forRole}.` },
   }[about];
-  const where = i.held === "address" ? `Address: ${i.place}` : i.place ? `Link: ${i.place}` : "We will send you the link before the day.";
+  const where = i.held === "address" ? `Address: ${i.place.trim()}` : i.place ? `Link: ${i.place}` : "We will send you the link before the day.";
   const how = i.held === "link" && i.place ? "\n\nAt the time of the interview, open the link on your phone or computer." : "";
   const phone = i.candidate.phone?.trim();
   const askPhone = i.sign_in && !fullPhone(phone)

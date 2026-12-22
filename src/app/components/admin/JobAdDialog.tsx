@@ -9,9 +9,10 @@ import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import type { IJob } from "../../interface/job.interface";
 import {
-  AD_FIGURES, AD_LAYOUTS, AD_SIZES, adBlob, adCaption, adFileName, adFromJob, drawJobAd,
+  AD_FIGURES, AD_LAYOUTS, AD_PHOTOS, AD_SIZES, adBlob, adCaption, adFileName, adFromJob, drawJobAd,
   type AdDesign, type AdWords,
 } from "../../lib/jobAd";
+import { AD_DESCRIPTION } from "../../lib/adText";
 
 /** The picture itself. Redraws as the words change, and says what did not fit. */
 export const JobAdCanvas = ({ words, design, onCut, ref, className = "" }: {
@@ -70,13 +71,13 @@ export const JobAdDialog = ({ job, onClose }: { job: IJob; onClose: () => void }
     if (!canvas.current) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": adBlob(canvas.current) })]);
-      toast.success("Picture copied");
+      toast.success("Picture copied.");
     } catch { toast.error("This browser did not copy the picture. Download it instead."); }
   };
   const copyCaption = async () => {
     try {
-      await navigator.clipboard.writeText(adCaption(words));
-      toast.success("Caption copied");
+      await navigator.clipboard.writeText(adCaption(words, design.layout));
+      toast.success("Caption copied.");
     } catch { toast.error("The caption was not copied. Try again."); }
   };
 
@@ -107,12 +108,23 @@ export const JobAdDialog = ({ job, onClose }: { job: IJob; onClose: () => void }
             {design.layout === "figure" && (
               <FilterChips label="Figure" value={design.figure} onChange={(figure) => setDesign((d) => ({ ...d, figure }))} options={AD_FIGURES} />
             )}
+            {design.layout === "description" && (
+              <FilterChips label="Photograph" value={design.photo} onChange={(photo) => setDesign((d) => ({ ...d, photo }))} options={AD_PHOTOS} />
+            )}
             <div className="grid sm:grid-cols-2 gap-4">
               {field("title", "Job title")}
               {field("employer", "Employer", "Our client")}
               {field("location", "Location")}
               {field("salary", "Salary")}
             </div>
+            {design.layout === "description" && (
+              <div className="space-y-2">
+                <label htmlFor={`${id}-description`} className="block font-semibold">Short description</label>
+                <Textarea id={`${id}-description`} rows={4} maxLength={AD_DESCRIPTION} value={words.description} aria-describedby={`${id}-description-hint`}
+                  onChange={(e) => set({ description: e.target.value })} />
+                <p id={`${id}-description-hint`} className="text-sm text-muted-foreground">What the work is, in two or three sentences. {words.description.length} of {AD_DESCRIPTION} characters.</p>
+              </div>
+            )}
             {design.layout === "requirements" && (
               <div className="space-y-2">
                 <label htmlFor={`${id}-points`} className="block font-semibold">What you need, one to a line</label>

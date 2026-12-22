@@ -24,14 +24,14 @@ export const NeedsAttention = () => {
   const w = waitingOn(interviews.data ?? [], employees.data ?? []);
   const say = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const rows = [
-    { icon: "communication", count: w.noPhone, text: say(w.noPhone, "person to interview has no phone number we can call", "people to interview have no phone number we can call"), to: COMING },
-    { icon: "calendar", count: w.otherTime, text: say(w.otherTime, "candidate wants another interview time", "candidates want another interview time"), to: COMING },
-    { icon: "invitation", count: w.noLink, text: say(w.noLink, "interview coming up has no link yet", "interviews coming up have no link yet"), to: COMING },
+    { icon: "communication", count: w.noPhone, text: say(w.noPhone, "person to interview has no phone number we can call", "people to interview have no phone number we can call"), to: `${COMING}?needs=phone` },
+    { icon: "calendar", count: w.otherTime, text: say(w.otherTime, "candidate wants another interview time", "candidates want another interview time"), to: `${COMING}?reply=other_time` },
+    { icon: "invitation", count: w.noLink, text: say(w.noLink, "interview coming up has no link yet", "interviews coming up have no link yet"), to: `${COMING}?needs=link` },
     { icon: "recorded", count: w.outcome, text: say(w.outcome, "interview outcome to record", "interview outcomes to record"), to: `${COMING}?stage=waiting` },
-    { icon: "tracking", count: w.undecided, text: say(w.undecided, "interviewed candidate to decide on", "interviewed candidates to decide on"), to: `${COMING}?stage=past` },
+    { icon: "tracking", count: w.undecided, text: say(w.undecided, "interviewed candidate to decide on", "interviewed candidates to decide on"), to: `${COMING}?stage=past&result=undecided` },
     // Without the employees, everyone would look as if their record were missing.
-    { icon: "company", count: employees.data ? w.toHire : 0, text: say(w.toHire, "person to hire has no employee record yet", "people to hire have no employee record yet"), to: `${COMING}?stage=past` },
-    { icon: "results", count: w.toRate, text: say(w.toRate, `employee not rated in ${RATE_EVERY} days`, `employees not rated in ${RATE_EVERY} days`), to: "/admin/employees" },
+    { icon: "company", count: employees.data ? w.toHire : 0, text: say(w.toHire, "person to hire has no employee record yet", "people to hire have no employee record yet"), to: `${COMING}?stage=past&result=hire` },
+    { icon: "results", count: w.toRate, text: say(w.toRate, `employee not rated in ${RATE_EVERY} days`, `employees not rated in ${RATE_EVERY} days`), to: "/admin/employees?rated=due" },
     { icon: "subscription", count: payments.data?.length ?? 0, text: say(payments.data?.length ?? 0, "payment waiting", "payments waiting"), to: "/admin/payments?status=pending" },
   ].filter((r) => r.count);
   const missing = [interviews.isError && "interviews", employees.isError && "employees", payments.isError && "payments"].filter(Boolean);

@@ -137,9 +137,38 @@ button.wv-cal__day.is-final { border-radius: 0 var(--wv-radius-control) var(--wv
 .wv-filters__group legend, .wv-filters__field > span { display: block; padding: 0; margin-bottom: var(--wv-space-2); font: var(--wv-weight-strong) 14px/1.3 var(--wv-font-text); color: var(--wv-text); }
 .wv-filters__group > div { display: flex; flex-wrap: wrap; gap: var(--wv-space-2); }
 .wv-filters__field { display: block; min-width: 180px; flex: 1 1 180px; }
+.wv-filters__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wv-space-2); margin-top: var(--wv-space-3); }
+.wv-filters__found { margin: 0 var(--wv-space-2) 0 0; font: var(--wv-weight-strong) 15px/1.3 var(--wv-font-text); font-variant-numeric: tabular-nums; }
+.wv-applied { display: inline-flex; align-items: center; gap: var(--wv-space-2); max-width: 100%; min-height: 36px; padding: 0 var(--wv-space-3); border: 1px solid var(--wv-border-control); border-radius: var(--wv-radius-control); background: var(--wv-surface); color: var(--wv-text); font: var(--wv-weight-text) 14px/1.25 var(--wv-font-text); text-align: left; overflow-wrap: anywhere; transition: background-color var(--wv-duration-control) var(--wv-ease-out), border-color var(--wv-duration-control) var(--wv-ease-out); }
+button.wv-applied { cursor: pointer; }
+button.wv-applied:hover { border-color: var(--wv-border-strong); background: var(--wv-surface-selected); }
+.wv-applied > svg { flex: none; color: var(--wv-text-secondary); }
+span.wv-applied { gap: 0; padding: 0; }
+.wv-applied > button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--wv-space-3); border: 0; border-radius: var(--wv-radius-control); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wv-applied > button + button { padding: 0 var(--wv-space-2); }
+.wv-applied > button:hover { background: var(--wv-surface-selected); }
+.wv-applied[data-on] { border-color: var(--wv-plate); background: var(--wv-plate); color: var(--wv-text-on-plate); font-weight: var(--wv-weight-strong); }
+.wv-applied[data-on] > button:hover { background: transparent; }
+:is(button.wv-applied, .wv-applied > button, .wv-filters__done):focus-visible { outline: 2px solid var(--wv-focus); outline-offset: 2px; }
+.wv-filters__panel[data-columns] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); align-items: start; }
+.wv-filters__panel[data-columns] .wv-filters__field { min-width: 0; }
+.wv-filters__span > div { flex-wrap: nowrap; align-items: center; color: var(--wv-text-secondary); font-size: 14px; }
+.wv-filters__span input { flex: 1 1 0; min-width: 0; }
+@media (min-width: 560px) { .wv-filters__panel[data-columns] > [data-days] { grid-column: span 2; } }
+/* On a phone two days do not fit side by side: the second goes under the first. */
+@media (max-width: 559px) { .wv-filters__span[data-days] > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; } }
+.wv-filters__foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--wv-space-4); padding-top: var(--wv-space-4); border-top: 1px solid var(--wv-border); }
+.wv-filters__saved { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--wv-space-3) var(--wv-space-5); min-width: 0; }
+.wv-filters__saved .wv-filters__clear { padding-inline: 0; }
+.wv-filters__name label { display: block; margin-bottom: var(--wv-space-2); font: var(--wv-weight-strong) 14px/1.3 var(--wv-font-text); }
+.wv-filters__name > div { display: flex; flex-wrap: wrap; gap: var(--wv-space-2); }
+.wv-filters__name input { flex: 1 1 200px; width: auto; }
+.wv-filters__done { min-height: 44px; margin-left: auto; padding: 0 var(--wv-space-4); border: 1px solid var(--wv-border-strong); border-radius: var(--wv-radius-control); background: transparent; color: var(--wv-text); font: var(--wv-weight-strong) 15px/1.2 var(--wv-font-text); cursor: pointer; }
+.wv-filters__done:hover { background: var(--wv-surface-selected); }
 .wv-filters__dates { display: flex; flex-wrap: wrap; gap: var(--wv-space-5) var(--wv-space-7); width: 100%; }
 @media (min-width: 1024px) { .wv-filters__presets { flex-direction: column; align-items: stretch; width: 160px; } }
-@media (pointer: coarse) { .wv-filters .wv-filter { min-height: 44px; } }
+@media (pointer: coarse) { .wv-filters :is(.wv-filter, .wv-applied, .wv-applied > button) { min-height: 44px; } .wv-applied > button + button { min-width: 44px; justify-content: center; } }
+@media (max-width: 559px) { .wv-filters__done { width: 100%; } }
 @media (max-width: 767px) { .wv-filters__panel { padding: var(--wv-space-4); } .wv-filters__dates > * { width: 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -189,15 +218,3 @@ button.wv-cal__day.is-final { border-radius: 0 var(--wv-radius-control) var(--wv
 .wv-traits > li > svg { color: var(--wv-status-failed); }
 .wv-traits > li[data-passed] > svg { color: var(--wv-status-passed); }
 .wv-traits__score { font-weight: var(--wv-weight-strong); font-variant-numeric: tabular-nums; }
-
-/* ---------- toasts, in the brand's type and colours */
-:root {
-  --toastify-font-family: var(--wv-font-text);
-  --toastify-text-color-light: var(--wv-text);
-  --toastify-color-light: var(--wv-surface);
-  --toastify-color-success: var(--wv-status-passed);
-  --toastify-color-error: var(--wv-status-failed);
-  --toastify-color-info: var(--wv-action);
-  --toastify-toast-bd-radius: var(--wv-radius-card);
-  --toastify-toast-shadow: var(--wv-shadow-raised);
-}

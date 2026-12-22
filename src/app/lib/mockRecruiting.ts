@@ -8,6 +8,7 @@ import type { JobApplicant } from "../hooks/useJobs";
 import type { AssessmentSettings } from "../hooks/useQuestionQueries";
 import type { IJob } from "../interface/job.interface";
 import type { CandidateProfileFacts } from "./candidateProfile";
+import { isBetween } from "./filters.ts";
 import { MOVES, STAGES } from "./pipeline.ts";
 
 interface Named { _id: string; department_name: string }
@@ -173,14 +174,15 @@ export const createRecruiting = (world: RecruitingWorld) => {
     const is = (key: string) => params.get(key) || undefined;
     const atLeast = (key: string, value?: number | null) => !is(key) || (value ?? -1) >= Number(is(key));
     const sort = is("sort") ?? "last_submitted", turn = params.get("order") === "asc" ? 1 : -1;
-    const by = (u: CandidateRow): string | number => sort === "name" ? u.full_name : sort === "best_score" ? u.best_score ?? -1 : sort === "experience" ? u.years_experience ?? -1 : sort === "registered" ? u.createdAt ?? "" : u.last_submitted_at ?? "";
+    const by = (u: CandidateRow): string | number => sort.startsWith("skill:") ? u.skills.find((s) => s.skill_id === sort.slice(6))?.percentage ?? -1 : sort === "name" ? u.full_name : sort === "best_score" ? u.best_score ?? -1 : sort === "experience" ? u.years_experience ?? -1 : sort === "registered" ? u.createdAt ?? "" : u.last_submitted_at ?? "";
     return world.candidates.map((c) => row(c, is("department"))).filter((u) =>
       found(params, u.full_name, u.email, u.phone, u.location, u.target_department?.department_name)
       && (!is("department") || !!u.attempts || u.target_department?._id === is("department"))
       && (!is("result") || (is("result") === "not_taken" ? !u.attempts : u.best_result === is("result")))
       && (!is("status") || (is("status") === "none" ? !u.applications : u.pipeline_status === is("status")))
       && (!is("has_cv") || String(!!u.cv) === is("has_cv"))
-      && atLeast("min_score", u.best_score) && atLeast("min_experience", u.years_experience)
+      && atLeast("min_score", u.best_score) && (!is("max_score") || (u.best_score != null && u.best_score <= Number(is("max_score"))))
+      && (!(is("submitted_from") || is("submitted_to")) || isBetween(u.last_submitted_at?.slice(0, 10), is("submitted_from") ?? "", is("submitted_to") ?? "")) && atLeast("min_experience", u.years_experience)
       && (!is("skill") || atLeast("min_skill", u.skills.find((s) => s.skill_id === is("skill"))?.percentage))
       && (!is("location") || !!u.location?.toLowerCase().includes(is("location")!.toLowerCase())),
     ).sort((a, b) => { const x = by(a), y = by(b); return turn * (typeof x === "number" ? x - (y as number) : x.localeCompare(String(y))); });

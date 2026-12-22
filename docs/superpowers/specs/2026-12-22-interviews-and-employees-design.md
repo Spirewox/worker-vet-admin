@@ -8,11 +8,11 @@ The Workervet team, for every employer. Employers do not sign in. Most candidate
 
 ## Interviews
 - **The invitation** reaches the candidate by email. HR also calls, and may send a WhatsApp message, outside the system. These are ways to invite, never kinds of interview.
-- **The interview** is held on a link that the admin adds and the candidate gets by email. It can be added later: the invitation then says that the link will follow, the list says "No link yet", and saving the link emails it. An address can be given in place of a link.
+- **The interview** is held on a link that the admin adds and the candidate gets by email. It can be added later: the invitation then says that the link will follow, the list says "No link yet", and saving the link emails it. For an interview in person, the admin gives the address instead (`held` is `address`, `place` is the address). It is in the invitation, on the record and in the candidate app, the last two with a link to a map. An address cannot be left for later.
 - A candidate with no phone number that can be called is asked for one in the email: sign in and add it, or give it by phone or in a reply. The candidate app asks too. The number sent at sign-up (`phone` on `POST users/candidate`) and in the profile (`PATCH users/candidate/profile`) must reach the `phone` that the admin app reads.
 - HR can type in or change the number, on the candidate's record and on an interview that has none. It is sent as `PATCH users/candidates/:id` with `{ phone }`, always whole and with its country code. The server must check it again, save it as the same `phone` that the candidate sees in their profile, show it on their interviews and employee record, and log who changed it (without the number).
 - HR writes down what the candidate said: coming, wants another time, not coming, or no answer, with the way they were reached. Each contact is kept. A candidate who does sign in can answer there too.
-- Moving an interview sets the answer back to waiting and emails the new time.
+- Moving an interview, or changing where it is held, sets the answer back to waiting and emails what is new. Adding the link does not.
 - Afterwards: whether they came, notes, a rating for each trait, and a decision (hire, second interview, not taken on, not decided).
 
 ## Employees
@@ -52,6 +52,15 @@ Interviews and hires follow the server's stages (applied, shortlisted, interview
 - `POST interviews` with a job moves that application to `interview`.
 - `POST employees` with a job moves that application to `hired`, passing through `offer`, because nobody can be hired from an earlier stage.
 - Someone who has not applied is first invited to the job (`POST jobs/:id/invitations`). Their application starts when they accept.
+
+## Filters
+
+- **Employees, interviews and jobs** are filtered in the browser, so their counts are right only if the server sends every record. `GET employees` and `GET interviews` send the whole list. `GET jobs` is read page by page (`limit=100`) until `meta.totalPages`.
+- **Candidates** are filtered by the server: `max_score`, `submitted_from`, `submitted_to` (first and last day included) and `sort=skill:<id>` join the filters it was already sent.
+- `GET jobs` must send `createdAt`, `employer_name`, `location`, `salary_range`, `application_count` and `min_score` with each job. A job without one of them is left out when that filter is used.
+- Filters stand in the page's address. The words typed in the search field do not, since they are often a person's name.
+- Only an owner is offered, or can use, the filter on how people left.
+- Saved filters are kept in the browser they were saved in, not on the account.
 
 ## Dashboard and analytics
 - **Needs attention** lists only what someone can act on, and only when there is some: no phone number that can be called, another time wanted, no link yet, an outcome to record, a decision to make, a hire with no employee record, nobody rated in 90 days, a payment waiting.

@@ -6,7 +6,7 @@ import { useChangeInterview, useInterviews, useInvite } from "../../hooks/useHir
 import { useJobs } from "../../hooks/useJobs";
 import type { Interview, JobRef, Person } from "../../interface/hiring.interface";
 import { toDay } from "../../lib/dateRange";
-import { dayOf, interviewLink, invitation, stageOf, timeOf } from "../../lib/hiring";
+import { changeOf, dayOf, interviewLink, invitation, stageOf, timeOf } from "../../lib/hiring";
 import { signInLink } from "../../lib/jobLink";
 import { fullPhone } from "../../lib/phone";
 import { Dropdown } from "../brand/Dropdown";
@@ -33,7 +33,9 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
     day: was ? toDay(was) : "", time: was ? timeOf(interview!.starts_at) : "",
     minutes: interview?.minutes ?? 30,
     held: interview?.held ?? "link" as Interview["held"],
-    place: interview?.place ?? "",
+    // Kept apart, so that trying the other choice loses nothing that was typed.
+    link: interview?.held === "link" ? interview.place : "",
+    address: interview?.held === "address" ? interview.place : "",
     interviewer: interview?.interviewer ?? user?.full_name ?? "",
     call: interview?.call_number ?? user?.phone ?? "",
     extra: interview?.extra ?? "",
@@ -57,7 +59,7 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
   const job = interview ? interview.job : listed ? { _id: d.job, job_title: listed.job_title, employer_name: listed.employer_name } : givenJob?._id === d.job ? givenJob : null;
   const starts = d.day && d.time ? new Date(`${d.day}T${d.time}`) : null;
   const moved = !was || starts?.getTime() !== was.getTime();
-  const place = d.held === "link" ? interviewLink(d.place) ?? "" : d.place.trim();
+  const place = d.held === "link" ? interviewLink(d.link) ?? "" : d.address.trim();
   const already = who && !interview && others?.find((i) => i.candidate._id === who._id && stageOf(i) === "coming");
 
   const check = (now: number): Problems => {
@@ -66,14 +68,14 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
     if (!d.day) p.day = "Choose a day.";
     if (!d.time) p.time = "Choose a time.";
     else if (starts && moved && starts.getTime() <= now) p[d.day < toDay(new Date()) ? "day" : "time"] = "This has already passed. Choose a later one.";
-    if (d.held === "link" && d.place.trim() && !place) p.place = "This is not a web address. Copy the whole link from Google Meet, Zoom or the like.";
-    if (d.held === "address" && !place) p.place = "Write the address.";
+    if (d.held === "link" && d.link.trim() && !place) p.place = "This is not a web address. Copy the whole link from Google Meet, Zoom or the like.";
+    if (d.held === "address" && !place) p.place = "Write the address they should come to.";
     if (!d.interviewer.trim()) p.interviewer = "Write who they will meet.";
     return p;
   };
   const problems = tried ? check(tried) : {};
 
-  const about = !interview ? "invite" : moved ? "moved" : place !== interview.place && d.held === "link" ? "link" : "invite";
+  const about = interview && starts ? changeOf(interview, { starts_at: starts.toISOString(), held: d.held, place }) : "invite";
   const message = invitation({
     candidate: { full_name: who?.full_name ?? "", phone: who?.phone }, job, starts_at: (starts ?? new Date()).toISOString(), minutes: d.minutes, held: d.held, place,
     interviewer: d.interviewer.trim(), extra: d.extra, call_number: d.call.trim(), sign_in: signInLink,
@@ -118,10 +120,10 @@ export const InterviewForm = ({ candidate: given, job: givenJob, interview, onCl
         <Field label="Time" id="iv-time" problem={problems.time}><Input id="iv-time" type="time" value={d.time} aria-invalid={!!problems.time} onChange={(e) => set({ time: e.target.value })} /></Field>
         <Field label="Length" id="iv-length"><Dropdown id="iv-length" value={String(d.minutes)} onChange={(v) => set({ minutes: Number(v) })} options={LENGTHS.map((n) => ({ value: String(n), label: `${n} minutes` }))} /></Field>
       </div>
-      <Choice label="Where it is held" value={d.held} onChange={(held) => set({ held, place: held === first.held ? first.place : "" })} options={[{ value: "link", label: "On a link" }, { value: "address", label: "At an address" }]} />
+      <Choice label="Where it is held" value={d.held} onChange={(held) => set({ held })} options={[{ value: "link", label: "Online, on a link" }, { value: "address", label: "In person, at an address" }]} />
       {d.held === "link"
-        ? <Field label="Interview link" id="iv-place" problem={problems.place} hint="From Google Meet, Zoom or the like. You can add it later, and it is emailed then."><Input id="iv-place" type="url" inputMode="url" placeholder="https://" value={d.place} aria-invalid={!!problems.place} aria-describedby="iv-place-note" onChange={(e) => set({ place: e.target.value })} /></Field>
-        : <Field label="Address" id="iv-place" problem={problems.place}><Textarea id="iv-place" rows={2} value={d.place} aria-invalid={!!problems.place} onChange={(e) => set({ place: e.target.value })} /></Field>}
+        ? <Field label="Interview link" id="iv-place" problem={problems.place} hint="From Google Meet, Zoom or the like. You can add it later, and it is emailed then."><Input id="iv-place" type="url" inputMode="url" placeholder="https://" value={d.link} aria-invalid={!!problems.place} aria-describedby="iv-place-note" onChange={(e) => set({ link: e.target.value })} /></Field>
+        : <Field label="Address of the interview" id="iv-place" problem={problems.place} hint="The street, area and city. A landmark or bus stop helps them find it."><Textarea id="iv-place" rows={3} autoComplete="off" value={d.address} aria-invalid={!!problems.place} aria-describedby="iv-place-note" onChange={(e) => set({ address: e.target.value })} /></Field>}
       <div className="grid gap-6 sm:grid-cols-2">
         <Field label="Who they will meet" id="iv-with" problem={problems.interviewer}><Input id="iv-with" value={d.interviewer} aria-invalid={!!problems.interviewer} onChange={(e) => set({ interviewer: e.target.value })} /></Field>
         <Field label="Number they can call" id="iv-call"><Input id="iv-call" type="tel" value={d.call} onChange={(e) => set({ call: e.target.value })} /></Field>

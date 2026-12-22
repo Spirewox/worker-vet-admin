@@ -1,0 +1,45 @@
+/* Toasts: an Ink bar, a small mark, and one plain sentence. Never a coloured
+   fill: the mark carries the colour, and its shape says the same thing. */
+.wv-toasts {
+  --toastify-font-family: var(--wv-font-text);
+  --toastify-toast-width: 380px;
+  --toastify-toast-offset: var(--wv-space-5);
+  --toastify-toast-min-height: 56px;
+  --toastify-toast-padding: 18px 6px 18px 14px;
+  --toastify-toast-bd-radius: var(--wv-radius-control);
+  --toastify-toast-shadow: var(--wv-shadow-raised);
+  --toastify-color-light: var(--wv-commit);
+  --toastify-text-color-light: var(--wv-text-on-commit);
+  --toastify-z-index: var(--wv-z-toast);
+}
+.wv-toasts .Toastify__toast { align-items: flex-start; overflow: hidden; margin: var(--wv-space-3) 0 0; border-radius: var(--wv-radius-control); font-size: 15px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; cursor: default; pointer-events: auto; }
+.wv-toasts .Toastify__toast-icon { width: 28px; margin: -4px var(--wv-space-3) -4px 0; }
+
+/* The mark sits on a Bond tile, so its colour reads on Ink. It is level with
+   the first line of the words, however many there are. */
+.wv-toasts__mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--wv-radius-control); background: var(--wv-text-on-commit); color: var(--wv-status-invited); }
+.wv-toasts__mark[data-type="success"] { color: var(--wv-status-passed); }
+.wv-toasts__mark[data-type="error"] { color: var(--wv-status-failed); }
+.wv-toasts__mark[data-type="warning"] { color: var(--wv-status-waiting); }
+
+.wv-toasts__close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; border: 0; border-radius: var(--wv-radius-control); background: transparent; color: inherit; opacity: .72; cursor: pointer; transition: opacity var(--wv-duration-control) var(--wv-ease-out); }
+.wv-toasts__close:hover { opacity: 1; }
+.wv-toasts__close:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; opacity: 1; }
+
+/* The time left, as a record line at the foot. It stops while a pointer rests
+   on the message. Its end is what closes the toast, so it runs even when
+   motion is reduced. Bad news stays longer, because it asks for something. */
+.wv-toasts .Toastify__progress-bar--wrp { height: 2px; border-radius: 0; }
+.wv-toasts .Toastify__progress-bar { background: var(--wv-action); opacity: 1; }
+.wv-toasts .Toastify__progress-bar--bg { background: var(--wv-text-on-commit); opacity: .16; }
+.wv-toasts :is(.Toastify__progress-bar--error, .Toastify__progress-bar--warning) { animation-duration: 9s !important; }
+
+@keyframes wv-toast-in { from { opacity: 0; transform: translateY(var(--wv-distance)); } }
+@keyframes wv-toast-out { to { opacity: 0; transform: translateY(var(--wv-distance)); } }
+.wv-toasts .wv-toast-in { animation: wv-toast-in var(--wv-duration-panel) var(--wv-ease-out) both; }
+.wv-toasts .wv-toast-out { animation: wv-toast-out var(--wv-duration-control) var(--wv-ease-in) both; }
+
+@media (max-width: 480px) {
+  .wv-toasts .Toastify__toast-container { left: var(--wv-space-4); right: var(--wv-space-4); bottom: calc(var(--wv-space-4) + env(safe-area-inset-bottom)); width: auto; }
+  .wv-toasts .Toastify__toast { width: 100%; }
+}

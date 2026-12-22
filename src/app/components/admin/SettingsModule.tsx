@@ -42,10 +42,10 @@ const SettingsModule = () => {
         try {
             setIsSubmittingPricing(true);
             await axiosPatch('settings/pricing', pricingForm, true);
-            toast.success("Pricing updated");
+            toast.success("Prices saved.");
             refetchPricing();
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to update pricing");
+            toast.error(error instanceof Error ? error.message : "The prices were not saved. Try again.");
         } finally {
             setIsSubmittingPricing(false);
         }
@@ -62,7 +62,7 @@ const SettingsModule = () => {
         try {
             setIsSubmittingConfig(true);
             await axiosPatch('settings/assessment-config', { validity_days: Number(validity) }, true);
-            toast.success("Certificate dates saved");
+            toast.success("Certificate dates saved.");
             refetchAssessmentConfig();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "The change was not saved. Try again.");
@@ -85,14 +85,14 @@ const SettingsModule = () => {
             e.preventDefault();
             setIsSubmittingSkill(true)
             await axiosPost('skills',{skill_name : newSkill},true)
-            toast.success("Skill added successfully")
+            toast.success("Trait added.")
             setNewSkill("")
             refetchskills()
         } catch (error) {
             if(error instanceof Error)
             toast.error(error.message)
 
-            else toast.error("An error occurred while adding skill")
+            else toast.error("The trait was not added. Try again.")
         }finally{
             setIsSubmittingSkill(false)
         }
@@ -105,12 +105,12 @@ const SettingsModule = () => {
         try {
             setIsSubmittingSkill(true)
             await axiosDelete(`skills/${skill._id}`,true)
-            toast.success("Skill deleted successfully")
+            toast.success("Trait deleted.")
             refetchskills()
         } catch (error) {
             if(error instanceof Error)
             toast.error(error.message)
-            else toast.error("An error occurred while deleting skill")
+            else toast.error("The trait was not deleted. Try again.")
         }finally{
             setIsSubmittingSkill(false)
         }
@@ -123,13 +123,13 @@ const SettingsModule = () => {
             e.preventDefault();
             setIsSubmittingDept(true)
             await axiosPost('departments',{department_name : newDept},true)
-            toast.success("Department added successfully")
+            toast.success("Department added.")
             refetchDepartments()
             setNewDept("")
         } catch (error) {
             if(error instanceof Error)
             toast.error(error.message)
-            else toast.error("An error occurred while adding department")
+            else toast.error("The department was not added. Try again.")
         }finally{
             setIsSubmittingDept(false)
         }
@@ -142,12 +142,12 @@ const SettingsModule = () => {
         try {
             setIsSubmittingDept(true)
             await axiosDelete(`departments/${dept._id}`,true)
-            toast.success("Department deleted")
+            toast.success("Department deleted.")
             refetchDepartments()
         } catch (error) {
             if(error instanceof Error)
             toast.error(error.message)
-            else toast.error("An error occurred while deleting department")
+            else toast.error("The department was not deleted. Try again.")
         }finally{
             setIsSubmittingDept(false)
         }
@@ -157,11 +157,11 @@ const SettingsModule = () => {
     const handleChangePassword = async (e: React.FormEvent) => {
         e.preventDefault();
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            toast.error("New password and confirm password do not match");
+            toast.error("The two new passwords are different. Type them again.");
             return;
         }
         if (passwordForm.newPassword.length < 8) {
-            toast.error("New password must be at least 8 characters");
+            toast.error("Use at least 8 characters for the new password.");
             return;
         }
         try {
@@ -170,12 +170,12 @@ const SettingsModule = () => {
                 currentPassword: passwordForm.currentPassword,
                 newPassword: passwordForm.newPassword,
             }, true);
-            toast.success("Password changed successfully. Please log in again.");
+            toast.success("Password changed. Sign in with the new one.");
             setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
             await logout();
         } catch (error) {
             if (error instanceof Error) toast.error(error.message);
-            else toast.error("An error occurred while changing password");
+            else toast.error("The password was not changed. Try again.");
         } finally {
             setIsSubmittingPassword(false);
         }

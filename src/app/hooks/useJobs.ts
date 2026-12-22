@@ -118,6 +118,20 @@ export const useJobs = (enabled : boolean, params ?: {page ?: number, limit ?: n
   });
 };
 
+const PAGE = 100;
+/** Every job on record, whatever its place in the pages, so that filters and their counts cover them all. */
+export const useAllJobs = (enabled: boolean) => useQuery({
+  queryKey: ["jobs", "all"],
+  enabled,
+  queryFn: async () => {
+    const first = await fetchJobs({ page: 1, limit: PAGE });
+    const rest = await Promise.all(Array.from({ length: Math.max(0, (first.meta?.totalPages ?? 1) - 1) }, (_, i) => fetchJobs({ page: i + 2, limit: PAGE })));
+    // A job posted while the pages were read can come twice.
+    return [...new Map([first, ...rest].flatMap((p) => p.data).map((j) => [j._id, j])).values()];
+  },
+  retry: false,
+});
+
 export interface JobStats {
   total: number;
   active: number;

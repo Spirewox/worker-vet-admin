@@ -34,10 +34,10 @@ const CertificatesModule = () => {
     if (!(await confirm({ title: "Revoke this certificate?", body: `${c.certificate_id}, held by ${c.candidate.full_name}, will no longer count as valid.`, yes: "Revoke it" }))) return;
     try {
       await axiosPatch(`certificates/${c._id}/revoke`, {}, true);
-      toast.success("Certificate revoked");
+      toast.success("Certificate revoked.");
       refetchCerts();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to revoke");
+      toast.error(e instanceof Error ? e.message : "The certificate was not revoked. Try again.");
     }
   };
 

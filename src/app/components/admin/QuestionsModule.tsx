@@ -73,11 +73,11 @@ const QuestionsModule = () => {
     if (!(await confirm({ title: "Delete this question?", body: "It comes out of the test for good. Results already given are not changed.", yes: "Delete the question" }))) return;
     try {
       await axiosDelete(`questions/${id}`,true)
-      toast.success("Question deleted")
+      toast.success("Question deleted.")
       refreshData();
     } catch (error) {
       console.log(error)
-      toast.error("An error occurred while trying to delete question")
+      toast.error("The question was not deleted. Try again.")
     }
     
   };
@@ -430,14 +430,14 @@ const QuestionsModule = () => {
           setIsSubmittingImport(true)
           try {
             await axiosPost('questions/bulk', finalQuestions,true )
-            toast.success("Questions Uploaded Successfully")
+            toast.success("Questions added to the bank.")
             refreshData();
             setShowPreview(false)
           } catch (error) {
             console.log(error)
             if(error instanceof Error)
             toast.error(error.message)
-            else toast.error("Failed to upload questions")
+            else toast.error("The questions were not added. Try again.")
           }finally{
             setIsSubmittingImport(false)
           }

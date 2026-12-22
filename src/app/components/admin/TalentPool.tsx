@@ -83,7 +83,7 @@ const TalentPool = () => {
       else await axiosPost(`talent-pool/${t._id}/shortlist`, {}, true);
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update shortlist");
+      toast.error(e instanceof Error ? e.message : "The shortlist was not changed. Try again.");
     }
   };
 

@@ -46,11 +46,11 @@ const TrainingModule = () => {
       setSaving(true);
       if (isNew) await axiosPost("training", course, true);
       else await axiosPatch(`training/${course._id}`, course, true);
-      toast.success(`${isNew ? "Course created" : "Course updated"}${course.is_active ? "" : ". It is hidden until you show it."}`);
+      toast.success(`${isNew ? "Course created" : "Course updated"}${course.is_active ? "." : ". It is hidden until you show it."}`);
       setEditing(null);
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to save course");
+      toast.error(e instanceof Error ? e.message : "The course was not saved. Try again.");
     } finally {
       setSaving(false);
     }
@@ -61,10 +61,10 @@ const TrainingModule = () => {
     if (!(await confirm({ title: "Delete this course?", body: `${c.title} and its lessons are removed for good. To take it off sale only, hide it instead.`, yes: "Delete the course" }))) return;
     try {
       await axiosDelete(`training/${c._id}`, true);
-      toast.success("Course deleted");
+      toast.success("Course deleted.");
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete");
+      toast.error(e instanceof Error ? e.message : "The course was not deleted. Try again.");
     }
   };
 
@@ -73,7 +73,7 @@ const TrainingModule = () => {
       await axiosPatch(`training/${c._id}`, { is_active: !c.is_active }, true);
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update");
+      toast.error(e instanceof Error ? e.message : "The course was not changed. Try again.");
     }
   };
 

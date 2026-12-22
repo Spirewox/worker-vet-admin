@@ -2,6 +2,7 @@
 // It keeps its own dates, counted from today, so nothing here is moved on.
 import type { PipelineStatus } from "../hooks/useCandidates";
 import type { Contact, Decision, Dismissal, Employee, Entry, Interview, JobRef, LeavingWay, Person, TraitRating } from "../interface/hiring.interface";
+import { changeOf } from "./hiring";
 
 export interface HiringWorld {
   person: (id: string) => Person | undefined;
@@ -136,7 +137,7 @@ export const createHiring = (world: HiringWorld) => {
       const i = interviews.find((x) => x._id === own) ?? refuse(404, "This interview is not on record.");
       if (method === "patch") {
         const { message, send_email, ...change } = body; void message;
-        if (change.starts_at && change.starts_at !== i.starts_at) i.reply = "waiting";
+        if (change.starts_at && ["moved", "place", "both"].includes(changeOf(i, { ...i, ...change }))) i.reply = "waiting";
         Object.assign(i, change);
         if (send_email) i.emailed_at = new Date().toISOString();
         world.log(change.status === "cancelled" ? "cancelled interview" : "changed interview", i.candidate.full_name);

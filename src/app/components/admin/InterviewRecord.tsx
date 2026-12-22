@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import { useAddContact, useChangeInterview, useInterviews } from "../../hooks/useHiring";
 import type { Interview, Reply, Way } from "../../interface/hiring.interface";
 import { formatDate, formatDateTime } from "../../lib/format";
-import { DECISION, REPLY, WAY, callUrl, dayOf, invitation, stageOf, timeOf, whatsAppUrl } from "../../lib/hiring";
+import { DECISION, REPLY, WAY, callUrl, dayOf, invitation, mapUrl, stageOf, timeOf, whatsAppUrl } from "../../lib/hiring";
 import { ActionMenu } from "../brand/ActionMenu";
 import { useConfirm } from "../brand/Confirm";
 import { CopyField } from "../brand/CopyField";
@@ -81,9 +81,15 @@ export const InterviewRecord = ({ id, onClose, onChange, onOutcome, onHire }: {
           <div className="min-h-0 overflow-y-auto p-6 space-y-8">
             <section className="space-y-4">
               <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {([["When", `${dayOf(i.starts_at)}, ${timeOf(i.starts_at)}`], ["Length", `${i.minutes} minutes`], ["Meeting", i.interviewer], ...(i.held === "address" ? [["Address", i.place]] : []), ...(i.extra ? [["Also told", i.extra]] : []), ["Email", i.emailed_at ? `Sent ${formatDateTime(i.emailed_at)}` : "Not sent"]] as [string, string][])
+                {([["When", `${dayOf(i.starts_at)}, ${timeOf(i.starts_at)}`], ["Length", `${i.minutes} minutes`], ["Meeting", i.interviewer], ...(i.extra ? [["Also told", i.extra]] : []), ["Email", i.emailed_at ? `Sent ${formatDateTime(i.emailed_at)}` : "Not sent"]] as [string, string][])
                   .map(([k, v]) => <div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="font-semibold mt-0.5 break-words">{v}</dd></div>)}
               </dl>
+              {i.held === "address" && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-accent px-4 py-3">
+                  <div className="min-w-0"><p className="text-sm text-muted-foreground">In person, at</p><p className="font-semibold whitespace-pre-line break-words">{i.place}</p></div>
+                  <Button asChild variant="outline"><a href={mapUrl(i.place)} target="_blank" rel="noopener noreferrer"><Icon name="location" className="w-4 h-4" /> See it on the map</a></Button>
+                </div>
+              )}
               {i.held === "link" && (i.place ? <CopyField label="Interview link" url={i.place} /> : open && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-accent px-4 py-3">
                   <p><span className="font-semibold">No link yet.</span> The candidate was told that it will follow.</p>
@@ -122,7 +128,7 @@ const Actions = ({ interview: i, stage, onChange, onOutcome }: { interview: Inte
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant={stage === "coming" ? "outline" : "default"} onClick={() => onOutcome(i)}>{open ? "Record the outcome" : "Decide what happens next"}</Button>
-      {open && <Button variant="outline" onClick={() => onChange(i)}>Change the time or link</Button>}
+      {open && <Button variant="outline" onClick={() => onChange(i)}>Change the time or place</Button>}
       {open && <ActionMenu label="More for this interview" actions={[{ label: "Cancel the interview", icon: "stop", onSelect: cancel, disabled: change.isPending }]} />}
     </div>
   );
