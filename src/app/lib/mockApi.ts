@@ -417,7 +417,13 @@ const store = (method: string, path: string, config: InternalAxiosRequestConfig)
   const body = read(config);
   const [area, id, action] = path.split("/");
   const _id = `new-${++made}`;
-  if (area === "jobs" && id !== "applications") {
+  if (area === "users" && id === "candidates" && action && method === "patch") {
+    const phone = String(body.phone ?? "");
+    const holders = [...candidatesRes.data, ...talents, ...applicants.map((a) => a.applicant as { _id: string; phone: string })];
+    for (const p of holders) if (p._id === action) p.phone = phone;
+    const profile = people[action]?.profile;
+    if (profile) profile.phone = phone;
+  } else if (area === "jobs" && id !== "applications") {
     const patch = { ...body, ...(body.department ? { department: departments.find((d) => d._id === body.department) ?? body.department } : {}) };
     if (method === "post") { jobsRes.data.unshift({ _id, is_active: true, application_count: 0, applicant_stats: { shortlisted: 0, hired: 0 }, ...patch }); return { _id }; }
     change(jobsRes.data, id, method, patch);

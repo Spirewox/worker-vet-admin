@@ -47,13 +47,15 @@ export interface Outcome { came: boolean; decision: Decision; notes: string; rat
 export type Leaving = { on: string; way: LeavingWay; note?: string; dismissal?: Pick<Dismissal, "ground" | "what_happened" | "decided_by" | "own_account"> };
 
 /** Every change goes through here, so each list that shows it is read again. */
-const useChange = <T, R>(send: (input: T) => Promise<R>) => {
+const useChange = <T, R>(send: (input: T) => Promise<R>, also: string[] = []) => {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: () => Promise.all(["interviews", "employees", "employee", "job-applicants", "jobs", "candidate-history", "admin-audit-log", "analytics-funnel"].map((key) => cache.invalidateQueries({ queryKey: [key] }))),
+    onSuccess: () => Promise.all(["interviews", "employees", "employee", "job-applicants", "jobs", "candidate-history", "admin-audit-log", "analytics-funnel", ...also].map((key) => cache.invalidateQueries({ queryKey: [key] }))),
   });
 };
+/** The number stands on the person, so every list that carries the person is read again. */
+export const useSavePhone = () => useChange(async ({ id, phone }: { id: string; phone: string }) => axiosPatch(`users/candidates/${id}`, { phone }, true), ["candidates", "talent-pool", "candidate-profile"]);
 export const useInvite = () => useChange(async (body: NewInterview) => (await axiosPost("interviews", body, true)) as Interview);
 export const useChangeInterview = () => useChange(async ({ id, ...body }: InterviewChange & { id: string }) => (await axiosPatch(`interviews/${id}`, body, true)) as Interview);
 export const useAddContact = () => useChange(async ({ id, ...body }: { id: string; way: Way; reply?: Reply; note?: string }) => (await axiosPost(`interviews/${id}/contacts`, body, true)) as Interview);

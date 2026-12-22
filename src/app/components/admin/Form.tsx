@@ -41,6 +41,11 @@ export const FormDialog = ({ title, lead, yes, busy, dirty, aside, onSubmit, onC
     if (dirty && !(await confirm({ title: "Leave without saving?", body: "What you wrote here is lost.", yes: "Leave", no: "Keep writing" }))) return;
     onClose();
   };
+  // A form with one thing to type starts there. autoFocus is not enough: over another dialog it is taken back.
+  const begin = (e: Event) => {
+    const first = form.current?.querySelector<HTMLElement>("[data-start]");
+    if (first) { e.preventDefault(); first.focus(); }
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -50,6 +55,7 @@ export const FormDialog = ({ title, lead, yes, busy, dirty, aside, onSubmit, onC
   return (
     <Dialog open onOpenChange={(open) => { if (!open) leave(); }}>
       <DialogContent className={`${aside ? "sm:max-w-5xl" : "sm:max-w-2xl"} max-h-[94dvh] p-0 gap-0 rounded-card bg-card overflow-hidden grid-rows-[auto_minmax(0,1fr)_auto] [&>button:last-child]:hidden`}
+        onOpenAutoFocus={begin}
         {...(lead ? {} : { "aria-describedby": undefined })}>
         <header className="flex items-start gap-4 border-b border-border px-6 py-5">
           <div className="min-w-0 flex-1">

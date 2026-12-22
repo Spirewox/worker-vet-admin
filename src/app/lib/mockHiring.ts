@@ -107,6 +107,13 @@ export const createHiring = (world: HiringWorld) => {
     : { ...e, entries: e.entries.map((x) => { if (x.kind !== "left") return x; const { way: _way, note: _note, ...rest } = x; void _way; void _note; return { ...rest, corrections: [] }; }) };
 
   return (method: string, path: string, params: URLSearchParams, body: Body): unknown => {
+    const person = method === "patch" && path.match(/^users\/candidates\/([^/]+)$/)?.[1];
+    if (person) {
+      const known = [...interviews, ...employees].map((x) => x.candidate).filter((c) => c._id === person);
+      for (const c of known) c.phone = String(body.phone);
+      world.log("changed phone number", (world.person(person) ?? known[0])?.full_name ?? "");
+      return undefined; // The lists of candidates are kept outside, and change there.
+    }
     const [area, own, part, sub, act] = path.split("/");
     const find = params.get("search")?.trim().toLowerCase() ?? "";
     const matches = (x: { candidate: Person }, ...more: (string | undefined)[]) => !find || [x.candidate.full_name, ...more].some((w) => w?.toLowerCase().includes(find));

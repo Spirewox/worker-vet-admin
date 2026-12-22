@@ -16,6 +16,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Field, RatingList } from "./Form";
+import { PhoneForm } from "./PhoneForm";
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="font-display font-extrabold text-h4 tracking-display">{children}</h3>;
 
@@ -27,16 +28,27 @@ export const InterviewStanding = ({ interview: i }: { interview: Interview }) =>
   return <Badge variant={REPLY[i.reply].variant}>{REPLY[i.reply].label}</Badge>;
 };
 
-/** Calls or messages the candidate on the person's own phone or computer. */
+/** Calls or messages the candidate on the person's own phone or computer. With no number to use, it takes one. */
 export const ReachButtons = ({ interview: i, onUse, size }: { interview: Interview; onUse?: (way: Way) => void; size?: "sm" }) => {
+  const [adding, setAdding] = useState(false);
   const call = callUrl(i.candidate.phone);
   const chat = whatsAppUrl(i.candidate.phone, invitation(i).body);
-  if (!call || !chat) return <p className="text-sm text-muted-foreground">{i.candidate.phone ? `${i.candidate.phone} is not a whole number, so it cannot be called from here.` : "No phone number on record."}</p>;
+  // The form stays in one place, so saving the number does not take it away before it has said so.
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline" size={size}><a href={call} onClick={() => onUse?.("call")} aria-label={`Call ${i.candidate.full_name}`}><Icon name="phone" className="w-4 h-4" /> Call</a></Button>
-      <Button asChild variant="outline" size={size}><a href={chat} target="_blank" rel="noopener noreferrer" onClick={() => onUse?.("whatsapp")} aria-label={`Send ${i.candidate.full_name} the invitation on WhatsApp`}><Icon name="communication" className="w-4 h-4" /> WhatsApp</a></Button>
-    </div>
+    <>
+      {!call || !chat ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-muted-foreground">{i.candidate.phone ? `${i.candidate.phone} is not complete, so it cannot be called from here.` : "No phone number on record."}</p>
+          <Button type="button" variant="outline" size={size} onClick={() => setAdding(true)} aria-label={`${i.candidate.phone ? "Correct the" : "Add a"} phone number for ${i.candidate.full_name}`}><Icon name="phone" className="w-4 h-4" /> {i.candidate.phone ? "Correct the number" : "Add a phone number"}</Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size={size}><a href={call} onClick={() => onUse?.("call")} aria-label={`Call ${i.candidate.full_name}`}><Icon name="phone" className="w-4 h-4" /> Call</a></Button>
+          <Button asChild variant="outline" size={size}><a href={chat} target="_blank" rel="noopener noreferrer" onClick={() => onUse?.("whatsapp")} aria-label={`Send ${i.candidate.full_name} the invitation on WhatsApp`}><Icon name="communication" className="w-4 h-4" /> WhatsApp</a></Button>
+        </div>
+      )}
+      {adding && <PhoneForm of={i.candidate} onClose={() => setAdding(false)} />}
+    </>
   );
 };
 

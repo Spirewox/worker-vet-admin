@@ -12,8 +12,10 @@ import type { AnalysisPoint, AnalysisSource, CandidateAnalysis } from "../../int
 import { formatDate, formatDateTime } from "../../lib/format";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import { stageOf } from "../../lib/hiring";
+import { fullPhone } from "../../lib/phone";
 import { HiringFlow, type HiringStep } from "./HiringFlow";
 import { InterviewStanding } from "./InterviewRecord";
+import { PhoneLine } from "./PhoneForm";
 import { CvViewer, type CvFile } from "./CvViewer";
 
 export type RecordPane = "cv" | "analysis" | "history" | "profile";
@@ -40,6 +42,10 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
   // On a wide screen the CV is always open, so the right side needs its own pane.
   const side = pane === "cv" ? "analysis" : pane;
   const cv = profile?.cv ?? who.cv;
+  // The page behind handed over the number it had when the record was opened.
+  const [saved, setSaved] = useState<string>();
+  const phones = [saved, who.phone, profile?.phone].filter((p): p is string => !!p?.trim());
+  const phone = phones.find(fullPhone) ?? phones[0];
 
   const { data: interviews } = useInterviews();
   const { data: jobs } = useEmployees({ candidate: who._id });
@@ -54,12 +60,13 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
           <div className="min-w-0 flex-1">
             <DialogTitle className="font-display font-extrabold text-h4 tracking-display truncate leading-tight">{who.full_name}</DialogTitle>
             <DialogDescription className="truncate">{who.job ? `Applied for ${who.job.job_title}` : profile?.headline || who.email}</DialogDescription>
+            <PhoneLine of={{ _id: who._id, full_name: who.full_name, phone }} onSaved={setSaved} />
           </div>
           {!!jobs?.length && <button type="button" onClick={() => setPane("history")} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Has an employment record</button>}
           <div className="flex items-center gap-2 max-sm:w-full">
             {coming
               ? <Button onClick={() => setHiring({ step: "record", id: coming._id })} className="max-sm:flex-1">Open the interview</Button>
-              : <Button onClick={() => setHiring({ step: "invite", candidate: { _id: who._id, full_name: who.full_name, email: who.email, phone: who.phone }, job: who.job })} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>}
+              : <Button onClick={() => setHiring({ step: "invite", candidate: { _id: who._id, full_name: who.full_name, email: who.email, phone }, job: who.job })} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>}
             <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close the record"><X className="w-4 h-4" /></Button></DialogClose>
           </div>
         </header>
@@ -309,7 +316,7 @@ const Profile = ({ id }: { id: string }) => {
       <div className="space-y-3">
         {p.headline && <H>{p.headline}</H>}
         {p.about && <p className="text-foreground-secondary leading-relaxed whitespace-pre-line">{p.about}</p>}
-        <p className="text-sm text-muted-foreground">{[p.location, p.phone].filter(Boolean).join(", ")}</p>
+        {p.location && <p className="text-sm text-muted-foreground">{p.location}</p>}
         {!!links.length && <ul className="flex flex-wrap gap-x-5 gap-y-2">{links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">{l.label}</a></li>)}</ul>}
       </div>
       {!!p.experience.length && (
