@@ -1,19 +1,25 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { FEATURES, isOn, parseFeatures, type Feature } from "../src/app/lib/features.ts";
+import { FEATURES, SHIPPED, isOn, parseFeatures, type Feature } from "../src/app/lib/features.ts";
 
 const ALL = Object.keys(FEATURES) as Feature[];
 
-test("every flag is off when VITE_FEATURES is not set", () => {
-  assert.equal(parseFeatures(undefined).size, 0);
-  assert.equal(parseFeatures("").size, 0);
-  assert.equal(parseFeatures(" , ,").size, 0);
+const shipped = [...SHIPPED].sort();
+
+test("without VITE_FEATURES only the flags whose backend shipped are on", () => {
+  assert.deepEqual(shipped, ["auditLog", "candidatePhoneEdit", "employees", "interviews"]);
+  assert.deepEqual([...parseFeatures(undefined)].sort(), shipped);
+  assert.deepEqual([...parseFeatures("")].sort(), shipped);
+  assert.deepEqual([...parseFeatures(" , ,")].sort(), shipped);
+  for (const off of ["training", "certificates", "payments", "talentPool", "analytics", "jobStats", "aiAnalysis", "aiCourseDraft", "candidateRecord", "assessmentConfig", "jobFields", "imageUpload"] as Feature[]) {
+    assert.equal(parseFeatures(undefined).has(off), false, off);
+  }
 });
 
 test("a comma list turns on just the flags it names, ignoring spaces and unknown names", () => {
-  const on = parseFeatures(" interviews, employees ,nonsense,INTERVIEWS");
-  assert.deepEqual([...on].sort(), ["employees", "interviews"]);
+  const on = parseFeatures(" training, jobStats ,nonsense,TRAINING");
+  assert.deepEqual([...on].sort(), [...shipped, "jobStats", "training"].sort());
 });
 
 test('"all" turns every flag on', () => {
@@ -25,8 +31,8 @@ test("sample data turns every flag on, whatever the list says", () => {
   assert.deepEqual([...parseFeatures(undefined, true)].sort(), [...ALL].sort());
 });
 
-test("outside a Vite build nothing is on", () => {
-  for (const f of ALL) assert.equal(isOn(f), false, f);
+test("outside a Vite build only the shipped flags are on", () => {
+  for (const f of ALL) assert.equal(isOn(f), SHIPPED.includes(f), f);
 });
 
 test("each unbuilt endpoint group has a flag", () => {

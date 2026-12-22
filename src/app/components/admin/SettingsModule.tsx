@@ -189,10 +189,10 @@ const SettingsModule = () => {
             <Tabs label="Settings" value={tab} onChange={setTab} tabs={[
                 { value: 'general', label: 'General', icon: 'settings' },
                 ...(canManageAdmins ? [{ value: 'admins' as const, label: 'Admins', icon: 'profile' }] : []),
-                ...(isOn('auditLog') ? [{ value: 'audit' as const, label: 'Audit log', icon: 'tracking' }] : []),
+                ...(isOn('auditLog') && canManageAdmins ? [{ value: 'audit' as const, label: 'Audit log', icon: 'tracking' }] : []),
             ]} />
 
-            {tab === 'admins' && canManageAdmins ? <AdminsModule /> : tab === 'audit' && isOn('auditLog') ? <AuditModule /> : (
+            {tab === 'admins' && canManageAdmins ? <AdminsModule /> : tab === 'audit' && isOn('auditLog') && canManageAdmins ? <AuditModule /> : (
             <div className="space-y-8">
             <Card>
                 <CardHeader>

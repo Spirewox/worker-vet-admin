@@ -1,8 +1,8 @@
 // Feature flags for screens whose backend is not built yet.
 // Tested in tests/features.test.ts.
 //
-// A flag is off unless VITE_FEATURES names it (a comma list, e.g. "interviews,employees"),
-// or VITE_FEATURES is "all". With sample data (VITE_USE_MOCKS=true in dev) every flag is on,
+// A flag is off unless its backend has shipped (SHIPPED below), VITE_FEATURES names it
+// (a comma list, e.g. "training,certificates"), or VITE_FEATURES is "all". With sample data (VITE_USE_MOCKS=true in dev) every flag is on,
 // since the sample layer answers every endpoint.
 // When a backend ships, its flag goes into VITE_FEATURES for that deployment; once every
 // deployment has it, the flag and its checks can be deleted.
@@ -31,12 +31,18 @@ export type Feature = keyof typeof FEATURES;
 
 const isFeature = (name: string): name is Feature => Object.prototype.hasOwnProperty.call(FEATURES, name);
 
-/** The flags a VITE_FEATURES value turns on. Unknown names are ignored. */
+/**
+ * Flags whose backend has shipped (worker-vet-be, spec 7 S2): on in every build, so no deployment needs
+ * VITE_FEATURES for them. Their flag and checks can be deleted later.
+ */
+export const SHIPPED: readonly Feature[] = ["interviews", "employees", "candidatePhoneEdit", "auditLog"];
+
+/** The flags a VITE_FEATURES value turns on, plus the shipped ones. Unknown names are ignored. */
 export const parseFeatures = (raw: string | undefined, mocks = false): ReadonlySet<Feature> => {
   const all = Object.keys(FEATURES) as Feature[];
   const names = (raw ?? "").split(",").map((n) => n.trim()).filter(Boolean);
   if (mocks || names.includes("all")) return new Set(all);
-  return new Set(names.filter(isFeature));
+  return new Set([...SHIPPED, ...names.filter(isFeature)]);
 };
 
 const env = (import.meta as { env?: Record<string, string | boolean | undefined> }).env ?? {};
