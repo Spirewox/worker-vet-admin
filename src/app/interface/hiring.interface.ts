@@ -4,7 +4,7 @@ export type Reply = "waiting" | "coming" | "other_time" | "not_coming";
 export type Way = "call" | "whatsapp" | "email" | "app";
 export type Decision = "hire" | "second" | "reject" | "undecided";
 
-export interface Person { _id: string; full_name: string; email: string; phone?: string }
+export interface Person { _id: string; full_name: string; email: string; phone?: string | null }
 export interface JobRef { _id: string; job_title: string; employer_name?: string }
 export interface TraitRating { trait: string; rating: number; example: string }
 
@@ -39,7 +39,7 @@ export type Entry = EntryBase & (
   | { kind: "hired"; job_title: string }
   | { kind: "review"; ratings: TraitRating[]; summary: string }
   | { kind: "promotion"; from: string; to: string; reason: string }
-  /** `way` is sent only to a super admin. */
+  /** `way` is sent only to an owner. */
   | { kind: "left"; way?: LeavingWay; note?: string }
 );
 export type LeavingWay = "resigned" | "contract_ended" | "dismissed";

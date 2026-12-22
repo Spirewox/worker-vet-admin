@@ -1,3 +1,4 @@
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useConfirm } from "../brand/Confirm";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -157,10 +158,14 @@ const Standing = ({ t }: { t: Transaction }) => (
   </Badge>
 );
 
-const RefundButton = ({ onClick, className }: { onClick: () => void; className?: string }) => (
-  <Button size="sm" variant="outline" onClick={onClick} className={className}>
-    <RotateCcw className="w-4 h-4" /> Refund
-  </Button>
-);
+const RefundButton = ({ onClick, className }: { onClick: () => void; className?: string }) => {
+  const { canManageHiring } = useAdminPermissions();
+  if (!canManageHiring) return null;
+  return (
+    <Button size="sm" variant="outline" onClick={onClick} className={className}>
+      <RotateCcw className="w-4 h-4" /> Refund
+    </Button>
+  );
+};
 
 export default PaymentsModule;

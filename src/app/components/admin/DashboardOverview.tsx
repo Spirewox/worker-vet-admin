@@ -15,7 +15,7 @@ import { useDashboardMetrics } from "../../hooks/useDashboard";
 import { useJobStats } from "../../hooks/useJobs";
 import { inRange, useDateRange } from "../../lib/dateRange";
 import { formatDateTime } from "../../lib/format";
-import { DatesIgnored, TimePanel, changeText, periodOf } from "./charts";
+import { DatesIgnored, TimePanel, periodOf, pointsText } from "./charts";
 import { ComingUp, NeedsAttention } from "./DashboardHiring";
 
 const DashboardOverviewModule: React.FC = () => {
@@ -30,6 +30,7 @@ const DashboardOverviewModule: React.FC = () => {
   const { data: jobStats } = useJobStats(isAdmin);
 
   const { dated, ignored, label } = periodOf(range, metric);
+  const joined = !metric ? undefined : !dated ? `${metric.candidatesThisMonth.toLocaleString()} joined this month` : metric.before && `${metric.before.totalCandidates.toLocaleString()} in the period before`;
   const shown = (recent ?? []).filter((r) => inRange(range, r.submitted_at)).slice(0, 8);
 
   return (
@@ -51,9 +52,9 @@ const DashboardOverviewModule: React.FC = () => {
       {ignored && <DatesIgnored />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
-        <StatCard title={dated ? "New candidates" : "Total candidates"} value={(metric?.totalCandidates ?? 0).toLocaleString()} description="Registered" trend={changeText(metric?.totalCandidatesMoM, dated)} plate />
-        <StatCard title="Tests taken" value={(metric?.assessmentsTaken ?? 0).toLocaleString()} description={label} />
-        <StatCard title="Average pass rate" value={`${metric?.avgPassRate ?? 0}%`} description="Across all departments" trend={changeText(metric?.passRateMoM, dated, ["higher", "lower"])} />
+        <StatCard title={dated ? "New candidates" : "Total candidates"} value={(metric?.totalCandidates ?? 0).toLocaleString()} description="Registered" trend={joined} plate />
+        <StatCard title="Tests taken" value={(metric?.assessmentsCompleted ?? 0).toLocaleString()} description={label} />
+        <StatCard title="Pass rate" value={`${metric?.passRate ?? 0}%`} description="Across all departments" trend={pointsText(dated ? metric?.before && metric.passRate - metric.before.passRate : metric?.passRateChange, dated)} />
         <StatCard title="Open jobs" value={metric?.activeJobsCount ?? 0} description={jobStats ? `${jobStats.total_applicants.toLocaleString()} applicants on record` : "Taking applications today"} />
       </div>
 

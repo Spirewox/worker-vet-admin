@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useSavePhone } from "../../hooks/useHiring";
 import type { Person } from "../../interface/hiring.interface";
 import { callUrl } from "../../lib/hiring";
@@ -39,6 +40,7 @@ export const PhoneForm = ({ of: who, onClose, onSaved }: { of: Who; onClose: () 
 
 /** The number on record, to call, and the way to add or change it. */
 export const PhoneLine = ({ of: who, onSaved }: { of: Who; onSaved: (phone: string) => void }) => {
+  const { canManageHiring } = useAdminPermissions();
   const [open, setOpen] = useState(false);
   const phone = who.phone?.trim();
   const call = callUrl(phone);
@@ -46,7 +48,7 @@ export const PhoneLine = ({ of: who, onSaved }: { of: Who; onSaved: (phone: stri
     <div className="flex flex-wrap items-center gap-x-4 text-sm">
       {call ? <a href={call} aria-label={`Call ${who.full_name} on ${phone}`} className="inline-flex items-center min-h-11 tabular-nums hover:underline underline-offset-4">{phone}</a>
         : <span className="text-muted-foreground">{phone ? `${phone} is not complete` : "No phone number on record"}</span>}
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 font-semibold text-primary hover:underline underline-offset-4">{phone ? "Change the number" : "Add a phone number"}</button>
+      {canManageHiring && <button type="button" onClick={() => setOpen(true)} className="min-h-11 font-semibold text-primary hover:underline underline-offset-4">{phone ? "Change the number" : "Add a phone number"}</button>}
       {open && <PhoneForm of={who} onSaved={onSaved} onClose={() => setOpen(false)} />}
     </div>
   );

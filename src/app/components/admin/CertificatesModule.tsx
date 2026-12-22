@@ -1,3 +1,4 @@
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useConfirm } from "../brand/Confirm";
 import { useState } from "react";
 import { Button } from "../ui/button";
@@ -139,6 +140,10 @@ const Traits = ({ c }: { c: AdminCertificate }) => !c.traits?.length ? <span cla
   </ul>
 );
 
-const RevokeButton = ({ onClick, className }: { onClick: () => void; className?: string }) => (
-  <Button size="sm" variant="outline" onClick={onClick} className={className}><Ban className="w-4 h-4" /> Revoke</Button>
-);
+const RevokeButton = ({ onClick, className }: { onClick: () => void; className?: string }) => {
+  const { canManageHiring } = useAdminPermissions();
+  if (!canManageHiring) return null;
+  return (
+    <Button size="sm" variant="outline" onClick={onClick} className={className}><Ban className="w-4 h-4" /> Revoke</Button>
+  );
+};

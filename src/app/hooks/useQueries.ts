@@ -5,7 +5,7 @@ import {  useQuery } from "@tanstack/react-query";
 
 // Fetcher
 const fetchWhoAmI = async () => {
-  const response = await axiosGet("auth/whoami", true);
+  const response = await axiosGet("auth/admin/whoami", true);
 
   return response.data;
 };

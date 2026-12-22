@@ -5,10 +5,11 @@ import { useWhoAmI } from '../hooks/useQueries';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { axiosPost } from '../lib/api';
+import type { AdminLevel } from '../lib/adminLevel';
 
 export interface AuthContextType {
   user: IUser | null;
-  login: (user: IUser) => Promise<void>;
+  login: () => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
   error: boolean;
@@ -32,8 +33,8 @@ export interface IUser {
     url: string;
   } | null;
   status ?: ValidUserStatus
-  /** What an admin may do. Without it, nothing kept for super admins is shown. */
-  admin_role ?: "super_admin" | "admin" | "editor" | "viewer"
+  /** What an admin may do. An admin from before levels existed has none, and is an owner. */
+  admin_level ?: AdminLevel | null
   target_department ?: string
     
 }
@@ -54,11 +55,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const login = async () => {
     await refetch();
-    navigate("/admin");
   };
 
   const logout = async () => {
-    await axiosPost("auth/logout", {}, true);
+    // Admin-app logout only: a candidate session in the same browser stays.
+    await axiosPost("auth/admin/logout", {}, true);
     // Nothing of this person is left for the next one who signs in here.
     await cache.cancelQueries();
     cache.setQueryData(["whoami"], null);

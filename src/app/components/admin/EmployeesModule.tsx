@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { Link } from "react-router-dom";
 import { useEmployees } from "../../hooks/useHiring";
 import type { Employee } from "../../interface/hiring.interface";
@@ -24,6 +25,7 @@ export const Rating = ({ of: e }: { of: Employee }) => {
 export const WorkStanding = ({ of: e }: { of: Employee }) => <Badge variant={e.ended_on ? "outline" : "success"}>{e.ended_on ? "Left the job" : "Working"}</Badge>;
 
 const EmployeesModule = () => {
+  const { canManageHiring } = useAdminPermissions();
   const [view, setView] = useViewMode("employees", "table");
   const [part, setPart] = useState<"working" | "left">("working");
   const [typed, setTyped] = useState("");
@@ -38,7 +40,7 @@ const EmployeesModule = () => {
 
   return (
     <div className="space-y-6">
-      <PageHead icon="company" label="Hiring" title="Employees." action={<Button onClick={() => setHiring(true)}><Plus className="w-4 h-4" /> Record a hire</Button>}>
+      <PageHead icon="company" label="Hiring" title="Employees." action={canManageHiring && <Button onClick={() => setHiring(true)}><Plus className="w-4 h-4" /> Record a hire</Button>}>
         How the people hired through Workervet behave at work, beside how they tested.
       </PageHead>
       <div className="wv-toolbar">

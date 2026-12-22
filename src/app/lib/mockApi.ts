@@ -9,7 +9,10 @@ import type { CandidateProfile } from "../interface/profile.interface";
 import type { RichNode } from "../components/brand/RichContent";
 import type { Employee, Interview } from "../interface/hiring.interface";
 import { hiringCounts } from "./hiringStats";
+import type { AdminLevel } from "./adminLevel";
+import type { IJob } from "../interface/job.interface";
 import { createHiring } from "./mockHiring";
+import { createRecruiting, type SampleCandidate, type SampleQuestion } from "./mockRecruiting";
 import { resolveSeries } from "./mockSeries";
 import { requirementPoints } from "./requirements";
 import cvAda from "./sample/cv-ada.pdf?url";
@@ -30,13 +33,14 @@ const list = (...items: string[]): RichNode => ({ type: "bulletList", content: i
 const callout = (kind: "note" | "scenario" | "warning", text: string): RichNode => ({ type: "callout", attrs: { kind }, content: [para(text)] });
 const lesson = (...content: RichNode[]): RichNode => ({ type: "doc", content });
 
+// To see the console as another level, run localStorage.setItem("sample-admin-level", "viewer") and load again.
 const adminUser = {
   _id: "admin-1",
   full_name: "Admin User",
   email: "admin@workervet.com",
   phone: "+234 800 000 0000",
   role: "admin",
-  admin_role: "super_admin",
+  admin_level: (localStorage.getItem("sample-admin-level") ?? "owner") as AdminLevel,
   status: "active",
 };
 
@@ -59,12 +63,22 @@ const questionsByDept: Record<string, Array<Record<string, unknown>>> = {
   "dept-care": [
     { _id: "q-care-1", skill_category: "sk-trust", department: "dept-care", scenario: "A resident asks you not to tell their family about a fall.", question_text: "What is the most appropriate first action?", time_seconds: 30, options: [{ _id: "o1", content: "Agree and keep it private" }, { _id: "o2", content: "Log the incident and follow safeguarding policy" }], correct_option_index: 1 },
     { _id: "q-care-2", skill_category: "sk-comm", department: "dept-care", question_text: "A colleague hands over a task without clear instructions. You should:", time_seconds: 25, options: [{ _id: "o1", content: "Guess and proceed" }, { _id: "o2", content: "Ask clarifying questions first" }], correct_option_index: 1 },
+    { _id: "q-care-3", skill_category: "sk-integrity", department: "dept-care", scenario: "You gave a medicine an hour late. Nobody saw.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Write down the real time and tell the nurse in charge" }, { _id: "o2", content: "Write down the time it was due" }], correct_option_index: 0 },
+    { _id: "q-care-4", skill_category: "sk-ethics", department: "dept-care", scenario: "A resident refuses a wash this morning.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Wash them anyway, because it is on the list" }, { _id: "o2", content: "Respect it, offer again later and record it" }], correct_option_index: 1 },
+    { _id: "q-care-5", skill_category: "sk-comm", department: "dept-care", scenario: "A relative is upset about a delay.", question_text: "What do you say first?", time_seconds: 30, options: [{ _id: "o1", content: "That you hear them, and what you will do next" }, { _id: "o2", content: "That it is not your shift" }], correct_option_index: 0 },
+    { _id: "q-care-6", skill_category: "sk-trust", department: "dept-care", scenario: "You find money on a resident's floor.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Put it in the drawer and say nothing" }, { _id: "o2", content: "Give it to them, or log it with a colleague" }], correct_option_index: 1 },
   ],
   "dept-ops": [
     { _id: "q-ops-1", skill_category: "sk-integrity", department: "dept-ops", question_text: "You notice a supplier invoice has been double-counted. You:", time_seconds: 30, options: [{ _id: "o1", content: "Leave it" }, { _id: "o2", content: "Flag it to finance and correct the record" }], correct_option_index: 1 },
+    { _id: "q-ops-2", skill_category: "sk-comm", department: "dept-ops", scenario: "A driver will be two hours late.", question_text: "What do you do first?", time_seconds: 30, options: [{ _id: "o1", content: "Tell the customer now and agree a new time" }, { _id: "o2", content: "Wait to see if they catch up" }], correct_option_index: 0 },
+    { _id: "q-ops-3", skill_category: "sk-trust", department: "dept-ops", scenario: "A driver asks you to sign for goods that you have not counted.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Sign, because they are in a hurry" }, { _id: "o2", content: "Count first, then sign" }], correct_option_index: 1 },
+    { _id: "q-ops-4", skill_category: "sk-prof", department: "dept-ops", scenario: "Two urgent orders arrive together.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Ask which is needed first and tell both teams" }, { _id: "o2", content: "Do the one that is easier" }], correct_option_index: 0 },
+    { _id: "q-ops-5", skill_category: "sk-integrity", department: "dept-ops", scenario: "The stock count is three short.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Record three short and look into it" }, { _id: "o2", content: "Change the count to match" }], correct_option_index: 0 },
   ],
   "dept-admin": [
     { _id: "q-admin-1", skill_category: "sk-ethics", department: "dept-admin", question_text: "A visitor asks for another person's records. You:", time_seconds: 20, options: [{ _id: "o1", content: "Share them to help" }, { _id: "o2", content: "Verify authorisation before disclosing" }], correct_option_index: 1 },
+    { _id: "q-admin-2", skill_category: "sk-prof", department: "dept-admin", scenario: "A file was put back in the wrong place.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Move it and note the correction" }, { _id: "o2", content: "Leave it for the next person" }], correct_option_index: 0 },
+    { _id: "q-admin-3", skill_category: "sk-trust", department: "dept-admin", scenario: "A colleague asks for your password to finish a form.", question_text: "What do you do?", time_seconds: 30, options: [{ _id: "o1", content: "Share it once" }, { _id: "o2", content: "Say no and help them get access" }], correct_option_index: 1 },
   ],
 };
 
@@ -125,26 +139,23 @@ const pricing = { training_price: 500, certificate_price: 50 };
 
 const assessmentConfig = { pass_mark: 70, time_limit: 600, max_attempts: 3, retake_cooldown_hours: 24, validity_days: 365 };
 
-const candidatesRes = {
-  data: [
-    { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", target_department: "Patient care", cv: CV.ada, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-12T10:00:00Z" } },
-    { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 800 000 0002", target_department: "Operations", cv: CV.chidi, recent_activity: { department_name: "Operations", result: "pass", submitted_at: "2026-06-11T16:30:00Z" } },
-    { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "", target_department: "Patient care", cv: null, recent_activity: { department_name: "Patient care", result: "pass", submitted_at: "2026-06-08T10:00:00Z" } },
-    { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", target_department: "Patient care", cv: CV.femi, recent_activity: { department_name: "Patient care", result: "fail", submitted_at: "2026-06-10T09:00:00Z" } },
-  ],
-  meta: { page: 1, limit: 20, total: 4, totalPages: 1, search: null },
-};
+const candidates: SampleCandidate[] = [
+  { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", target: "dept-care", cv: CV.ada, registered: "2026-05-18T09:00:00Z", location: "Lagos", years_experience: 4, highest_education: "ond", availability: "two_weeks", expected_salary: 280000 },
+  { _id: "u2", full_name: "Chidi Umeh", email: "chidi@example.com", phone: "+234 800 000 0002", target: "dept-ops", cv: CV.chidi, registered: "2026-06-09T09:00:00Z", location: "Abuja", years_experience: 7, highest_education: "bachelors", availability: "one_month_plus", expected_salary: 340000 },
+  { _id: "u3", full_name: "Ngozi Ali", email: "ngozi@example.com", phone: "", target: "dept-care", cv: null, registered: "2026-05-28T09:00:00Z", location: "Ibadan", years_experience: 2, availability: "immediate" },
+  { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", target: "dept-care", cv: CV.femi, registered: "2026-06-09T12:00:00Z", location: "Lagos", years_experience: 0 },
+];
 
 const admins = [
-  { _id: "admin-1", full_name: "Admin User", email: "admin@workervet.com", role: "super_admin", status: "active", createdAt: "2026-01-10T00:00:00Z" },
-  { _id: "admin-2", full_name: "Tunde Bako", email: "tunde@workervet.com", role: "editor", status: "active", createdAt: "2026-03-02T00:00:00Z" },
+  { _id: "admin-1", full_name: "Admin User", email: "admin@workervet.com", role: "admin", admin_level: "owner", status: "active", createdAt: "2026-01-10T00:00:00Z" },
+  { _id: "admin-2", full_name: "Tunde Bako", email: "tunde@workervet.com", role: "admin", admin_level: "recruiter", status: "active", createdAt: "2026-03-02T00:00:00Z" },
 ];
 
 const jobsRes: { data: Record<string, any>[]; meta: Record<string, unknown> } = { // eslint-disable-line @typescript-eslint/no-explicit-any
   data: [
-    { _id: "job-1", job_title: "Care assistant", job_description: "Support residents with daily care on a rota that includes some weekends.", employer_name: "Sample Residential Home", requirements: "Experience in a care home or home care\nWilling to work some weekends\nAble to write clear handover notes", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true, application_count: 14, applicant_stats: { shortlisted: 3, hired: 1 } },
-    { _id: "job-2", job_title: "Operations coordinator", job_description: "Plan the day's deliveries and keep stock records right.", employer_name: "Sample Wholesale Store", requirements: "Two years in stock, delivery or store work\nComfortable with spreadsheets\nAble to lead a small team", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true, application_count: 8, applicant_stats: { shortlisted: 2, hired: 0 } },
-    { _id: "job-3", job_title: "Records officer", job_description: "File, find and protect confidential records.", requirements: "Careful with private information\nAccurate typing", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false, application_count: 5, applicant_stats: { shortlisted: 0, hired: 0 } },
+    { _id: "job-1", job_title: "Care assistant", job_description: "Support residents with daily care on a rota that includes some weekends.", employer_name: "Sample Residential Home", requirements: "Experience in a care home or home care\nWilling to work some weekends\nAble to write clear handover notes", department: departments[0], location: "Lagos", salary_range: "₦240k - ₦280k", is_active: true },
+    { _id: "job-2", job_title: "Operations coordinator", job_description: "Plan the day's deliveries and keep stock records right.", employer_name: "Sample Wholesale Store", requirements: "Two years in stock, delivery or store work\nComfortable with spreadsheets\nAble to lead a small team", department: departments[1], location: "Abuja", salary_range: "₦300k - ₦340k", is_active: true },
+    { _id: "job-3", job_title: "Records officer", job_description: "File, find and protect confidential records.", requirements: "Careful with private information\nAccurate typing", department: departments[2], location: "Remote", salary_range: "₦200k - ₦240k", is_active: false },
   ],
   meta: { filters: { department: null, search: null }, limit: 20, page: 1, total: 3, totalPages: 1 },
 };
@@ -154,7 +165,7 @@ const countJobs = () => ({
   total: jobsRes.data.length,
   active: jobsRes.data.filter((j) => j.is_active).length,
   inactive: jobsRes.data.filter((j) => !j.is_active).length,
-  total_applicants: jobsRes.data.reduce((n, j) => n + Number(j.application_count ?? 0), 0),
+  total_applicants: jobsRes.data.reduce((n, j) => n + recruiting().counts(j._id).application_count, 0),
 });
 
 // One record for each sample person, so every screen tells the same story.
@@ -174,7 +185,7 @@ const people: Record<string, SamplePerson> = {
       { date: "2026-05-20T10:00:00Z", job_name: "", department_name: "Administration", score: "5/10", percentage: 48, result: "fail", skills: marks(["Trust", 60], ["Integrity", 55], ["Ethics", 40], ["Communication", 38]) },
     ],
     applications: [
-      { _id: "h1", job_title: "Care assistant", employer_name: "Sample Residential Home", status: "shortlisted", applied_at: "2026-06-10T10:00:00Z" },
+      { _id: "h1", job_title: "Care assistant", employer_name: "Sample Residential Home", status: "interview", applied_at: "2026-06-10T10:00:00Z" },
       { _id: "h2", job_title: "Records officer", status: "rejected", applied_at: "2026-05-20T09:00:00Z" },
     ],
     courses: [{ _id: "k1", trait: "Ethics", title: "Workplace ethics", score: 100, completed_at: "2026-06-02T15:00:00Z" }],
@@ -190,7 +201,7 @@ const people: Record<string, SamplePerson> = {
   u2: {
     traits: [["Trust", 71], ["Integrity", 82], ["Ethics", 70], ["Communication", 64], ["Professionalism", 78]],
     tests: [{ date: "2026-06-11T16:30:00Z", job_name: "Operations coordinator", department_name: "Operations", score: "8/10", percentage: 76, result: "pass", skills: marks(["Trust", 71], ["Integrity", 82], ["Communication", 64], ["Professionalism", 78]) }],
-    applications: [{ _id: "h3", job_title: "Operations coordinator", employer_name: "Sample Wholesale Store", status: "under_review", applied_at: "2026-06-11T17:00:00Z" }],
+    applications: [{ _id: "h3", job_title: "Operations coordinator", employer_name: "Sample Wholesale Store", status: "interview", applied_at: "2026-06-11T17:00:00Z" }],
     courses: [{ _id: "k2", trait: "Communication", title: "Clear communication", score: 80, completed_at: "2026-06-11T18:00:00Z" }],
     profile: { headline: "Operations coordinator", about: "", phone: "+234 800 000 0002", location: "Abuja", linkedin: "", links: [], experience: [{ role: "Operations coordinator", employer: "Sample Wholesale Store", from: "June 2022", to: "now", summary: "Plans the daily delivery schedule for four drivers." }], education: [], cv: CV.chidi },
   },
@@ -214,7 +225,7 @@ Object.assign(people, {
   s1: { traits: [["Trust", 83], ["Integrity", 80], ["Ethics", 79], ["Communication", 71], ["Professionalism", 77]], tests: [{ date: "2025-10-02T10:00:00Z", job_name: "Care assistant", department_name: "Patient care", score: "8/10", percentage: 78, result: "pass", skills: marks(["Trust", 83], ["Communication", 71]) }], applications: [{ _id: "h5", job_title: "Care assistant", employer_name: "Sample Residential Home", status: "hired", applied_at: "2025-10-03T10:00:00Z" }], courses: [], profile: null },
   s2: { traits: [["Trust", 72], ["Integrity", 70], ["Ethics", 74], ["Communication", 81]], tests: [{ date: "2025-08-02T10:00:00Z", job_name: "Stock clerk", department_name: "Operations", score: "7/10", percentage: 74, result: "pass", skills: marks(["Trust", 72], ["Integrity", 70], ["Ethics", 74], ["Communication", 81]) }], applications: [{ _id: "h6", job_title: "Stock clerk", employer_name: "Sample Wholesale Store", status: "hired", applied_at: "2025-08-03T10:00:00Z" }], courses: [], profile: null },
 } satisfies Record<string, SamplePerson>);
-const nameOf = (id: string) => candidatesRes.data.find((c) => c._id === id)?.full_name ?? "";
+const nameOf = (id: string) => candidates.find((c) => c._id === id)?.full_name ?? "";
 const skillsOf = (id: string) => {
   const p = people[id] ?? people.u1;
   const passed = p.tests.filter((x) => x.result === "pass").length;
@@ -377,21 +388,36 @@ const parse = (config: InternalAxiosRequestConfig) => {
   };
 };
 
-// Built on the first request, once every list it reads is there.
+// Both are built on the first request, once every list they read is there.
+const log = (action: string, target: string) => { auditEntries.unshift({ _id: `a-${++made}`, actor: adminUser.full_name, action, target, created_at: new Date().toString() }); };
+let recruited: ReturnType<typeof createRecruiting> | undefined;
+const recruiting = () => (recruited ??= createRecruiting({
+  candidates, departments, skills, log,
+  date: (iso) => recent(iso) as string,
+  jobs: () => jobsRes.data as IJob[],
+  tests: (id) => recent(people[id]?.tests ?? []) as SamplePerson["tests"],
+  traits: (id) => people[id]?.traits ?? [],
+  applied: (id) => people[id]?.applications ?? [],
+  questions: (id) => (questionsByDept[id] ?? []) as unknown as SampleQuestion[],
+  viewer: () => ({ _id: adminUser._id, name: adminUser.full_name, level: adminUser.admin_level }),
+}));
 let hiring: ReturnType<typeof createHiring> | undefined;
 const startHiring = () => createHiring({
-  person: (id) => { const c = candidatesRes.data.find((x) => x._id === id); return c && { _id: c._id, full_name: c.full_name, email: c.email, phone: c.phone }; },
+  person: (id) => { const c = candidates.find((x) => x._id === id); return c && { _id: c._id, full_name: c.full_name, email: c.email, phone: c.phone }; },
   job: (id) => { const j = jobsRes.data.find((x) => x._id === id); return j && { _id: j._id, job_title: j.job_title, employer_name: j.employer_name }; },
   traits: (id) => (people[id]?.traits ?? []).map(([trait, percentage]) => ({ trait, percentage })),
-  setStage: (id, stage) => { for (const a of applicants) if ((a.applicant as { _id: string })._id === id) a.status = stage; },
-  log: (action, target) => { auditEntries.unshift({ _id: `a-${++made}`, actor: adminUser.full_name, action, target, created_at: new Date().toString() }); },
-  viewer: () => ({ name: adminUser.full_name, superAdmin: adminUser.admin_role === "super_admin" }),
+  setStage: (id, stage, job) => recruiting().setStage(id, stage, job),
+  log,
+  viewer: () => ({ name: adminUser.full_name, owner: adminUser.admin_level === "owner" }),
 });
 
 const answer = (config: InternalAxiosRequestConfig) => {
   const { method, path, params } = parse(config);
   const hired = (hiring ??= startHiring())(method, path, params, method === "get" ? {} : read(config));
   if (hired !== undefined) return structuredClone(hired);
+  // Dates here are moved on when they are read, so only the sample ones are moved.
+  const found = recruiting().answer(method, path, params, method === "get" ? {} : read(config));
+  if (found !== undefined) return structuredClone(found);
   if (path === "analytics/funnel") {
     // The last stages are counted from the interviews and employees, so the chart and those pages agree.
     const of = <T,>(area: string) => (hiring!("get", area, new URLSearchParams(), {}) as { data: T[] }).data;
@@ -413,23 +439,25 @@ const change = (list: Record<string, unknown>[], id: string, method: string, pat
   if (method === "delete") list.splice(i, 1); else Object.assign(list[i], patch);
 };
 let made = 0;
+const refused = (status: number, message: string) => Object.assign(new Error(message), { isAxiosError: true, response: { status, data: { message } } });
 const store = (method: string, path: string, config: InternalAxiosRequestConfig): unknown => {
   const body = read(config);
   const [area, id, action] = path.split("/");
   const _id = `new-${++made}`;
   if (area === "users" && id === "candidates" && action && method === "patch") {
     const phone = String(body.phone ?? "");
-    const holders = [...candidatesRes.data, ...talents, ...applicants.map((a) => a.applicant as { _id: string; phone: string })];
+    const holders = [...candidates, ...talents];
     for (const p of holders) if (p._id === action) p.phone = phone;
     const profile = people[action]?.profile;
     if (profile) profile.phone = phone;
   } else if (area === "jobs" && id !== "applications") {
     const patch = { ...body, ...(body.department ? { department: departments.find((d) => d._id === body.department) ?? body.department } : {}) };
-    if (method === "post") { jobsRes.data.unshift({ _id, is_active: true, application_count: 0, applicant_stats: { shortlisted: 0, hired: 0 }, ...patch }); return { _id }; }
+    if (method === "post") { jobsRes.data.unshift({ _id, is_active: true, ...patch }); return { _id }; }
     change(jobsRes.data, id, method, patch);
-  } else if (area === "jobs" && id === "applications") {
-    const found = applicants.find((a) => a._id === action);
-    if (found) found.status = String(body.status);
+  } else if (area === "users" && (id === "admin" || method === "delete")) {
+    if (adminUser.admin_level !== "owner") throw refused(403, "Only an owner can change admins.");
+    if (method === "post") { admins.push({ _id, full_name: String(body.full_name), email: String(body.email), role: "admin", admin_level: body.admin_level as AdminLevel, status: "active", createdAt: new Date().toString() }); return { _id }; }
+    change(admins, method === "delete" ? id : action, method, body);
   } else if (area === "training") {
     const patch = { ...body, ...(body.skill ? { skill: skills.find((k) => k._id === body.skill) ?? body.skill } : {}) };
     if (method === "post") { trainingCourses.unshift({ _id, enrollments: 0, completions: 0, ...patch }); return { _id }; }
@@ -454,20 +482,16 @@ const store = (method: string, path: string, config: InternalAxiosRequestConfig)
   return { success: true };
 };
 
-const applicants: { _id: string; status: string; [key: string]: unknown }[] = [
-  { _id: "ap1", is_certified: true, status: "shortlisted", createdAt: "2026-06-10T10:00:00Z", applicant: { _id: "u1", full_name: "Ada Obi", email: "ada@example.com", phone: "+234 800 000 0001", cv: CV.ada, target_department: departments[0] } },
-  { _id: "ap2", is_certified: false, status: "applied", createdAt: "2026-06-11T10:00:00Z", applicant: { _id: "u4", full_name: "Femi Cole", email: "femi@example.com", phone: "+234 800 000 0004", cv: CV.femi, target_department: departments[0] } },
-];
-
 /** The answers that take time: the AI, and saving a picture. */
 const slow = async (config: InternalAxiosRequestConfig): Promise<unknown> => {
   const { method, path, params } = parse(config);
   const saved = path.match(/^ai\/candidate-analysis\/([^/]+)$/);
   if (method === "get" && saved) return analyses.get(`${saved[1]}|${params.get("job_id") ?? ""}`) ?? "";
+  if (path === "users/candidates/export") return new Blob([recruiting().csv(params)], { type: "text/csv" });
   if (method !== "post") return undefined;
   if (path === "ai/candidate-analysis") {
     const { candidate_id, job_id } = read(config) as { candidate_id: string; job_id?: string };
-    const cv = hasPdf(candidate_id) ? candidatesRes.data.find((c) => c._id === candidate_id)?.cv?.url : undefined;
+    const cv = hasPdf(candidate_id) ? candidates.find((c) => c._id === candidate_id)?.cv?.url : undefined;
     const written = localAi
       ? await askLocalAi("candidate-analysis", { record: recordFor(candidate_id, job_id), cv: cv && await base64(cv) }) as CandidateAnalysis
       : (await pause(1800), sampleAnalysis(candidate_id, job_id));
@@ -491,7 +515,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
 
   if (method !== "get") return store(method, path, config);
 
-  if (path === "auth/whoami") return { data: adminUser };
+  if (path === "auth/admin/whoami") return { data: adminUser };
   if (/^assessment\/candidate\/[^/]+\/skills$/.test(path)) return skillsOf(path.split("/")[2]);
   if (/^assessment\/history\/[^/]+$/.test(path)) return (people[path.split("/")[2]] ?? people.u1).tests;
 
@@ -507,7 +531,7 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
   if (person) {
     const p = people[person[1]];
     if (!p) return person[2] === "profile" ? { ...EMPTY_PROFILE } : { applications: [], courses: [] };
-    return person[2] === "history" ? { applications: p.applications, courses: p.courses } : p.profile ?? { ...EMPTY_PROFILE, cv: candidatesRes.data.find((c) => c._id === person[1])?.cv };
+    return person[2] === "history" ? { applications: p.applications, courses: p.courses } : p.profile ?? { ...EMPTY_PROFILE, cv: candidates.find((c) => c._id === person[1])?.cv };
   }
   if (path === "talent-pool/stats") return talentStats;
   if (path === "talent-pool") {
@@ -535,15 +559,8 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
   if (path === "settings/pricing") return pricing;
   if (path === "settings/assessment-config") return assessmentConfig;
 
-  if (path === "departments") return departments;
   if (path === "skills") return skills;
 
-  if (path === "departments/by-questions")
-    return departments.map((d) => ({
-      department_id: d._id,
-      department_name: d.department_name,
-      question_count: (questionsByDept[d._id] ?? []).length,
-    }));
   const deptQ = path.match(/^questions\/department\/(.+)$/);
   if (deptQ) {
     const id = decodeURIComponent(deptQ[1]);
@@ -560,7 +577,6 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     };
   }
   if (path === "users/admins") return admins;
-  if (path.startsWith("users/candidates/recent-activity")) return candidatesRes;
 
   if (path === "jobs/stats") return countJobs();
   if (path === "jobs") {
@@ -569,15 +585,8 @@ const resolve = (config: InternalAxiosRequestConfig): unknown | undefined => {
     let list = jobsRes.data;
     if (search) list = list.filter((j) => j.job_title.toLowerCase().includes(search));
     if (dept) list = list.filter((j) => j.department._id === dept);
-    return { data: list, meta: { ...jobsRes.meta, total: list.length, totalPages: 1 } };
-  }
-  if (/^jobs\/[^/]+\/applicants$/.test(path)) {
-    const id = path.split("/")[1];
-    const job = jobsRes.data.find((j) => j._id === id);
-    const data = id.startsWith("new-") ? [] : applicants;
-    return {
-      data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, search: null, job: { _id: id, job_title: job?.job_title } },
-    };
+    if (params.get("job")) list = list.filter((j) => j._id === params.get("job"));
+    return { data: list.map((j) => ({ ...j, ...recruiting().counts(j._id) })), meta: { ...jobsRes.meta, total: list.length, totalPages: 1 } };
   }
 
   return undefined;

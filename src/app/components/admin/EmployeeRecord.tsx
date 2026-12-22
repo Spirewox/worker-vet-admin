@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useDismissal, useEmployee } from "../../hooks/useHiring";
 import type { Employee, Entry } from "../../interface/hiring.interface";
 import { formatDate, formatDateTime } from "../../lib/format";
@@ -22,8 +22,8 @@ const H = ({ children }: { children: React.ReactNode }) => <h2 className="font-d
 const EmployeeRecord = () => {
   const { id } = useParams();
   const { data: e, isLoading, refetch } = useEmployee(id);
-  const { user } = useAuth();
-  const superAdmin = user?.admin_role === "super_admin";
+  const { level, canManageHiring } = useAdminPermissions();
+  const owner = level === "owner";
   const [adding, setAdding] = useState<Adding | null>(null);
   const [candidate, setCandidate] = useState(false);
   const done = () => setAdding(null);
@@ -42,13 +42,13 @@ const EmployeeRecord = () => {
             <p className="text-muted-foreground mt-2">{[e.job_title, e.employer_name].filter(Boolean).join(" at ")}, {formatDate(e.started_on)} to {e.ended_on ? formatDate(e.ended_on) : "now"}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {!e.ended_on && <Button onClick={() => setAdding("review")}>Rate their character</Button>}
+            {canManageHiring && !e.ended_on && <Button onClick={() => setAdding("review")}>Rate their character</Button>}
             <ActionMenu label={`More for ${e.candidate.full_name}`} actions={[
-              ...(!e.ended_on ? [
+              ...(canManageHiring && !e.ended_on ? [
                 { label: "Record a promotion", icon: "results", onSelect: () => setAdding("promotion") },
                 { label: "Record that they left", icon: "signout", hint: "Resigned, contract ended or dismissed", onSelect: () => setAdding("leaving") },
               ] : []),
-              { label: "Open the candidate record", icon: "profile", hint: "CV, tests and applications", apart: !e.ended_on, onSelect: () => setCandidate(true) },
+              { label: "Open the candidate record", icon: "profile", hint: "CV, tests and applications", apart: canManageHiring && !e.ended_on, onSelect: () => setCandidate(true) },
             ]} />
           </div>
         </div>
@@ -61,7 +61,7 @@ const EmployeeRecord = () => {
           <ol className="divide-y divide-border">
             {e.entries.map((x) => (
               <li key={x._id} className="py-5 space-y-3">
-                <EntryBody entry={x} employee={e._id} superAdmin={superAdmin} />
+                <EntryBody entry={x} employee={e._id} owner={owner} />
                 {x.corrections.map((c) => (
                   <div key={c._id} className="rounded-control bg-accent px-4 py-3">
                     <p className="font-semibold">Correction</p><p className="whitespace-pre-line break-words">{c.text}</p>
@@ -70,7 +70,7 @@ const EmployeeRecord = () => {
                 ))}
                 <div className="flex flex-wrap items-center justify-between gap-x-4">
                   <p className="text-sm text-muted-foreground">Recorded by {x.by}, {formatDate(x.at)}</p>
-                  {(x.kind !== "left" || superAdmin) && <button type="button" onClick={() => setAdding({ correct: x })} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Add a correction</button>}
+                  {canManageHiring && (x.kind !== "left" || owner) && <button type="button" onClick={() => setAdding({ correct: x })} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Add a correction</button>}
                 </div>
               </li>
             ))}
@@ -80,9 +80,9 @@ const EmployeeRecord = () => {
 
       {adding === "review" && <ReviewForm employee={e} onClose={done} />}
       {adding === "promotion" && <PromotionForm employee={e} onClose={done} />}
-      {adding === "leaving" && <LeavingForm employee={e} superAdmin={superAdmin} onClose={done} />}
+      {adding === "leaving" && <LeavingForm employee={e} owner={owner} onClose={done} />}
       {adding && typeof adding === "object" && <CorrectionForm employee={e} entry={adding.correct} onClose={done} />}
-      {candidate && <CandidateRecord of={e.candidate} start="history" onClose={() => setCandidate(false)} />}
+      {candidate && <CandidateRecord of={e.candidate} start="hiring" onClose={() => setCandidate(false)} />}
     </div>
   );
 };
@@ -121,15 +121,15 @@ const Character = ({ of: e }: { of: Employee }) => {
   );
 };
 
-const EntryBody = ({ entry: x, employee, superAdmin }: { entry: Entry; employee: string; superAdmin: boolean }) => {
+const EntryBody = ({ entry: x, employee, owner }: { entry: Entry; employee: string; owner: boolean }) => {
   const head = (title: string) => <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h3 className="font-semibold">{title}</h3><p className="text-sm text-muted-foreground">{formatDate(x.on)}</p></div>;
   if (x.kind === "hired") return head(`Hired as ${x.job_title}`);
   if (x.kind === "promotion") return <>{head(`Promoted to ${x.to}`)}<p className="text-foreground-secondary break-words">Was {x.from}. {x.reason}</p></>;
   if (x.kind === "review") return <>{head("Character rated")}{x.summary && <p className="text-foreground-secondary break-words">{x.summary}</p>}<RatingList ratings={x.ratings} /></>;
-  return <>{head(x.way ? LEAVING[x.way] : "Left the job")}{x.note && <p className="text-foreground-secondary break-words">{x.note}</p>}{x.way === "dismissed" && superAdmin && <DismissalPart id={employee} />}</>;
+  return <>{head(x.way ? LEAVING[x.way] : "Left the job")}{x.note && <p className="text-foreground-secondary break-words">{x.note}</p>}{x.way === "dismissed" && owner && <DismissalPart id={employee} />}</>;
 };
 
-/** Why someone was dismissed. Shut until a super admin asks, because each reading is logged. */
+/** Why someone was dismissed. Shut until an owner asks, because each reading is logged. */
 const DismissalPart = ({ id }: { id: string }) => {
   const [open, setOpen] = useState(false);
   const { data: d, isLoading, error, refetch } = useDismissal(id, open);

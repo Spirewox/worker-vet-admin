@@ -1,3 +1,4 @@
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useConfirm } from "../brand/Confirm";
 import { useState } from "react";
 import { Button } from "../ui/button";
@@ -29,6 +30,7 @@ const traitName = (c: TrainingCourse, traits: Skill[] = []) =>
   typeof c.skill === "object" ? c.skill.skill_name : traits.find((t) => t._id === c.skill)?.skill_name;
 
 const TrainingModule = () => {
+  const { canManageHiring } = useAdminPermissions();
   const { data: courses, isLoading, refetch } = useTrainingCourses();
   const { data: traits } = useSkills();
   const [editing, setEditing] = useState<TrainingCourse | null>(null);
@@ -84,7 +86,7 @@ const TrainingModule = () => {
   return (
     <div className="space-y-6">
       <PageHead icon="course" label="Records" title="Training."
-        action={<Button onClick={startNew}><Plus className="w-4 h-4" /> New course</Button>}>
+        action={canManageHiring && <Button onClick={startNew}><Plus className="w-4 h-4" /> New course</Button>}>
         One course for each trait. A candidate who misses a trait is offered its course.
       </PageHead>
 
@@ -92,7 +94,7 @@ const TrainingModule = () => {
         view === "table" ? <LoadingTable label="Loading courses" /> : <LoadingCards label="Loading courses" />
       ) : !courses?.length ? (
         <EmptyState figure="learning" title="No courses yet."
-          action={<Button variant="outline" onClick={startNew}>Create a course</Button>}>
+          action={canManageHiring && <Button variant="outline" onClick={startNew}>Create a course</Button>}>
           A course appears in the training centre once it is on show.
         </EmptyState>
       ) : (
@@ -167,7 +169,7 @@ const CourseStanding = ({ c }: { c: TrainingCourse }) => <Badge variant="outline
 
 const CourseActions = ({ c, onEdit, onToggle, onRemove, wide }: {
   c: TrainingCourse; onEdit: (c: TrainingCourse) => void; onToggle: (c: TrainingCourse) => void; onRemove: (c: TrainingCourse) => void; wide?: boolean;
-}) => (
+}) => useAdminPermissions().canManageHiring && (
   <>
     <Button size={wide ? "default" : "sm"} variant="outline" className={wide ? "flex-1" : ""} onClick={() => onEdit(c)}>Edit</Button>
     <Button size={wide ? "default" : "sm"} variant="outline" onClick={() => onToggle(c)}>{c.is_active ? "Hide" : "Show"}</Button>

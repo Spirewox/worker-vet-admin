@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useSearchParams } from "react-router-dom";
 import { useInterviews } from "../../hooks/useHiring";
 import type { Interview } from "../../interface/hiring.interface";
@@ -24,6 +25,7 @@ const NONE: Record<Stage, [title: string, words: string]> = {
 };
 
 const InterviewsModule = () => {
+  const { canManageHiring } = useAdminPermissions();
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => { const t = setTimeout(() => setSearch(typed.trim()), 400); return () => clearTimeout(t); }, [typed]);
@@ -45,7 +47,7 @@ const InterviewsModule = () => {
 
   return (
     <div className="space-y-6">
-      <PageHead icon="calendar" label="Hiring" title="Interviews." action={<Button onClick={() => setFlow({ step: "invite" })}><Plus className="w-4 h-4" /> Invite to interview</Button>}>
+      <PageHead icon="calendar" label="Hiring" title="Interviews." action={canManageHiring && <Button onClick={() => setFlow({ step: "invite" })}><Plus className="w-4 h-4" /> Invite to interview</Button>}>
         Who is invited, whether they are coming, and what came of it.
       </PageHead>
       <div className="wv-toolbar">

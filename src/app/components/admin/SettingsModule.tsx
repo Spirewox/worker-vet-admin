@@ -15,6 +15,8 @@ import type { Department, Skill } from "../../interface/settings.interface";
 import { toast } from "react-toastify";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
+import { useAdminPermissions } from "../../lib/adminLevel";
+import { AssessmentSettingsCard } from "./AssessmentSettings";
 import { CURRENCY_SYMBOL } from "../../lib/format";
 
 const SettingsModule = () => {
@@ -23,6 +25,7 @@ const SettingsModule = () => {
     const {data : skills,refetch : refetchskills, isLoading : skillsLoading} = useSkills()
     const {data : pricing, refetch : refetchPricing} = usePricing()
     const { logout } = useAuth();
+    const { canManageAdmins, canManageQuestionBank: canEdit } = useAdminPermissions();
 
     // Pricing config
     const [pricingForm, setPricingForm] = useState({ training_price: 0, certificate_price: 0 });
@@ -48,29 +51,21 @@ const SettingsModule = () => {
         }
     };
 
-    // Assessment configuration
+    // How long a certificate lasts
     const {data : assessmentConfig, refetch : refetchAssessmentConfig} = useAssessmentConfig()
-    const [configForm, setConfigForm] = useState({ pass_mark: 70, time_limit: 600, max_attempts: 3, retake_cooldown_hours: 24, validity_days: 365 });
+    const [validity, setValidity] = useState("365");
     const [isSubmittingConfig, setIsSubmittingConfig] = useState(false);
-    useEffect(() => {
-        if (assessmentConfig) setConfigForm({
-            pass_mark: assessmentConfig.pass_mark ?? 70,
-            time_limit: assessmentConfig.time_limit ?? 600,
-            max_attempts: assessmentConfig.max_attempts ?? 3,
-            retake_cooldown_hours: assessmentConfig.retake_cooldown_hours ?? 24,
-            validity_days: assessmentConfig.validity_days ?? 365,
-        });
-    }, [assessmentConfig]);
+    useEffect(() => { if (assessmentConfig) setValidity(String(assessmentConfig.validity_days ?? 365)); }, [assessmentConfig]);
 
     const handleSaveConfig = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             setIsSubmittingConfig(true);
-            await axiosPatch('settings/assessment-config', configForm, true);
-            toast.success("Assessment configuration updated");
+            await axiosPatch('settings/assessment-config', { validity_days: Number(validity) }, true);
+            toast.success("Certificate dates saved");
             refetchAssessmentConfig();
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to update configuration");
+            toast.error(error instanceof Error ? error.message : "The change was not saved. Try again.");
         } finally {
             setIsSubmittingConfig(false);
         }
@@ -188,31 +183,31 @@ const SettingsModule = () => {
 
     return (
         <div className="space-y-6">
-            <PageHead icon="company" label="Admin" title="Settings.">Departments, traits, administrators and prices.</PageHead>
+            <PageHead icon="company" label="Admin" title="Settings.">{canEdit ? "Departments, traits, admins and prices." : "Only owners can change departments, traits, test rules and prices."}</PageHead>
 
             <Tabs label="Settings" value={tab} onChange={setTab} tabs={[
                 { value: 'general', label: 'General', icon: 'settings' },
-                { value: 'admins', label: 'Admins', icon: 'profile' },
+                ...(canManageAdmins ? [{ value: 'admins' as const, label: 'Admins', icon: 'profile' }] : []),
                 { value: 'audit', label: 'Audit log', icon: 'tracking' },
             ]} />
 
-            {tab === 'admins' ? <AdminsModule /> : tab === 'audit' ? <AuditModule /> : (
+            {tab === 'admins' && canManageAdmins ? <AdminsModule /> : tab === 'audit' ? <AuditModule /> : (
             <div className="space-y-8">
             <Card>
                 <CardHeader>
                     <CardTitle>Departments.</CardTitle>
-                    <CardDescription>Manage the list of departments available for assessments and job postings.</CardDescription>
+                    <CardDescription>Each has its own test, and each job belongs to one.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <form onSubmit={handleAddDept} className="flex gap-2">
+                    {canEdit && <form onSubmit={handleAddDept} className="flex gap-2">
                         <Input 
                             placeholder="New department name" 
                             value={newDept} 
                             onChange={e => setNewDept(e.target.value)}
                             className="max-w-md"
                         />
-                        <Button type="submit" disabled={!newDept || isSubmittingDept}>{isSubmittingDept ? "Submitting" : "Add department"}</Button>
-                    </form>
+                        <Button type="submit" disabled={!newDept || isSubmittingDept}>{isSubmittingDept ? "Adding" : "Add department"}</Button>
+                    </form>}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                         {
@@ -223,12 +218,7 @@ const SettingsModule = () => {
                         departments?.map(dept => (
                             <div key={dept._id} className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
                                 <span className="font-medium text-foreground-secondary">{dept.department_name}</span>
-                                <button 
-                                    onClick={() => handleDeleteDept(dept)}
-                                    className="text-muted-foreground hover:text-destructive transition-colors"
-                                >
-                                    <Trash2 className="w-4 h-4" />
-                                </button>
+                                {canEdit && <button type="button" title="Delete" aria-label={`Delete ${dept.department_name}`} onClick={() => handleDeleteDept(dept)} className="flex size-11 -my-3 -mr-3 items-center justify-center text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>}
                             </div>
                         ))}
                     </div>
@@ -243,7 +233,7 @@ const SettingsModule = () => {
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                <form onSubmit={handleAddSkill} className="flex gap-2">
+                {canEdit && <form onSubmit={handleAddSkill} className="flex gap-2">
                     <Input
                     placeholder="New trait"
                     value={newSkill}
@@ -251,15 +241,15 @@ const SettingsModule = () => {
                     className="max-w-md"
                     />
                     <Button type="submit" disabled={!newSkill || isSubmittingSkill}>
-                    {isSubmittingSkill ? "Submitting skill" : "Add trait"}
+                    {isSubmittingSkill ? "Adding" : "Add trait"}
                     </Button>
-                </form>
+                </form>}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {
                     skillsLoading ? <GridSkeleton/> : skills?.length === 0 ? 
                     (
-                        <EmptyState text="No departments yet. Add your first department." />
+                        <EmptyState text="No traits yet. Add the first one." />
                     ) :
                     skills?.map(skill => (
                     <div
@@ -267,18 +257,16 @@ const SettingsModule = () => {
                         className="flex items-center justify-between p-3 bg-background rounded-lg border border-border"
                     >
                         <span className="font-medium text-foreground-secondary">{skill.skill_name}</span>
-                        <button
-                        onClick={() => handleDeleteSkill(skill)}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                        >
-                        <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canEdit && <button type="button" title="Delete" aria-label={`Delete ${skill.skill_name}`} onClick={() => handleDeleteSkill(skill)} className="flex size-11 -my-3 -mr-3 items-center justify-center text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>}
                     </div>
                     ))}
                 </div>
                 </CardContent>
             </Card>
 
+            <AssessmentSettingsCard canEdit={canEdit} />
+
+            {canEdit && <>
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-muted-foreground" /> Pricing.</CardTitle>
@@ -305,42 +293,20 @@ const SettingsModule = () => {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Test rules.</CardTitle>
-                    <CardDescription>Pass mark, time limit, and retake policy applied to candidate assessments.</CardDescription>
+                    <CardTitle>Certificates.</CardTitle>
+                    <CardDescription>How long a certificate stands after the test is passed.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <form onSubmit={handleSaveConfig} className="space-y-4">
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Pass mark (%)</label>
-                                <Input type="number" min="0" max="100" value={configForm.pass_mark}
-                                    onChange={e => setConfigForm(p => ({ ...p, pass_mark: Number(e.target.value) }))} className="mt-1" />
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Time limit (sec)</label>
-                                <Input type="number" min="0" value={configForm.time_limit}
-                                    onChange={e => setConfigForm(p => ({ ...p, time_limit: Number(e.target.value) }))} className="mt-1" />
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Max attempts</label>
-                                <Input type="number" min="1" value={configForm.max_attempts}
-                                    onChange={e => setConfigForm(p => ({ ...p, max_attempts: Number(e.target.value) }))} className="mt-1" />
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Retake cooldown (hrs)</label>
-                                <Input type="number" min="0" value={configForm.retake_cooldown_hours}
-                                    onChange={e => setConfigForm(p => ({ ...p, retake_cooldown_hours: Number(e.target.value) }))} className="mt-1" />
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-foreground-secondary">Cert validity (days)</label>
-                                <Input type="number" min="0" value={configForm.validity_days}
-                                    onChange={e => setConfigForm(p => ({ ...p, validity_days: Number(e.target.value) }))} className="mt-1" />
-                            </div>
+                    <form onSubmit={handleSaveConfig} className="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label htmlFor="cert-days" className="text-sm font-medium text-foreground-secondary">Days it is valid</label>
+                            <Input id="cert-days" type="number" min="1" required value={validity} onChange={e => setValidity(e.target.value)} className="mt-1 w-40" />
                         </div>
-                        <Button type="submit" disabled={isSubmittingConfig}>{isSubmittingConfig ? "Saving..." : "Save rules"}</Button>
+                        <Button type="submit" variant="outline" disabled={isSubmittingConfig}>{isSubmittingConfig ? "Saving" : "Save the days"}</Button>
                     </form>
                 </CardContent>
             </Card>
+            </>}
 
             <Card>
                 <CardHeader>

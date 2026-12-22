@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { toast } from "react-toastify";
 import { useAddContact, useChangeInterview, useInterviews } from "../../hooks/useHiring";
 import type { Interview, Reply, Way } from "../../interface/hiring.interface";
@@ -31,6 +32,8 @@ export const InterviewStanding = ({ interview: i }: { interview: Interview }) =>
 /** Calls or messages the candidate on the person's own phone or computer. With no number to use, it takes one. */
 export const ReachButtons = ({ interview: i, onUse, size }: { interview: Interview; onUse?: (way: Way) => void; size?: "sm" }) => {
   const [adding, setAdding] = useState(false);
+  const { canManageHiring } = useAdminPermissions();
+  if (!canManageHiring) return null;
   const call = callUrl(i.candidate.phone);
   const chat = whatsAppUrl(i.candidate.phone, invitation(i).body);
   // The form stays in one place, so saving the number does not take it away before it has said so.
@@ -56,6 +59,7 @@ export const ReachButtons = ({ interview: i, onUse, size }: { interview: Intervi
 export const InterviewRecord = ({ id, onClose, onChange, onOutcome, onHire }: {
   id: string; onClose: () => void; onChange: (i: Interview) => void; onOutcome: (i: Interview) => void; onHire: (i: Interview) => void;
 }) => {
+  const { canManageHiring } = useAdminPermissions();
   const { data, isLoading, isFetching } = useInterviews();
   const i = data?.find((x) => x._id === id);
   const stage = i && stageOf(i);
@@ -83,10 +87,10 @@ export const InterviewRecord = ({ id, onClose, onChange, onOutcome, onHire }: {
               {i.held === "link" && (i.place ? <CopyField label="Interview link" url={i.place} /> : open && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-accent px-4 py-3">
                   <p><span className="font-semibold">No link yet.</span> The candidate was told that it will follow.</p>
-                  <Button variant="outline" onClick={() => onChange(i)}><Icon name="link" className="w-4 h-4" /> Add the link</Button>
+                  {canManageHiring && <Button variant="outline" onClick={() => onChange(i)}><Icon name="link" className="w-4 h-4" /> Add the link</Button>}
                 </div>
               ))}
-              {(open || undecided) && <Actions interview={i} stage={stage} onChange={onChange} onOutcome={onOutcome} />}
+              {canManageHiring && (open || undecided) && <Actions interview={i} stage={stage} onChange={onChange} onOutcome={onOutcome} />}
             </section>
             {i.outcome && (
               <section className="space-y-4 border-t border-border pt-6">
@@ -94,10 +98,10 @@ export const InterviewRecord = ({ id, onClose, onChange, onOutcome, onHire }: {
                 {i.outcome.notes && <p className="whitespace-pre-line break-words">{i.outcome.notes}</p>}
                 {!!i.outcome.ratings.length && <RatingList ratings={i.outcome.ratings} />}
                 <p className="text-sm text-muted-foreground">Recorded by {i.outcome.by}, {formatDate(i.outcome.at)}</p>
-                {i.outcome.decision === "hire" && <Button variant="outline" onClick={() => onHire(i)}>Record the hire</Button>}
+                {canManageHiring && i.outcome.decision === "hire" && <Button variant="outline" onClick={() => onHire(i)}>Record the hire</Button>}
               </section>
             )}
-            <Contacts key={i._id} interview={i} open={open && stage === "coming"} />
+            <Contacts key={i._id} interview={i} open={canManageHiring && open && stage === "coming"} />
           </div>
         )}
       </DialogContent>

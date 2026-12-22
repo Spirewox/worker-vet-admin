@@ -17,4 +17,21 @@
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Tailwind v4 resets buttons to the default cursor; anything clickable should show a pointer. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
 }

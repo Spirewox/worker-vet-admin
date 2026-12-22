@@ -1,42 +1,48 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { FlatIcon, RotateCcw, Send, X, traitIcon } from "../brand/icons";
 import { Loader, LoadingBlock } from "../brand/Loader";
 import { safeUrl } from "../brand/RichContent";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
-import { useCandidateAssessmentHistory, useCandidateSkills } from "../../hooks/useCandidates";
-import { useCandidateAnalysis, useCandidateHistory, useCandidateProfile } from "../../hooks/useCandidateRecord";
+import { useCandidateApplications } from "../../hooks/useCandidates";
+import { useCandidateAnalysis, useCandidateProfile } from "../../hooks/useCandidateRecord";
 import type { AnalysisPoint, AnalysisSource, CandidateAnalysis } from "../../interface/ai.interface";
-import { formatDate, formatDateTime } from "../../lib/format";
+import { formatDateTime } from "../../lib/format";
+import { useAdminPermissions } from "../../lib/adminLevel";
+import { AVAILABILITY_LABEL, EDUCATION_LABEL, formatExperience, formatNaira, safeLinkedIn, type CandidateProfileFacts } from "../../lib/candidateProfile";
+import { MOVES } from "../../lib/pipeline";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import { stageOf } from "../../lib/hiring";
 import { fullPhone } from "../../lib/phone";
 import { HiringFlow, type HiringStep } from "./HiringFlow";
-import { InterviewStanding } from "./InterviewRecord";
+import { CandidateHiring } from "./CandidateHiring";
+import { CandidateTests } from "./CandidateTests";
+import { InviteForm } from "./hiring/InviteForm";
+import { StageFlow } from "./hiring/Stage";
+import { H } from "./RecordParts";
 import { PhoneLine } from "./PhoneForm";
 import { CvViewer, type CvFile } from "./CvViewer";
 
-export type RecordPane = "cv" | "analysis" | "history" | "profile";
-export interface RecordOf {
+export type RecordPane = "cv" | "analysis" | "tests" | "hiring" | "profile";
+export interface RecordOf extends CandidateProfileFacts {
   _id: string;
   full_name: string;
   email: string;
-  phone?: string;
+  phone?: string | null;
   cv?: CvFile | null;
   /** The job they were opened from, so the analysis can read them against it. */
   job?: { _id: string; job_title: string; employer_name?: string };
 }
 
 const PANES: { value: RecordPane; label: string }[] = [
-  { value: "cv", label: "CV" }, { value: "analysis", label: "Analysis" }, { value: "history", label: "History" }, { value: "profile", label: "Profile" },
+  { value: "cv", label: "CV" }, { value: "analysis", label: "Analysis" }, { value: "tests", label: "Tests" }, { value: "hiring", label: "Hiring" }, { value: "profile", label: "Profile" },
 ];
 
 const initials = (name: string) => name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
 /** One candidate, whole: the CV on the left, and what the record says on the right. */
-export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: RecordOf; start?: RecordPane; onClose: () => void }) => {
+export const CandidateRecord = ({ of: who, start = "cv", attempt, onClose }: { of: RecordOf; start?: RecordPane; /** A test to open at its answers. */ attempt?: string | null; onClose: () => void }) => {
   const [pane, setPane] = useState<RecordPane>(start);
   const { data: profile, isLoading: profileLoading } = useCandidateProfile(who._id);
   // On a wide screen the CV is always open, so the right side needs its own pane.
@@ -51,10 +57,22 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
   const { data: jobs } = useEmployees({ candidate: who._id });
   const coming = interviews?.find((i) => i.candidate._id === who._id && stageOf(i) !== "past");
   const [hiring, setHiring] = useState<HiringStep | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const { canManageHiring } = useAdminPermissions();
+  const { data: applications } = useCandidateApplications(who._id);
+  const person = { _id: who._id, full_name: who.full_name, email: who.email, phone };
+  // An interview belongs to an application. With none, the way in is an invitation to a job.
+  const mine = applications?.filter((a) => a.job && (!who.job || a.job._id === who.job._id)) ?? [];
+  const ready = mine.find((a) => a.status === "interview");
+  const movable = mine.filter((a) => a.job && MOVES[a.status].includes("interview"));
+  // With two or more, the Hiring part is where to choose which one.
+  const next = ready ?? (movable.length === 1 ? movable[0] : undefined);
+  const forJob = who.job ?? next?.job;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[min(1440px,calc(100vw-2rem))] w-full h-[94dvh] p-0 gap-0 rounded-card bg-card overflow-hidden grid-rows-[auto_auto_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] [&>button:last-child]:hidden">
+      <DialogContent className="sm:max-w-[min(1440px,calc(100vw-2rem))] w-full h-[94dvh] p-0 gap-0 rounded-card bg-card overflow-hidden grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] [&>button:last-child]:hidden">
         <header className="flex flex-wrap items-center gap-4 border-b border-border px-6 py-4">
           <span className="w-11 h-11 rounded-full bg-accent text-primary flex items-center justify-center font-semibold shrink-0">{initials(who.full_name)}</span>
           <div className="min-w-0 flex-1">
@@ -62,11 +80,13 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
             <DialogDescription className="truncate">{who.job ? `Applied for ${who.job.job_title}` : profile?.headline || who.email}</DialogDescription>
             <PhoneLine of={{ _id: who._id, full_name: who.full_name, phone }} onSaved={setSaved} />
           </div>
-          {!!jobs?.length && <button type="button" onClick={() => setPane("history")} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Has an employment record</button>}
+          {!!jobs?.length && <button type="button" onClick={() => setPane("hiring")} className="min-h-11 text-sm font-semibold text-primary hover:underline underline-offset-4">Has an employment record</button>}
           <div className="flex items-center gap-2 max-sm:w-full">
-            {coming
-              ? <Button onClick={() => setHiring({ step: "record", id: coming._id })} className="max-sm:flex-1">Open the interview</Button>
-              : <Button onClick={() => setHiring({ step: "invite", candidate: { _id: who._id, full_name: who.full_name, email: who.email, phone }, job: who.job })} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>}
+            {coming ? <Button onClick={() => setHiring({ step: "record", id: coming._id })} className="max-sm:flex-1">Open the interview</Button>
+              : !canManageHiring || !applications ? null
+              : ready ? <Button onClick={() => setHiring({ step: "invite", candidate: person, job: forJob })} className="max-sm:flex-1">Set the interview</Button>
+              : next ? <Button onClick={() => setMoving(true)} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>
+              : <Button onClick={() => setAsking(true)} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to a job</Button>}
             <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close the record"><X className="w-4 h-4" /></Button></DialogClose>
           </div>
         </header>
@@ -85,12 +105,15 @@ export const CandidateRecord = ({ of: who, start = "cv", onClose }: { of: Record
             </nav>
             <div className="flex-1 min-h-0 overflow-y-auto p-6" tabIndex={0}>
               {side === "analysis" && <Analysis id={who._id} job={who.job} hasCv={!!cv} />}
-              {side === "history" && <History id={who._id} />}
-              {side === "profile" && <Profile id={who._id} />}
+              {side === "tests" && <CandidateTests id={who._id} attempt={attempt} />}
+              {side === "hiring" && <CandidateHiring who={person} />}
+              {side === "profile" && <Profile id={who._id} facts={who} />}
             </div>
           </div>
         </div>
         {hiring && <HiringFlow start={hiring} onClose={() => setHiring(null)} />}
+        {moving && next && <StageFlow move={{ application: next._id, to: "interview", candidate: person, job: forJob }} onClose={() => setMoving(false)} />}
+        {asking && <InviteForm to={[person]} onClose={() => setAsking(false)} />}
       </DialogContent>
     </Dialog>
   );
@@ -100,7 +123,6 @@ const PaneButton = ({ label, on, onClick }: { label: string; on: boolean; onClic
   <button type="button" className="wv-filter shrink-0" aria-pressed={on} onClick={onClick}>{label}</button>
 );
 
-const H = ({ children }: { children: React.ReactNode }) => <h3 className="font-display font-extrabold text-h4 tracking-display">{children}</h3>;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 // ---- Analysis ----
@@ -197,126 +219,35 @@ const Points = ({ title, points }: { title: string; points: AnalysisPoint[] }) =
   </section>
 );
 
-// ---- History ----
-
-const STATUS: Record<string, string> = { applied: "Applied", under_review: "Under review", shortlisted: "Shortlisted", interview: "Interview", hired: "Hired", rejected: "Not taken on" };
-
-const Meter = ({ label, value }: { label: string; value?: number }) => (
-  <div>
-    <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-foreground-secondary">{value == null ? "Not tested" : `${Math.round(value)}%`}</span></div>
-    <div className="h-2 mt-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${value ?? 0}%` }} /></div>
-  </div>
-);
-
-const History = ({ id }: { id: string }) => {
-  const { data: skills, isLoading: a } = useCandidateSkills(id);
-  const { data: tests, isLoading: b } = useCandidateAssessmentHistory(id);
-  const { data: past, isLoading: c } = useCandidateHistory(id);
-  if (a || b || c) return <LoadingBlock className="h-72 rounded-card" label="Loading the history" />;
-  return (
-    <div className="space-y-8">
-      <dl className="grid grid-cols-3 gap-4 border-b border-border pb-5">
-        {([["Tests", skills?.total_assessments ?? 0], ["Pass rate", `${skills?.pass_rate ?? 0}%`], ["Average", `${skills?.avg_score ?? 0}%`]] as const).map(([k, v]) => (
-          <div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="font-display font-extrabold text-h3 tracking-display tabular-nums mt-1">{v}</dd></div>
-        ))}
-      </dl>
-      {!!skills?.skills?.length && (
-        <section className="space-y-4"><H>Traits.</H>
-          <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">{skills.skills.map((s) => <Meter key={s.skill_id} label={s.skill_name} value={s.message ? undefined : s.percentage} />)}</div>
-        </section>
-      )}
-      <Hiring id={id} />
-      <section className="space-y-3"><H>Tests taken.</H>
-        {!tests?.length ? <p className="text-foreground-secondary">No test yet.</p> : (
-          <ul className="divide-y divide-border border-y border-border">
-            {tests.map((t) => (
-              <li key={`${t.department_name}-${t.date}`} className="py-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div><p className="font-semibold">{t.department_name}</p><p className="text-sm text-muted-foreground">{formatDate(t.date)}{t.job_name ? `, for ${t.job_name}` : ""}</p></div>
-                  <div className="flex items-center gap-3"><span className="font-semibold tabular-nums">{t.percentage}%</span><Badge variant={t.result === "pass" ? "success" : "destructive"}>{t.result === "pass" ? "Passed" : "Not passed"}</Badge></div>
-                </div>
-                {!!t.skills?.length && <p className="text-sm text-foreground-secondary mt-2">{t.skills.map((s) => `${s.skill_name} ${s.percentage}%`).join(", ")}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="space-y-3"><H>Applications.</H>
-        {!past?.applications.length ? <p className="text-foreground-secondary">No applications.</p> : (
-          <ul className="divide-y divide-border border-y border-border">
-            {past.applications.map((p) => (
-              <li key={p._id} className="py-3 flex items-start justify-between gap-4">
-                <div><p className="font-semibold">{p.job_title}</p><p className="text-sm text-muted-foreground">{[p.employer_name, formatDate(p.applied_at)].filter(Boolean).join(", ")}</p></div>
-                <Badge variant="outline">{STATUS[p.status] ?? p.status}</Badge>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="space-y-3"><H>Courses finished.</H>
-        {!past?.courses.length ? <p className="text-foreground-secondary">None.</p> : (
-          <ul className="divide-y divide-border border-y border-border">
-            {past.courses.map((p) => (
-              <li key={p._id} className="py-3 flex items-center gap-3">
-                <FlatIcon name={traitIcon(p.trait)} className="w-10 h-10" />
-                <div className="flex-1"><p className="font-semibold">{p.title}</p><p className="text-sm text-muted-foreground">{p.trait}, {formatDate(p.completed_at)}</p></div>
-                <span className="font-semibold tabular-nums">{p.score}%</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-};
-
-/** What came after the tests: interviews, and jobs held. How a job ended is read in the employee record. */
-const Hiring = ({ id }: { id: string }) => {
-  const { data: interviews } = useInterviews();
-  const { data: jobs } = useEmployees({ candidate: id });
-  const met = (interviews ?? []).filter((i) => i.candidate._id === id).sort((x, y) => y.starts_at.localeCompare(x.starts_at));
-  return (
-    <>
-      {!!jobs?.length && (
-        <section className="space-y-3"><H>Employment.</H>
-          <ul className="divide-y divide-border border-y border-border">{jobs.map((e) => (
-            <li key={e._id} className="py-3 flex items-center justify-between gap-4">
-              <div><p className="font-semibold">{[e.job_title, e.employer_name].filter(Boolean).join(" at ")}</p><p className="text-sm text-muted-foreground">{formatDate(e.started_on)} to {e.ended_on ? formatDate(e.ended_on) : "now"}</p></div>
-              <Button asChild variant="outline" size="sm"><Link to={`/admin/employees/${e._id}`}>Open the record</Link></Button>
-            </li>
-          ))}</ul>
-        </section>
-      )}
-      {!!met.length && (
-        <section className="space-y-3"><H>Interviews.</H>
-          <ul className="divide-y divide-border border-y border-border">{met.map((i) => (
-            <li key={i._id} className="py-3 flex items-start justify-between gap-4">
-              <div><p className="font-semibold">{i.job?.job_title ?? "No job in particular"}</p><p className="text-sm text-muted-foreground">{formatDateTime(i.starts_at)}, with {i.interviewer}</p>{i.outcome?.notes && <p className="text-sm text-foreground-secondary mt-1">{i.outcome.notes}</p>}</div>
-              <InterviewStanding interview={i} />
-            </li>
-          ))}</ul>
-        </section>
-      )}
-    </>
-  );
-};
-
 // ---- Profile ----
 
-const Profile = ({ id }: { id: string }) => {
+/** What they filled in at sign-up. */
+const Facts = ({ of: f }: { of: CandidateProfileFacts }) => {
+  const known = ([
+    ["Location", f.location], ["Experience", formatExperience(f.years_experience)], ["Education", f.highest_education && (EDUCATION_LABEL[f.highest_education] ?? f.highest_education)],
+    ["Can start", f.availability && (AVAILABILITY_LABEL[f.availability] ?? f.availability)], ["Hopes to earn", formatNaira(f.expected_salary)],
+  ] as const).filter(([, v]) => v);
+  return !known.length ? null : (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-border pb-6">{known.map(([k, v]) => <div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="font-semibold break-words">{v}</dd></div>)}</dl>
+  );
+};
+
+const Profile = ({ id, facts }: { id: string; facts: CandidateProfileFacts }) => {
   const { data: p, isLoading } = useCandidateProfile(id);
   if (isLoading) return <LoadingBlock className="h-72 rounded-card" label="Loading the profile" />;
-  const links = [p?.linkedin ? { label: "LinkedIn", url: p.linkedin } : null, ...(p?.links ?? [])]
+  const linkedin = p?.linkedin || safeLinkedIn(facts.linkedin_url);
+  const links = [linkedin ? { label: "LinkedIn", url: linkedin } : null, ...(p?.links ?? [])]
     .flatMap((l) => { const href = safeUrl(l?.url); return l && href ? [{ label: l.label || href, href }] : []; });
   if (!p || !(p.headline || p.about || p.experience.length || p.education.length || links.length)) {
-    return <div className="space-y-2"><H>No profile yet.</H><p className="text-foreground-secondary">The candidate has not filled in their professional profile.</p></div>;
+    return <div className="space-y-6"><Facts of={facts} /><div className="space-y-2"><H>No profile yet.</H><p className="text-foreground-secondary">The candidate has not filled in their professional profile.</p></div></div>;
   }
   return (
     <div className="space-y-8">
+      <Facts of={facts} />
       <div className="space-y-3">
         {p.headline && <H>{p.headline}</H>}
         {p.about && <p className="text-foreground-secondary leading-relaxed whitespace-pre-line">{p.about}</p>}
-        {p.location && <p className="text-sm text-muted-foreground">{p.location}</p>}
+        {p.location && !facts.location && <p className="text-sm text-muted-foreground">{p.location}</p>}
         {!!links.length && <ul className="flex flex-wrap gap-x-5 gap-y-2">{links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">{l.label}</a></li>)}</ul>}
       </div>
       {!!p.experience.length && (

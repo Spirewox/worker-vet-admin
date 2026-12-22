@@ -22,7 +22,8 @@ import type { Talent, TalentPoolParams } from "../../hooks/useTalentPool";
 import type { Department } from "../../interface/settings.interface";
 import type { IJob } from "../../interface/job.interface";
 import { CandidateRecord, type RecordPane } from "./CandidateRecord";
-import { HiringFlow } from "./HiringFlow";
+import { useAdminPermissions } from "../../lib/adminLevel";
+import { InviteForm } from "./hiring/InviteForm";
 import { formatDate } from "../../lib/format";
 import { downloadCsv } from "../../lib/export";
 
@@ -116,7 +117,7 @@ const TalentPool = () => {
         { key: "actions", head: "Actions", actions: true, cell: (t) => (
           <>
             <ShortlistButton t={t} onClick={() => toggleShortlist(t)} />
-            <Button size="icon" variant="outline" className="size-9" aria-label={`Invite ${t.full_name}`} title="Invite" onClick={() => invite(t)}><Mail className="w-4 h-4" /></Button>
+            <InviteButton t={t} small onClick={() => invite(t)} />
             <Button size="sm" variant="outline" onClick={() => open(t)}>View record</Button>
           </>
         ) },
@@ -244,7 +245,7 @@ const TalentPool = () => {
         </div>
       )}
 
-      {inviting && <HiringFlow start={{ step: "invite", candidate: inviting, job: view === "match" && selectedJob ? { _id: selectedJob._id!, job_title: selectedJob.job_title, employer_name: selectedJob.employer_name } : undefined }} onClose={() => setInviting(null)} />}
+      {inviting && <InviteForm to={[inviting]} job={view === "match" && selectedJob ? { _id: selectedJob._id!, job_title: selectedJob.job_title, department_name: deptName(selectedJob.department) } : undefined} onClose={() => setInviting(null)} />}
       {detail && (
         <CandidateRecord
           of={{ ...detail.of, job: view === "match" && selectedJob?._id ? { _id: selectedJob._id, job_title: selectedJob.job_title } : undefined }}
@@ -270,13 +271,22 @@ const Person = ({ t }: { t: Talent }) => (
   </div>
 );
 
-const ShortlistButton = ({ t, onClick }: { t: Talent; onClick: () => void }) => (
-  <Tip text={t.shortlisted ? "Shortlisted" : "Shortlist"}>
-    <button type="button" className="wv-toggle wv-toggle--small" aria-pressed={!!t.shortlisted} aria-label={`Shortlist ${t.full_name}`} onClick={onClick}>
-      <Star className="w-4 h-4" filled={!!t.shortlisted} />
-    </button>
-  </Tip>
-);
+const InviteButton = ({ t, small, onClick }: { t: Talent; small?: boolean; onClick: () => void }) => {
+  const { canManageHiring } = useAdminPermissions();
+  return canManageHiring && <Button variant="outline" size="icon" className={small ? "size-9" : ""} aria-label={`Invite ${t.full_name}`} title="Invite" onClick={onClick}><Mail className="w-4 h-4" /></Button>;
+};
+
+const ShortlistButton = ({ t, onClick }: { t: Talent; onClick: () => void }) => {
+  const { canManageHiring } = useAdminPermissions();
+  if (!canManageHiring) return null;
+  return (
+    <Tip text={t.shortlisted ? "Shortlisted" : "Shortlist"}>
+      <button type="button" className="wv-toggle wv-toggle--small" aria-pressed={!!t.shortlisted} aria-label={`Shortlist ${t.full_name}`} onClick={onClick}>
+        <Star className="w-4 h-4" filled={!!t.shortlisted} />
+      </button>
+    </Tip>
+  );
+};
 
 const TalentCard = ({ talent: t, matchDept, onView, onCv, onStar, onInvite }: {
   talent: Talent; matchDept?: string; onView: () => void; onCv: () => void; onStar: () => void; onInvite: () => void;
@@ -320,7 +330,7 @@ const TalentCard = ({ talent: t, matchDept, onView, onCv, onStar, onInvite }: {
       {t.cv?.url && (
         <Button variant="outline" size="icon" aria-label={`Open ${t.full_name}'s CV`} title="Open CV" onClick={onCv}><FileText className="w-4 h-4" /></Button>
       )}
-      <Button variant="outline" size="icon" aria-label={`Invite ${t.full_name}`} title="Invite" onClick={onInvite}><Mail className="w-4 h-4" /></Button>
+      <InviteButton t={t} onClick={onInvite} />
     </div>
   </article>
 );

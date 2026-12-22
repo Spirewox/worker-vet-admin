@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { StatCard } from "../AdminDashboard";
-import { useAuth } from "../../context/AuthContext";
+import { useAdminPermissions } from "../../lib/adminLevel";
 import { useFunnel } from "../../hooks/useAnalytics";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import type { DateRange } from "../../lib/dateRange";
@@ -20,8 +20,7 @@ export const HiringAnalytics = ({ isAdmin, range, ignored, label }: {
   /** The server answered for all time, whatever dates were asked for. */
   ignored: boolean; label: string;
 }) => {
-  const { user } = useAuth();
-  const superAdmin = user?.admin_role === "super_admin";
+  const owner = useAdminPermissions().level === "owner";
   const { data: funnel, isLoading: funnelLoading } = useFunnel(isAdmin, range);
   const interviews = useInterviews();
   const employees = useEmployees();
@@ -38,7 +37,7 @@ export const HiringAnalytics = ({ isAdmin, range, ignored, label }: {
 
   const c = hiringCounts(met, people, range);
   const proof = testAgainstWork(people);
-  const ways = superAdmin ? waysOfLeaving(people, range) : [];
+  const ways = owner ? waysOfLeaving(people, range) : [];
 
   return (
     <section className="space-y-6" aria-labelledby="a-hiring">
@@ -71,7 +70,7 @@ export const HiringAnalytics = ({ isAdmin, range, ignored, label }: {
               empty={["Nobody has been rated at work yet.", "Ratings are added on each employee's record."]}
               rows={traitsAtWork(people).map((t) => ({ label: t.label, value: t.value, note: count(t.people, "person", "people") }))}
               foot={<Link to="/admin/employees" className="font-semibold text-primary hover:underline underline-offset-4">View all employees</Link>} />
-            {!!ways.length && <BarsPanel title="How people left." className="xl:col-span-2" sub={`${range.label}. Only super admins see this`} head="Way" measure="People" rows={ways} />}
+            {!!ways.length && <BarsPanel title="How people left." className="xl:col-span-2" sub={`${range.label}. Only owners see this`} head="Way" measure="People" rows={ways} />}
           </div>
         </>
       )}

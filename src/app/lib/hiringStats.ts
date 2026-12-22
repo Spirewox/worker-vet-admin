@@ -108,7 +108,7 @@ export const traitsAtWork = (employees: Employee[]) => {
   return [...found.values()].map((t) => ({ label: t.label, value: mean(t.ratings), people: t.ratings.length })).sort((a, b) => b.value - a.value);
 };
 
-/** How people left. Only a super admin is sent the way, so for anyone else this is empty. */
+/** How people left. Only an owner is sent the way, so for anyone else this is empty. */
 export const waysOfLeaving = (employees: Employee[], dates: Dates) => {
   const ways = employees.filter((e) => within(dates, e.ended_on)).flatMap((e) => e.entries.flatMap((x) => (x.kind === "left" && x.way ? [x.way] : [])));
   return ways.length ? (Object.keys(LEAVING) as LeavingWay[]).map((w) => ({ label: LEAVING[w], value: ways.filter((x) => x === w).length })) : [];

@@ -159,6 +159,13 @@ export const changeText = (n: number | undefined | null, dated: boolean, words: 
   return n === 0 ? `The same as ${than}` : `${Math.abs(n)}% ${n > 0 ? words[0] : words[1]} than ${than}`;
 };
 
+/** A change between two rates, which is counted in points. */
+export const pointsText = (n: number | undefined | null, dated: boolean) => {
+  if (n == null) return undefined;
+  const than = dated ? "the period before" : "last month", points = Math.abs(Math.round(n * 10) / 10);
+  return !points ? `The same as ${than}` : `${points} point${points === 1 ? "" : "s"} ${n > 0 ? "higher" : "lower"} than ${than}`;
+};
+
 /**
  * Whether the figures really are for the dates chosen. A server that has not
  * learned the date filter answers for all time, and the page must say so.

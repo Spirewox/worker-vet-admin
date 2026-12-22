@@ -22,7 +22,7 @@ The Workervet team, for every employer. Employers do not sign in. Most candidate
 - **Leaving:** resigned, contract ended or dismissed. A dismissal needs a ground, what happened, the date, who decided, and the employee's own account, or a note that they were asked and gave none.
 
 ## Rules
-- Only a super admin can record or read a dismissal. Anyone else sees "Left the job" for every leaver, so the way someone left is not given away. The server must enforce this; hiding it in the page is not enough.
+- Only an owner can record or read a dismissal. Anyone else sees "Left the job" for every leaver, so the way someone left is not given away. The server must enforce this; hiding it in the page is not enough.
 - Reading a dismissal and every change goes in the audit log.
 - Nothing is edited or deleted. A correction is added beside the entry, with who and when.
 - A person with a record who applies again shows "Has an employment record". Nothing is rejected automatically.
@@ -42,19 +42,22 @@ The Workervet team, for every employer. Employers do not sign in. Most candidate
 | `POST interviews/:id/outcome` | notes, ratings, decision |
 | `GET employees`, `POST employees`, `GET employees/:id` | list (also `?candidate=`), hire, one record |
 | `POST employees/:id/reviews`, `/promotions`, `/leaving` | add to the record |
-| `GET employees/:id/dismissal` | super admin only; logged |
+| `GET employees/:id/dismissal` | owner only; logged |
 | `POST employees/:id/entries/:entry/corrections` | a correction |
 | `GET interviews/mine` | candidate app: a list of their own interviews without notes, ratings, contacts or outcome |
 | `POST interviews/:id/reply` | candidate app: `reply` and `note`; add it to `contacts` with the way `app` |
-| `auth/whoami` | must send `admin_role` |
+| `auth/admin/whoami` | sends `admin_level`: owner, recruiter or viewer. A viewer reads and changes nothing |
 
-Applications gain the stage `interview`. Inviting for a job moves the application there; hiring moves it to `hired`.
+Interviews and hires follow the server's stages (applied, shortlisted, interview, offer, hired, rejected) and its allowed moves:
+- `POST interviews` with a job moves that application to `interview`.
+- `POST employees` with a job moves that application to `hired`, passing through `offer`, because nobody can be hired from an earlier stage.
+- Someone who has not applied is first invited to the job (`POST jobs/:id/invitations`). Their application starts when they accept.
 
 ## Dashboard and analytics
 - **Needs attention** lists only what someone can act on, and only when there is some: no phone number that can be called, another time wanted, no link yet, an outcome to record, a decision to make, a hire with no employee record, nobody rated in 90 days, a payment waiting.
 - **Analytics** counts interviews, hires and leavers from `GET interviews` and `GET employees`, so both must send every record, or these figures come out too low.
 - **Test score and work** sets the latest rating of each trait beside the test score for the same trait, for everyone hired, people who left included. It is for all time, and says how few people it rests on until there are 20.
-- How people left is shown to super admins only. The grounds of dismissals are not charted: reading each one is logged.
+- How people left is shown to owners only. The grounds of dismissals are not charted: reading each one is logged.
 - `GET analytics/funnel` should send a stage `Interviewed` before `Hired`. Until it does, the page counts it from the interviews.
 
 ## Build steps

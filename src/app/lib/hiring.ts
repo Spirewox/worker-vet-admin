@@ -40,7 +40,7 @@ export const dayOf = (iso: string) => day(new Date(iso));
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 type Invited = Pick<Interview, "starts_at" | "minutes" | "held" | "place" | "interviewer"> & {
-  candidate: { full_name: string; phone?: string }; job?: { job_title: string; employer_name?: string } | null; extra?: string; call_number?: string;
+  candidate: { full_name: string; phone?: string | null }; job?: { job_title: string; employer_name?: string } | null; extra?: string; call_number?: string;
   /** Where the candidate signs in. Given, anyone without a number that can be called is asked to add one there. */
   sign_in?: string;
 };

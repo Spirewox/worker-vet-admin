@@ -69,7 +69,7 @@ export const PromotionForm = ({ employee: e, onClose }: { employee: Employee; on
   );
 };
 
-export const LeavingForm = ({ employee: e, superAdmin, onClose }: { employee: Employee; superAdmin: boolean; onClose: () => void }) => {
+export const LeavingForm = ({ employee: e, owner, onClose }: { employee: Employee; owner: boolean; onClose: () => void }) => {
   const [d, setDraft] = useState({ on: today(), note: "", what: "", decided: "", account: "", none: false });
   const [way, setWay] = useState<LeavingWay>();
   const [ground, setGround] = useState<Ground>();
@@ -94,10 +94,10 @@ export const LeavingForm = ({ employee: e, superAdmin, onClose }: { employee: Em
   };
   return (
     <FormDialog title="Record that they left." lead={`${e.candidate.full_name}, ${e.job_title}`} yes="Add to the record" busy={add.isPending} dirty={!!(way || d.note || d.what || d.account || d.decided)} onSubmit={save} onClose={onClose}>
-      <Field label="How they left" id="lv-way" problem={problems.way} hint={superAdmin ? undefined : "A dismissal is recorded by a super admin."}>
+      <Field label="How they left" id="lv-way" problem={problems.way} hint={owner ? undefined : "A dismissal is recorded by an owner."}>
         <Dropdown id="lv-way" placeholder="Choose how they left" value={way} onChange={setWay} options={[
           { value: "resigned", label: "They resigned" }, { value: "contract_ended", label: "The contract ended" },
-          ...(superAdmin ? [{ value: "dismissed" as const, label: "They were dismissed", hint: "Only super admins can read this" }] : []),
+          ...(owner ? [{ value: "dismissed" as const, label: "They were dismissed", hint: "Only owners can read this" }] : []),
         ]} />
       </Field>
       <DayField label="Last day" id="lv-on" value={d.on} onChange={(on) => set({ on })} problem={problems.on} from={e.started_on} />

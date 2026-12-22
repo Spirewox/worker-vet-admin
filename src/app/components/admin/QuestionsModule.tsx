@@ -22,11 +22,14 @@ import { QuestionWriter } from './QuestionWriter';
 import { ImportPreview } from './ImportPreview';
 import { axiosDelete, axiosPost } from '../../lib/api';
 import { toast } from 'react-toastify';
+import { useAdminPermissions } from '../../lib/adminLevel';
+import { QuestionStatsPanel } from './QuestionStatsPanel';
 import ExcelJS from "exceljs";
 
 
 const QuestionsModule = () => {
   const [selectedDept, setSelectedDept] = useState<QBank | null>(null);
+  const { canManageQuestionBank: canEdit } = useAdminPermissions();
   const {data : questionsData,isLoading : questionDeptLoading,refetch : refetchQBank} = useQuestionBank()
   const {data : skillsData} = useSkills();
   const {data : departmentsData} = useDepartments();
@@ -463,7 +466,7 @@ const QuestionsModule = () => {
     return (
       <div className="space-y-6">
         <PageHead icon="test" label="Hiring" title="Question bank."
-          action={
+          action={canEdit &&
             <div className="flex flex-wrap gap-3">
               <Button variant="outline" aria-expanded={isImporting} onClick={() => setIsImporting(!isImporting)}>
                 {isImporting ? <X className="w-4 h-4" /> : <Upload className="w-4 h-4" />} {isImporting ? "Close" : "Import questions"}
@@ -471,10 +474,10 @@ const QuestionsModule = () => {
               <Button onClick={() => setWriting("new")}><Plus className="w-4 h-4" /> Write a question</Button>
             </div>
           }>
-          The scenarios each department is tested on.
+          The scenarios each department is tested on.{!canEdit && " Only owners can change them."}
         </PageHead>
 
-        {isImporting && (
+        {isImporting && canEdit && (
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
@@ -542,6 +545,7 @@ const QuestionsModule = () => {
                     <span className="flex items-center gap-3 font-semibold text-foreground"><FlatIcon name={departmentIcon(d.department_name)} className="w-10 h-10" /> {d.department_name}</span>
                   ) },
                   { key: "questions", head: "Questions", num: true, cell: (d) => d.question_count },
+                  { key: "ready", head: "Standing", cell: (d) => <Ready d={d} /> },
                   { key: "actions", head: "Actions", actions: true, cell: (d) => <Button size="sm" variant="outline" aria-label={`Open ${d.department_name} questions`} onClick={() => setSelectedDept(d)}>Open questions</Button> },
                 ]}
               />
@@ -551,7 +555,8 @@ const QuestionsModule = () => {
                   <article key={d.department_id} className="rounded-card bg-card shadow-resting hover:shadow-raised transition-shadow p-6 flex flex-col">
                     <div className="flex items-center gap-3">
                       <FlatIcon name={departmentIcon(d.department_name)} className="w-12 h-12" />
-                      <h3 className="font-semibold text-foreground">{d.department_name}</h3>
+                      <h3 className="font-semibold text-foreground mr-auto">{d.department_name}</h3>
+                      <Ready d={d} />
                     </div>
                     <p className="mt-5 mb-5 text-muted-foreground">
                       <span className="font-display font-extrabold text-h3 tracking-display tabular-nums text-foreground">{d.question_count}</span> question{d.question_count === 1 ? "" : "s"}
@@ -578,16 +583,16 @@ const QuestionsModule = () => {
            <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h1>
            <p className="text-muted-foreground">{departmentQuestions?.questions?.length ?? 0} on record.</p>
         </div>
-        <div className="flex items-center gap-2">
+        {canEdit && <div className="flex items-center gap-2">
           <Button variant="outline" aria-expanded={isImporting} onClick={() => setIsImporting(!isImporting)}>
              {isImporting ? <X className="w-4 h-4 mr-2" /> : <Upload className="w-4 h-4 mr-2" />} 
              {isImporting ? 'Close' : 'Import'}
           </Button>
           <Button onClick={() => setWriting("new")}><Plus className="w-4 h-4" /> Write a question</Button>
-        </div>
+        </div>}
       </div>
 
-      {isImporting && (
+      {isImporting && canEdit && (
           <Card className="border-border bg-background mb-6">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
                <div>
@@ -634,9 +639,10 @@ const QuestionsModule = () => {
       )}
 
       {!departmentQuestions?.questions?.length ? (
-        <EmptyState figure="test" title="No questions yet." action={<Button onClick={() => setWriting("new")}>Write a question</Button>}>Write the first one, or import a sheet of them.</EmptyState>
+        <EmptyState figure="test" title="No questions yet." action={canEdit && <Button variant="outline" onClick={() => setWriting("new")}>Write a question</Button>}>{canEdit ? "Write the first one, or import a sheet of them." : "An owner can add them."}</EmptyState>
       ) : (
         <>
+          <QuestionStatsPanel departmentId={selectedDept.department_id} questions={departmentQuestions?.questions} />
           <div className="flex justify-end"><ViewToggle view={listView} onChange={setListView} /></div>
           {listView === "table" ? (
             <DataTable
@@ -649,7 +655,7 @@ const QuestionsModule = () => {
                 { key: "trait", head: "Trait", cell: (q) => (q.skill_category as Skill)?.skill_name ?? "—" },
                 { key: "answer", head: "Right answer", cell: (q) => <span className="text-foreground-secondary">{q.options?.find((o) => o._id === q.correct_option_id)?.content ?? "—"}</span> },
                 { key: "time", head: "Seconds", num: true, cell: (q) => q.time_seconds ?? "—" },
-                { key: "actions", head: "Actions", actions: true, cell: (q) => <QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /> },
+                ...(canEdit ? [{ key: "actions", head: "Actions", actions: true, cell: (q: Question) => <QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /> }] : []),
               ]}
             />
           ) : (
@@ -661,9 +667,9 @@ const QuestionsModule = () => {
                       <Badge variant="outline">{(q.skill_category as Skill)?.skill_name ?? "No trait"}</Badge>
                       {q.time_seconds && <Badge variant="outline" className="gap-1"><Clock className="w-3 h-3" /> {q.time_seconds} seconds</Badge>}
                     </div>
-                    <div className="flex gap-2"><QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /></div>
+                    {canEdit && <div className="flex gap-2"><QuestionActions onEdit={() => setWriting(q)} onDelete={() => handleDelete(q._id!)} /></div>}
                   </div>
-                  {q.scenario && <p className="text-foreground-secondary mt-4 max-w-prose">{q.scenario}</p>}
+                  {q.scenario && q.scenario.trim() !== q.question_text.trim() && <p className="text-foreground-secondary mt-4 max-w-prose">{q.scenario}</p>}
                   <p className="font-semibold text-foreground mt-2 max-w-prose">{q.question_text}</p>
                   <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-4">
                     {q.options?.map((opt, i) => {
@@ -684,6 +690,13 @@ const QuestionsModule = () => {
       )}
     </div>
   );
+};
+
+/** Whether the bank holds enough questions for one test. */
+const Ready = ({ d }: { d: QBank }) => {
+  const short = (d.settings?.question_count ?? 20) - d.question_count;
+  if (d.assessment_ready == null) return null;
+  return <Badge variant={d.assessment_ready ? "success" : "warning"}>{d.assessment_ready ? "Ready" : `Needs ${Math.max(1, short)} more`}</Badge>;
 };
 
 const QuestionActions = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) => (

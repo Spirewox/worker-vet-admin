@@ -1,15 +1,16 @@
 // Sample answers for interviews and employees. Part of the dev-only mock layer.
 // It keeps its own dates, counted from today, so nothing here is moved on.
+import type { PipelineStatus } from "../hooks/useCandidates";
 import type { Contact, Decision, Dismissal, Employee, Entry, Interview, JobRef, LeavingWay, Person, TraitRating } from "../interface/hiring.interface";
 
 export interface HiringWorld {
   person: (id: string) => Person | undefined;
   job: (id: string) => JobRef | undefined;
   traits: (id: string) => Employee["test"];
-  /** Moves the person's application, if they applied. */
-  setStage: (candidate: string, stage: string) => void;
+  /** Moves the person's application for that job, if they have one. */
+  setStage: (candidate: string, stage: PipelineStatus, job?: string) => void;
   log: (action: string, target: string) => void;
-  viewer: () => { name: string; superAdmin: boolean };
+  viewer: () => { name: string; owner: boolean };
 }
 type Body = Record<string, unknown>;
 
@@ -102,8 +103,8 @@ export const createHiring = (world: HiringWorld) => {
     });
   });
 
-  // Only a super admin is sent how a person left.
-  const shown = (e: Employee): Employee => world.viewer().superAdmin ? e
+  // Only an owner is sent how a person left.
+  const shown = (e: Employee): Employee => world.viewer().owner ? e
     : { ...e, entries: e.entries.map((x) => { if (x.kind !== "left") return x; const { way: _way, note: _note, ...rest } = x; void _way; void _note; return { ...rest, corrections: [] }; }) };
 
   return (method: string, path: string, params: URLSearchParams, body: Body): unknown => {
@@ -128,7 +129,7 @@ export const createHiring = (world: HiringWorld) => {
           reply: "waiting", status: "scheduled", contacts: [], emailed_at: body.send_email ? new Date().toISOString() : null,
         };
         interviews.push(made);
-        if (made.job) world.setStage(candidate._id, "interview");
+        if (made.job) world.setStage(candidate._id, "interview", made.job._id);
         world.log("invited to interview", candidate.full_name);
         return made;
       }
@@ -149,7 +150,7 @@ export const createHiring = (world: HiringWorld) => {
       if (part === "outcome") {
         i.status = body.came === false ? "missed" : "done";
         i.outcome = { decision: body.decision as "hire", notes: String(body.notes ?? ""), ratings: (body.ratings as TraitRating[]) ?? [], ...stamp() };
-        if (body.decision === "reject") world.setStage(i.candidate._id, "rejected");
+        if (body.decision === "reject") world.setStage(i.candidate._id, "rejected", i.job?._id);
         world.log("recorded interview", i.candidate.full_name);
         return i;
       }
@@ -164,7 +165,7 @@ export const createHiring = (world: HiringWorld) => {
         const candidate = world.person(String(body.candidate)) ?? refuse(404, "This candidate is not on record.");
         const e: Employee = { _id: id("em-new"), candidate, job_title: String(body.job_title), employer_name: String(body.employer_name ?? ""), started_on: String(body.started_on), ended_on: null, test: world.traits(candidate._id), entries: [{ _id: id("entry"), kind: "hired", job_title: String(body.job_title), on: String(body.started_on), corrections: [], ...stamp() }] };
         employees.unshift(e);
-        world.setStage(candidate._id, "hired");
+        world.setStage(candidate._id, "hired", body.job as string | undefined);
         world.log("hired", candidate.full_name);
         return shown(e);
       }
@@ -173,7 +174,7 @@ export const createHiring = (world: HiringWorld) => {
       const add = (more: Record<string, unknown>) => { e.entries.unshift({ _id: id("entry"), corrections: [], ...stamp(), ...more } as unknown as Entry); e.entries.sort((a, b) => b.on.localeCompare(a.on)); };
       if (method === "get" && !part) return shown(e);
       if (part === "dismissal") {
-        if (!world.viewer().superAdmin) refuse(403, "Only a super admin can read this.");
+        if (!world.viewer().owner) refuse(403, "Only an owner can read this.");
         world.log("read dismissal record", name);
         return dismissals[e._id] ?? refuse(404, "There is no dismissal on record.");
       }
@@ -181,7 +182,7 @@ export const createHiring = (world: HiringWorld) => {
       if (part === "promotions") { add({ kind: "promotion", on: body.on, from: e.job_title, to: body.to, reason: body.reason }); e.job_title = String(body.to); world.log("recorded promotion", name); return shown(e); }
       if (part === "leaving") {
         if (body.way === "dismissed") {
-          if (!world.viewer().superAdmin) refuse(403, "Only a super admin can record a dismissal.");
+          if (!world.viewer().owner) refuse(403, "Only an owner can record a dismissal.");
           dismissals[e._id] = { ...(body.dismissal as Dismissal), on: String(body.on), ...stamp() };
         }
         add({ kind: "left", on: body.on, way: body.way, note: body.note });

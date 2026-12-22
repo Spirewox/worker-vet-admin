@@ -7,6 +7,8 @@ import { FetchLine } from "./brand/Loader";
 import { NavHandle, NavList, useNavCollapsed, type NavGroup } from "./brand/SideNav";
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Logo, LogoMark } from './Logo';
+import { useAuth } from '../context/AuthContext';
+import { levelLabel, useAdminPermissions } from '../lib/adminLevel';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -47,6 +49,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const { user } = useAuth();
+  const { level } = useAdminPermissions();
+  const name = user?.full_name?.trim() || 'Admin';
   const [collapsed, toggleCollapsed] = useNavCollapsed();
 
   // The longest link that starts the address. "/admin" starts every address,
@@ -87,12 +92,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       <div className="border-t border-border pt-3 shrink-0">
         <div className={`flex gap-3 ${folded ? 'flex-col items-center' : 'items-center px-1'}`}>
           <div className="w-9 h-9 rounded-full bg-accent text-primary flex items-center justify-center font-semibold text-sm shrink-0">
-            AD
+            {name.split(/\s+/).map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
           </div>
           {!folded && (
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="text-sm font-semibold text-foreground truncate">Administrator</p>
-              <p className="text-xs text-muted-foreground truncate">Full access</p>
+              <p className="text-sm font-semibold text-foreground truncate">{name}</p>
+              <p className="text-xs text-muted-foreground truncate">{levelLabel(level)}{level === 'viewer' ? ', read only' : ''}</p>
             </div>
           )}
           <Button

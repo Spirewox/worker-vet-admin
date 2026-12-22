@@ -90,13 +90,14 @@ const periods = (params: URLSearchParams) => {
 const metrics = (params: URLSearchParams) => {
   const { days, latest, before, period } = periods(params);
   const rate = (d: Day[]) => share(sum(d, passes), sum(d, tests));
+  const month = (list: Day[]) => ({ candidates: sum(list, (d) => d.signups), tests: sum(list, tests), rate: list.length ? rate(list) : null });
+  const last = month(latest), earlier = month(before);
   return {
-    totalCandidates: sum(days, (d) => d.signups),
-    totalCandidatesMoM: change(sum(latest, (d) => d.signups), sum(before, (d) => d.signups)),
-    assessmentsTaken: sum(days, tests),
-    assessmentsPassed: sum(days, passes),
-    avgPassRate: rate(days),
-    passRateMoM: before.length ? rate(latest) - rate(before) : undefined,
+    totalCandidates: sum(days, (d) => d.signups), candidatesThisMonth: last.candidates, candidatesLastMonth: earlier.candidates,
+    assessmentsCompleted: sum(days, tests), assessmentsThisMonth: last.tests, assessmentsLastMonth: earlier.tests,
+    passRate: rate(days), candidatesAssessed: sum(days, tests), candidatesPassed: sum(days, passes),
+    passRateThisMonth: last.rate, passRateLastMonth: earlier.rate, passRateChange: last.rate == null || earlier.rate == null ? null : last.rate - earlier.rate,
+    before: period && before.length ? { totalCandidates: earlier.candidates, passRate: earlier.rate ?? 0 } : undefined,
     activeJobsCount: 2,
     period,
   };
