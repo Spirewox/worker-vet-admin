@@ -2,6 +2,7 @@
 import React, { createContext, useContext} from 'react';
 import type { ReactNode } from 'react';
 import { useWhoAmI } from '../hooks/useQueries';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { axiosPost } from '../lib/api';
 
@@ -41,6 +42,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
+  const cache = useQueryClient();
 
   const {
     data: user,
@@ -57,10 +59,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     await axiosPost("auth/logout", {}, true);
+    // Nothing of this person is left for the next one who signs in here.
+    await cache.cancelQueries();
+    cache.setQueryData(["whoami"], null);
     navigate("/admin/login");
+    cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "whoami" });
   };
 
-  const loading = isLoading || isRefetching;
+  // Who is signed in is asked again on each return to the tab. Only the first
+  // answer is waited for: waiting again would take the page, and what is typed, away.
+  const loading = isLoading || (isRefetching && !user);
 
   return (
     <AuthContext.Provider

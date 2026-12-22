@@ -26,7 +26,7 @@ const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) =>
   const { user,loading } = useAuth();
   if (loading) {
     return (
-      <Loader full label="Signing you in" />
+      <Loader full label="Opening Workervet" />
     );
   }
   if (!user || user.role !== 'admin') {
