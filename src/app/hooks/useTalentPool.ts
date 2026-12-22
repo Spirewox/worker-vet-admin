@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { isOn } from "../lib/features";
 
 export interface CertifiedDepartment {
   department_id?: string;
@@ -68,7 +69,7 @@ const fetchTalentPool = async (params: TalentPoolParams) => {
 export const useTalentPool = (enabled: boolean, params: TalentPoolParams) => {
   return useQuery({
     queryKey: ["talent-pool", params],
-    enabled,
+    enabled: enabled && isOn("talentPool"),
     queryFn: () => fetchTalentPool(params),
     retry: false,
   });
@@ -89,7 +90,7 @@ const fetchTalentStats = async () => {
 export const useTalentStats = (enabled: boolean) => {
   return useQuery({
     queryKey: ["talent-pool-stats"],
-    enabled,
+    enabled: enabled && isOn("talentPool"),
     queryFn: fetchTalentStats,
     retry: false,
   });

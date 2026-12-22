@@ -31,6 +31,7 @@ import { PageControls } from "./hiring/PageControls";
 import { StageBadge } from "./hiring/Stage";
 import { TraitScores } from "./hiring/TraitScores";
 import TalentPool from "./TalentPool";
+import { isOn } from "../../lib/features";
 
 type Part = "directory" | "pool";
 type Result = "" | "pass" | "fail" | "not_taken";
@@ -62,8 +63,8 @@ const UserManagementModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHead icon="team" label="Hiring" title="Candidates.">{part === "pool" ? "Everyone who has passed a test, ready to shortlist." : "Every registration, with the tests behind it."}</PageHead>
-      <Tabs label="Candidates" value={part} onChange={setPart} tabs={[{ value: "directory", label: "Directory", icon: "team" }, { value: "pool", label: "Talent pool", icon: "star" }]} />
-      {part === "pool" ? <TalentPool /> : <Directory />}
+      {isOn("talentPool") && <Tabs label="Candidates" value={part} onChange={setPart} tabs={[{ value: "directory", label: "Directory", icon: "team" }, { value: "pool", label: "Talent pool", icon: "star" }]} />}
+      {part === "pool" && isOn("talentPool") ? <TalentPool /> : <Directory />}
     </div>
   );
 };

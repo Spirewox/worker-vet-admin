@@ -5,7 +5,12 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig(async ({ command, mode }) => {
   // VITE_AI_LOCAL=true in .env.local lets the sample data use the real AI.
-  const localAi = command === 'serve' && loadEnv(mode, process.cwd()).VITE_AI_LOCAL === 'true'
+  const env = loadEnv(mode, process.cwd())
+  const localAi = command === 'serve' && env.VITE_AI_LOCAL === 'true'
+  // Sample data must never reach a deployed build.
+  if (command === 'build' && (env.VITE_USE_MOCKS === 'true' || process.env.VITE_USE_MOCKS === 'true')) {
+    throw new Error('VITE_USE_MOCKS=true is for local review only. Remove it to build.')
+  }
   return {
     plugins: [
       react(),

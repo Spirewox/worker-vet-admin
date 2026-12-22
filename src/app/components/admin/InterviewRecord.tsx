@@ -18,6 +18,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Input } from "../ui/input";
 import { Field, RatingList } from "./Form";
 import { PhoneForm } from "./PhoneForm";
+import { isOn } from "../../lib/features";
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="font-display font-extrabold text-h4 tracking-display">{children}</h3>;
 
@@ -42,7 +43,7 @@ export const ReachButtons = ({ interview: i, onUse, size }: { interview: Intervi
       {!call || !chat ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-sm text-muted-foreground">{i.candidate.phone ? `${i.candidate.phone} is not complete, so it cannot be called from here.` : "No phone number on record."}</p>
-          <Button type="button" variant="outline" size={size} onClick={() => setAdding(true)} aria-label={`${i.candidate.phone ? "Correct the" : "Add a"} phone number for ${i.candidate.full_name}`}><Icon name="phone" className="w-4 h-4" /> {i.candidate.phone ? "Correct the number" : "Add a phone number"}</Button>
+          {isOn("candidatePhoneEdit") && <Button type="button" variant="outline" size={size} onClick={() => setAdding(true)} aria-label={`${i.candidate.phone ? "Correct the" : "Add a"} phone number for ${i.candidate.full_name}`}><Icon name="phone" className="w-4 h-4" /> {i.candidate.phone ? "Correct the number" : "Add a phone number"}</Button>}
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">

@@ -19,6 +19,7 @@ import { Input } from "../../ui/input";
 import { CandidateRecord, type RecordOf, type RecordPane } from "../CandidateRecord";
 import { HiringFlow, type HiringStep } from "../HiringFlow";
 import { useInterviews } from "../../../hooks/useHiring";
+import { isOn } from "../../../lib/features";
 import { stageOf } from "../../../lib/hiring";
 import { InviteList } from "./InviteList";
 import { PageControls } from "./PageControls";
@@ -114,7 +115,7 @@ const Applicants = ({ job, onOpen, onRecommended }: { job: JobRef; onOpen: OpenR
                 <div className="flex flex-wrap items-center gap-2 lg:max-w-80 lg:justify-end">
                   <StagePicker status={a.status ?? "applied"} name={who.full_name} onMove={(to) => setMove({ application: a._id, to, candidate: who, job })} />
                   {set ? <Button variant="outline" onClick={() => setHiring({ step: "record", id: set._id })}>Open the interview</Button>
-                    : canManageHiring && a.status === "interview" && <Button variant="outline" onClick={() => setHiring({ step: "invite", candidate: who, job })}>Set the interview</Button>}
+                    : canManageHiring && isOn("interviews") && a.status === "interview" && <Button variant="outline" onClick={() => setHiring({ step: "invite", candidate: who, job })}>Set the interview</Button>}
                   {who.cv?.filename && <Button variant="outline" onClick={() => onOpen(of, "cv")}><FileText className="w-4 h-4" /> Open CV</Button>}
                   <Button variant="outline" onClick={() => onOpen(of, "analysis")}>View record</Button>
                 </div>

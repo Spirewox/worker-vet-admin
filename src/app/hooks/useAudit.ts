@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { isOn } from "../lib/features";
 
 export interface AuditEntry {
   _id: string;
@@ -18,7 +19,7 @@ const fetchAuditLog = async () => {
 export const useAuditLog = (enabled = true) => {
   return useQuery({
     queryKey: ["admin-audit-log"],
-    enabled,
+    enabled: enabled && isOn("auditLog"),
     queryFn: fetchAuditLog,
     retry: false,
   });

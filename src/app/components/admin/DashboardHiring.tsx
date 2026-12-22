@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import { useTransactions } from "../../hooks/usePayments";
+import { isOn } from "../../lib/features";
 import { nearDay } from "../../lib/format";
 import { stageOf, timeOf } from "../../lib/hiring";
 import { RATE_EVERY, waitingOn } from "../../lib/hiringStats";
@@ -33,7 +34,7 @@ export const NeedsAttention = () => {
     { icon: "company", count: employees.data ? w.toHire : 0, text: say(w.toHire, "person to hire has no employee record yet", "people to hire have no employee record yet"), to: `${COMING}?stage=past&result=hire` },
     { icon: "results", count: w.toRate, text: say(w.toRate, `employee not rated in ${RATE_EVERY} days`, `employees not rated in ${RATE_EVERY} days`), to: "/admin/employees?rated=due" },
     { icon: "subscription", count: payments.data?.length ?? 0, text: say(payments.data?.length ?? 0, "payment waiting", "payments waiting"), to: "/admin/payments?status=pending" },
-  ].filter((r) => r.count);
+  ].filter((r) => r.count && isOn(r.icon === "subscription" ? "payments" : r.icon === "results" ? "employees" : "interviews"));
   const missing = [interviews.isError && "interviews", employees.isError && "employees", payments.isError && "payments"].filter(Boolean);
   const loading = interviews.isLoading || employees.isLoading || payments.isLoading;
 

@@ -15,6 +15,7 @@ import type { ResourceType, TrainingCourse, TrainingQuizQuestion, TrainingResour
 import { axiosPost } from "../../lib/api";
 import { lessonFromBlocks, readingMinutes } from "../../lib/lesson";
 import { LessonEditor } from "./LessonEditor";
+import { isOn } from "../../lib/features";
 
 /** A module on this screen has a key of its own, so its editor survives a move. */
 type Keyed<T> = T & { key: string };
@@ -174,7 +175,7 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
                     <Field label="Pass mark (%)">{(id) => <Input id={id} type="number" min={1} max={100} value={Math.round((course.passMark ?? 0.67) * 100)} onChange={(e) => set({ passMark: Math.min(100, Math.max(1, Number(e.target.value))) / 100 })} />}</Field>
                   </div>
                 </section>
-                <DraftPanel trait={trait?.skill_name} onDraft={take} />
+                {isOn("aiCourseDraft") && <DraftPanel trait={trait?.skill_name} onDraft={take} />}
               </>
             )}
 

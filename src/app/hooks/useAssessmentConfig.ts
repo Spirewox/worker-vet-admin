@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { isOn } from "../lib/features";
 
 export interface AssessmentConfig {
   pass_mark: number; // percentage required to pass
@@ -17,6 +18,7 @@ const fetchAssessmentConfig = async () => {
 export const useAssessmentConfig = () => {
   return useQuery({
     queryKey: ["assessment-config"],
+    enabled: isOn("assessmentConfig"),
     queryFn: fetchAssessmentConfig,
     retry: false,
   });

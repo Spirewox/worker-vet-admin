@@ -15,6 +15,7 @@ import { MOVES } from "../../lib/pipeline";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import { stageOf } from "../../lib/hiring";
 import { fullPhone } from "../../lib/phone";
+import { isOn } from "../../lib/features";
 import { HiringFlow, type HiringStep } from "./HiringFlow";
 import { CandidateHiring } from "./CandidateHiring";
 import { CandidateTests } from "./CandidateTests";
@@ -35,18 +36,20 @@ export interface RecordOf extends CandidateProfileFacts {
   job?: { _id: string; job_title: string; employer_name?: string };
 }
 
-const PANES: { value: RecordPane; label: string }[] = [
+const PANES: { value: RecordPane; label: string }[] = ([
   { value: "cv", label: "CV" }, { value: "analysis", label: "Analysis" }, { value: "tests", label: "Tests" }, { value: "hiring", label: "Hiring" }, { value: "profile", label: "Profile" },
-];
+] as const).filter((p) => p.value !== "analysis" || isOn("aiAnalysis"));
+/** A pane that is not shown opens as the first one beside the CV. */
+const shown = (pane: RecordPane): RecordPane => (PANES.some((p) => p.value === pane) ? pane : PANES[1].value);
 
 const initials = (name: string) => name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
 
 /** One candidate, whole: the CV on the left, and what the record says on the right. */
 export const CandidateRecord = ({ of: who, start = "cv", attempt, onClose }: { of: RecordOf; start?: RecordPane; /** A test to open at its answers. */ attempt?: string | null; onClose: () => void }) => {
-  const [pane, setPane] = useState<RecordPane>(start);
+  const [pane, setPane] = useState<RecordPane>(() => shown(start));
   const { data: profile, isLoading: profileLoading } = useCandidateProfile(who._id);
   // On a wide screen the CV is always open, so the right side needs its own pane.
-  const side = pane === "cv" ? "analysis" : pane;
+  const side = pane === "cv" ? PANES[1].value : pane;
   const cv = profile?.cv ?? who.cv;
   // The page behind handed over the number it had when the record was opened.
   const [saved, setSaved] = useState<string>();
@@ -84,7 +87,7 @@ export const CandidateRecord = ({ of: who, start = "cv", attempt, onClose }: { o
           <div className="flex items-center gap-2 max-sm:w-full">
             {coming ? <Button onClick={() => setHiring({ step: "record", id: coming._id })} className="max-sm:flex-1">Open the interview</Button>
               : !canManageHiring || !applications ? null
-              : ready ? <Button onClick={() => setHiring({ step: "invite", candidate: person, job: forJob })} className="max-sm:flex-1">Set the interview</Button>
+              : ready ? isOn("interviews") && <Button onClick={() => setHiring({ step: "invite", candidate: person, job: forJob })} className="max-sm:flex-1">Set the interview</Button>
               : next ? <Button onClick={() => setMoving(true)} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to interview</Button>
               : <Button onClick={() => setAsking(true)} className="max-sm:flex-1"><Send className="w-4 h-4" /> Invite to a job</Button>}
             <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close the record"><X className="w-4 h-4" /></Button></DialogClose>
@@ -234,6 +237,10 @@ const Facts = ({ of: f }: { of: CandidateProfileFacts }) => {
 
 const Profile = ({ id, facts }: { id: string; facts: CandidateProfileFacts }) => {
   const { data: p, isLoading } = useCandidateProfile(id);
+  if (!isOn("candidateRecord")) {
+    // Until the profile endpoint exists, the record shows what they filled in at sign-up.
+    return <div className="space-y-6"><Facts of={facts} />{!safeLinkedIn(facts.linkedin_url) ? null : <a href={safeLinkedIn(facts.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">LinkedIn</a>}{![facts.location, facts.years_experience, facts.highest_education, facts.availability, facts.expected_salary, facts.linkedin_url].some((v) => v != null && v !== "") && <p className="text-foreground-secondary">No profile details on record.</p>}</div>;
+  }
   if (isLoading) return <LoadingBlock className="h-72 rounded-card" label="Loading the profile" />;
   const linkedin = p?.linkedin || safeLinkedIn(facts.linkedin_url);
   const links = [linkedin ? { label: "LinkedIn", url: linkedin } : null, ...(p?.links ?? [])]

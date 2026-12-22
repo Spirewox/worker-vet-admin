@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CandidateAnalysis } from "../interface/ai.interface";
 import type { CandidateProfile } from "../interface/profile.interface";
 import { axiosGet, axiosPost } from "../lib/api";
+import { isOn } from "../lib/features";
 
 /** What the candidate has written about their own work. */
 export const useCandidateProfile = (id: string) => useQuery({
   queryKey: ["candidate-profile", id],
-  enabled: !!id,
+  enabled: !!id && isOn("candidateRecord"),
   queryFn: async () => ((await axiosGet(`users/candidates/${id}/profile`, true)) ?? null) as CandidateProfile | null,
   retry: false,
 });
@@ -18,7 +19,7 @@ export interface CandidateHistory {
 /** The jobs they applied for and the courses they finished. */
 export const useCandidateHistory = (id: string) => useQuery({
   queryKey: ["candidate-history", id],
-  enabled: !!id,
+  enabled: !!id && isOn("candidateRecord"),
   queryFn: async () => (await axiosGet(`users/candidates/${id}/history`, true)) as CandidateHistory,
   retry: false,
 });
@@ -29,7 +30,7 @@ export const useCandidateAnalysis = (id: string, jobId?: string) => {
   const key = ["candidate-analysis", id, jobId ?? ""];
   const saved = useQuery({
     queryKey: key,
-    enabled: !!id,
+    enabled: !!id && isOn("aiAnalysis"),
     queryFn: async () => ((await axiosGet(`ai/candidate-analysis/${id}${jobId ? `?job_id=${jobId}` : ""}`, true)) || null) as CandidateAnalysis | null,
     retry: false,
   });

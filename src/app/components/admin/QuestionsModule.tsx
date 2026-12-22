@@ -64,7 +64,8 @@ const QuestionsModule = () => {
 
 
   const refreshData = () => {
-    refetchDeptQ()
+    // refetch() ignores "enabled", so with no department open it would ask for questions/department/ and get a 404.
+    if (selectedDept?.department_id) refetchDeptQ()
     refetchQBank()
   };
 

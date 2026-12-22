@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Decision, Dismissal, Employee, Interview, LeavingWay, Reply, TraitRating, Way } from "../interface/hiring.interface";
 import { axiosGet, axiosPatch, axiosPost } from "../lib/api";
+import { isOn } from "../lib/features";
 
 const list = <T,>(sent: unknown): T[] => (Array.isArray(sent) ? sent : (sent as { data?: T[] } | null)?.data ?? []) as T[];
 const query = (params: Record<string, string | undefined>) => {
@@ -10,27 +11,28 @@ const query = (params: Record<string, string | undefined>) => {
 
 export const useInterviews = (search = "") => useQuery({
   queryKey: ["interviews", search],
+  enabled: isOn("interviews"),
   queryFn: async () => list<Interview>(await axiosGet(`interviews${query({ search })}`, true)),
   placeholderData: (before) => before,
   retry: false,
 });
 export const useEmployees = (params: { search?: string; candidate?: string } = {}, enabled = true) => useQuery({
   queryKey: ["employees", params],
-  enabled,
+  enabled: enabled && isOn("employees"),
   queryFn: async () => list<Employee>(await axiosGet(`employees${query(params)}`, true)),
   placeholderData: params.candidate ? undefined : (before) => before,
   retry: false,
 });
 export const useEmployee = (id?: string) => useQuery({
   queryKey: ["employee", id],
-  enabled: !!id,
+  enabled: !!id && isOn("employees"),
   queryFn: async () => (await axiosGet(`employees/${id}`, true)) as Employee,
   retry: false,
 });
 /** Read only when it is asked for: each reading is logged. Never kept. */
 export const useDismissal = (id: string, wanted: boolean) => useQuery({
   queryKey: ["dismissal", id],
-  enabled: wanted,
+  enabled: wanted && isOn("employees"),
   queryFn: async () => (await axiosGet(`employees/${id}/dismissal`, true)) as Dismissal,
   gcTime: 0,
   staleTime: Infinity,

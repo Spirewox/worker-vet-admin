@@ -14,6 +14,7 @@ import { Tip } from "../brand/Tip";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { axiosPost } from "../../lib/api";
+import { isOn } from "../../lib/features";
 
 const MOST_BYTES = 5 * 1024 * 1024;
 const PICTURES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -144,7 +145,7 @@ export const LessonEditor = ({ value, onChange, label }: { value?: RichNode; onC
     extensions: [
       StarterKit.configure({ heading: false, codeBlock: false, link: { openOnClick: false, defaultProtocol: "https", isAllowedUri: (url) => !!safeUrl(url) || !!safeUrl(`https://${url}`) } }),
       LessonHeading, Picture, Video, Callout,
-      Placeholder.configure({ placeholder: "Write the lesson here. Paste or drop a picture anywhere." }),
+      Placeholder.configure({ placeholder: isOn("imageUpload") ? "Write the lesson here. Paste or drop a picture anywhere." : "Write the lesson here." }),
     ],
     content: value ?? EMPTY,
     onUpdate: ({ editor: e }) => latest.current(e.getJSON() as RichNode),
@@ -152,13 +153,13 @@ export const LessonEditor = ({ value, onChange, label }: { value?: RichNode; onC
       attributes: { class: "wv-prose wv-lesson__page", role: "textbox", "aria-multiline": "true", "aria-label": label },
       handlePaste: (_view, event) => {
         const files = [...(event.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
-        if (!files.length) return false;
+        if (!files.length || !isOn("imageUpload")) return false;
         void pictures.current(files);
         return true;
       },
       handleDrop: (view, event, _slice, moved) => {
         const files = [...(event.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith("image/"));
-        if (moved || !files.length) return false;
+        if (moved || !files.length || !isOn("imageUpload")) return false;
         event.preventDefault();
         void pictures.current(files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos);
         return true;
@@ -265,7 +266,7 @@ const Ask = ({ what, editor, onFiles, onDone }: { what: "link" | "image" | "vide
   };
   return (
     <div className="wv-lesson__ask">
-      {what === "image" && (
+      {what === "image" && isOn("imageUpload") && (
         <>
           <Button type="button" variant="outline" onClick={() => file.current?.click()}><Icon name="upload" className="w-4 h-4" /> Upload a picture</Button>
           <input ref={file} type="file" accept={PICTURES.join(",")} multiple hidden onChange={(e) => { onFiles([...(e.target.files ?? [])]); onDone(); }} />

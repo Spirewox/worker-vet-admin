@@ -6,6 +6,7 @@ import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import type { DateRange } from "../../lib/dateRange";
 import { hiringCounts, interviewEnds, testAgainstWork, traitsAtWork, waysOfLeaving } from "../../lib/hiringStats";
 import { EmptyState } from "../brand/EmptyState";
+import { isOn } from "../../lib/features";
 import { Button } from "../ui/button";
 import { BarsPanel } from "./charts";
 
@@ -42,12 +43,12 @@ export const HiringAnalytics = ({ isAdmin, range, ignored, label }: {
   return (
     <section className="space-y-6" aria-labelledby="a-hiring">
       <h2 id="a-hiring" className="font-display font-extrabold text-h3 tracking-display">Hiring.</h2>
-      <BarsPanel title="From sign-up to hire." sub={`${label}, people at each stage`} head="Stage" measure="People" loading={funnelLoading}
+      {isOn("analytics") && <BarsPanel title="From sign-up to hire." sub={`${label}, people at each stage`} head="Stage" measure="People" loading={funnelLoading}
         rows={stages.map((s, i, list) => ({
           label: s.stage, value: s.count,
           note: i ? `${Math.round((s.count / (list[i - 1].count || 1)) * 100)}% of the stage before` : undefined,
-        }))} />
-      {failed ? (
+        }))} />}
+      {!(isOn("interviews") || isOn("employees")) ? null : failed ? (
         <EmptyState title="The interviews and employees did not load." action={<Button variant="outline" onClick={() => { void interviews.refetch(); void employees.refetch(); }}>Try again</Button>}>Check your connection.</EmptyState>
       ) : (
         <>

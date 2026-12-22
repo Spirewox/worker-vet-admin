@@ -37,6 +37,7 @@ import { JobApplicants } from "./hiring/JobApplicants";
 import { JobRequirementsFields, skillId } from "./hiring/JobRequirementsFields";
 import { PageControls } from "./hiring/PageControls";
 import { JobAdCanvas, JobAdDialog } from "./JobAdDialog";
+import { isOn } from "../../lib/features";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
 import { toast } from "react-toastify";
 
@@ -246,6 +247,8 @@ const JobsModule = () => {
                                 </div>
                             </div>
 
+                            {/* The server does not store the employer or the icon yet. */}
+                            {isOn("jobFields") && <>
                             <div className="space-y-2">
                                 <Label htmlFor="job-employer">Employer</Label>
                                 <Input
@@ -258,6 +261,7 @@ const JobsModule = () => {
                             </div>
 
                             <IconPicker job={{ ...currentJob, department: departmentsData?.find((d) => d._id === currentJob.department) ?? currentJob.department }} onPick={(icon) => setCurrentJob({ ...currentJob, icon })} />
+                            </>}
 
                             <div className="space-y-2">
                                 <Label>Description</Label>
@@ -323,13 +327,13 @@ const JobsModule = () => {
                 </div>
             ) : (
               <>
-                {/* Stats */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+                {/* Stats, once the server counts them */}
+                {isOn("jobStats") && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
                     <StatCard title="Applicants" value={jobStats?.total_applicants ?? 0} description="Across all jobs" plate />
                     <StatCard title="All jobs" value={jobStats?.total ?? 0} description="On record" />
                     <StatCard title="Open" value={jobStats?.active ?? 0} description="Taking applications" />
                     <StatCard title="Closed" value={jobStats?.inactive ?? 0} description="Not on the job board" />
-                </div>
+                </div>}
 
                 {/* Toolbar */}
                 <FilterPanel
@@ -347,7 +351,7 @@ const JobsModule = () => {
                     foot={<SavedFilters list="jobs" query={query} filtered={!!applied.length} onUse={use} />}
                 >
                     <FilterMany label="Department" any="All departments" value={f.department} onChange={(department) => set({ department })} options={departments} />
-                    <FilterMany label="Employer" any="Any employer" value={f.employer} onChange={(employer) => set({ employer })} options={choicesFrom((allJobs ?? []).map((j) => j.employer_name))} />
+                    {isOn("jobFields") && <FilterMany label="Employer" any="Any employer" value={f.employer} onChange={(employer) => set({ employer })} options={choicesFrom((allJobs ?? []).map((j) => j.employer_name))} />}
                     <FilterMany label="Location" any="Anywhere" value={f.place} onChange={(place) => set({ place })} options={choicesFrom((allJobs ?? []).map((j) => j.location))} />
                     <label className="wv-filters__field"><span>Sort by</span><Dropdown<JobFilters['sort']> value={f.sort} onChange={(sort) => set({ sort })} options={SORTS} /></label>
                     <FilterSpan label="Salary (₦)" min={0} step={1000} from={f.pay_from} to={f.pay_to} onChange={(c) => set({ ...(c.from !== undefined && { pay_from: c.from }), ...(c.to !== undefined && { pay_to: c.to }) })} />

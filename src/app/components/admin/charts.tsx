@@ -8,6 +8,7 @@ import {
 import { ChartToggle } from "../brand/ViewToggle";
 import type { MetricsRes } from "../../hooks/useDashboard";
 import type { DateRange } from "../../lib/dateRange";
+import { isOn } from "../../lib/features";
 
 const tick = { fontSize: 13, fill: "var(--wv-text-muted)" };
 const tooltip = {
@@ -178,6 +179,6 @@ export const periodOf = (range: DateRange, metrics?: MetricsRes) => {
 
 export const DatesIgnored = () => (
   <p role="status" className="rounded-control border border-border-strong bg-card px-4 py-3 text-foreground-secondary">
-    <span className="font-semibold text-foreground">Candidates, tests and revenue are for all time.</span> The server does not filter them by date yet.
+    <span className="font-semibold text-foreground">{isOn("payments") ? "Candidates, tests and revenue are for all time." : "Candidates and tests are for all time."}</span> The server does not filter them by date yet.
   </p>
 );

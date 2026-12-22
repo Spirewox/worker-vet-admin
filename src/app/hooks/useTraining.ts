@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
 import type { RichNode } from "../components/brand/RichContent";
 import type { Department, Skill } from "../interface/settings.interface";
+import { isOn } from "../lib/features";
 
 export type ResourceType = "pdf" | "article" | "video" | "link";
 
@@ -58,7 +59,7 @@ const fetchTrainingCourses = async () => {
 export const useTrainingCourses = (enabled = true) => {
   return useQuery({
     queryKey: ["admin-training-courses"],
-    enabled,
+    enabled: enabled && isOn("training"),
     queryFn: fetchTrainingCourses,
     retry: false,
   });

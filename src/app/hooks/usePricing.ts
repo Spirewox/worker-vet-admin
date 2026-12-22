@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { isOn } from "../lib/features";
 
 export interface PricingConfig {
   training_price: number;
@@ -14,6 +15,7 @@ const fetchPricing = async () => {
 export const usePricing = () => {
   return useQuery({
     queryKey: ["pricing"],
+    enabled: isOn("payments"),
     queryFn: fetchPricing,
     retry: false,
   });

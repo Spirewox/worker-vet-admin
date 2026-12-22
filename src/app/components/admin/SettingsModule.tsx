@@ -11,6 +11,7 @@ import AuditModule from "./AuditModule";
 import { useDepartments, useSkills } from "../../hooks/useSettings";
 import { usePricing } from "../../hooks/usePricing";
 import { useAssessmentConfig } from "../../hooks/useAssessmentConfig";
+import { isOn } from "../../lib/features";
 import type { Department, Skill } from "../../interface/settings.interface";
 import { toast } from "react-toastify";
 import { axiosDelete, axiosPatch, axiosPost } from "../../lib/api";
@@ -183,15 +184,15 @@ const SettingsModule = () => {
 
     return (
         <div className="space-y-6">
-            <PageHead icon="company" label="Admin" title="Settings.">{canEdit ? "Departments, traits, admins and prices." : "Only owners can change departments, traits, test rules and prices."}</PageHead>
+            <PageHead icon="company" label="Admin" title="Settings.">{canEdit ? `Departments, traits, test rules${isOn("payments") ? ", admins and prices" : " and admins"}.` : `Only owners can change departments, traits${isOn("payments") ? ", test rules and prices" : " and test rules"}.`}</PageHead>
 
             <Tabs label="Settings" value={tab} onChange={setTab} tabs={[
                 { value: 'general', label: 'General', icon: 'settings' },
                 ...(canManageAdmins ? [{ value: 'admins' as const, label: 'Admins', icon: 'profile' }] : []),
-                { value: 'audit', label: 'Audit log', icon: 'tracking' },
+                ...(isOn('auditLog') ? [{ value: 'audit' as const, label: 'Audit log', icon: 'tracking' }] : []),
             ]} />
 
-            {tab === 'admins' && canManageAdmins ? <AdminsModule /> : tab === 'audit' ? <AuditModule /> : (
+            {tab === 'admins' && canManageAdmins ? <AdminsModule /> : tab === 'audit' && isOn('auditLog') ? <AuditModule /> : (
             <div className="space-y-8">
             <Card>
                 <CardHeader>
@@ -267,7 +268,7 @@ const SettingsModule = () => {
             <AssessmentSettingsCard canEdit={canEdit} />
 
             {canEdit && <>
-            <Card>
+            {isOn("payments") && <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-muted-foreground" /> Pricing.</CardTitle>
                     <CardDescription>Set the fees (in {CURRENCY_SYMBOL}) candidates pay for training and certificates.</CardDescription>
@@ -289,9 +290,9 @@ const SettingsModule = () => {
                         <Button type="submit" disabled={isSubmittingPricing}>{isSubmittingPricing ? "Saving..." : "Save prices"}</Button>
                     </form>
                 </CardContent>
-            </Card>
+            </Card>}
 
-            <Card>
+            {isOn("assessmentConfig") && <Card>
                 <CardHeader>
                     <CardTitle>Certificates.</CardTitle>
                     <CardDescription>How long a certificate stands after the test is passed.</CardDescription>
@@ -305,7 +306,7 @@ const SettingsModule = () => {
                         <Button type="submit" variant="outline" disabled={isSubmittingConfig}>{isSubmittingConfig ? "Saving" : "Save the days"}</Button>
                     </form>
                 </CardContent>
-            </Card>
+            </Card>}
             </>}
 
             <Card>

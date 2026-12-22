@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAttemptAnswers, useCandidateAttempts, useCandidateSkills, type AnswerReviewRow, type CandidateAttempt, type IntegrityFlag } from "../../hooks/useCandidates";
 import { useCandidateHistory } from "../../hooks/useCandidateRecord";
 import { formatDate, formatDateTime } from "../../lib/format";
+import { isOn } from "../../lib/features";
 import { duration, percent } from "../../lib/pipeline";
 import { ArrowLeft, FlatIcon, traitIcon } from "../brand/icons";
 import { LoadingBlock } from "../brand/Loader";
@@ -31,7 +32,7 @@ export const CandidateTests = ({ id, attempt }: { id: string; attempt?: string |
           : !attempts?.length ? <p className="text-foreground-secondary">No test yet.</p>
           : <ul className="divide-y divide-border border-y border-border">{attempts.map((t) => <Attempt key={t._id} attempt={t} onOpen={() => setOpen(t._id)} />)}</ul>}
       </section>
-      <section className="space-y-3"><H>Courses finished.</H>
+      {isOn("candidateRecord") && <section className="space-y-3"><H>Courses finished.</H>
         {!past?.courses?.length ? <p className="text-foreground-secondary">None on record.</p> : (
           <ul className="divide-y divide-border border-y border-border">
             {past.courses.map((p) => (
@@ -43,7 +44,7 @@ export const CandidateTests = ({ id, attempt }: { id: string; attempt?: string |
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 };

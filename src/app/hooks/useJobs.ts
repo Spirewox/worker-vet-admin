@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
 import type { IJob } from "../interface/job.interface";
 import type { PipelineStatus } from "./useCandidates";
+import { isOn } from "../lib/features";
 
 export interface JobRes{ 
   data : IJob[],
@@ -147,7 +148,7 @@ const fetchJobStats = async () => {
 export const useJobStats = (enabled: boolean) => {
   return useQuery({
     queryKey: ["job-stats"],
-    enabled,
+    enabled: enabled && isOn("jobStats"),
     queryFn: fetchJobStats,
     retry: false,
   });

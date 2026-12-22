@@ -10,12 +10,13 @@ import { LoadingTable } from "../brand/Loader";
 import { PageHead } from "../brand/PageHead";
 import { useAuth } from "../../context/AuthContext";
 import { useTrends } from "../../hooks/useAnalytics";
-import { useRecentAssessments } from "../../hooks/useCandidates";
+import { useDepartmentsPassRate, useRecentAssessments } from "../../hooks/useCandidates";
 import { useDashboardMetrics } from "../../hooks/useDashboard";
 import { useJobStats } from "../../hooks/useJobs";
 import { inRange, useDateRange } from "../../lib/dateRange";
+import { isOn } from "../../lib/features";
 import { formatDateTime } from "../../lib/format";
-import { DatesIgnored, TimePanel, periodOf, pointsText } from "./charts";
+import { BarsPanel, DatesIgnored, TimePanel, periodOf, pointsText } from "./charts";
 import { ComingUp, NeedsAttention } from "./DashboardHiring";
 
 const DashboardOverviewModule: React.FC = () => {
@@ -28,6 +29,10 @@ const DashboardOverviewModule: React.FC = () => {
   const { data: trends, isLoading: trendsLoading } = useTrends(isAdmin, range);
   const { data: recent, isLoading: recentLoading } = useRecentAssessments(isAdmin, range);
   const { data: jobStats } = useJobStats(isAdmin);
+  // Until the trends endpoint exists, the dashboard shows the pass rate by department, as it did before.
+  const trended = isOn("analytics");
+  const { data: passRates, isLoading: ratesLoading } = useDepartmentsPassRate(isAdmin && !trended, range);
+  const attention = isOn("interviews") || isOn("employees") || isOn("payments");
 
   const { dated, ignored, label } = periodOf(range, metric);
   const joined = !metric ? undefined : !dated ? `${metric.candidatesThisMonth.toLocaleString()} joined this month` : metric.before && `${metric.before.totalCandidates.toLocaleString()} in the period before`;
@@ -58,13 +63,20 @@ const DashboardOverviewModule: React.FC = () => {
         <StatCard title="Open jobs" value={metric?.activeJobsCount ?? 0} description={jobStats ? `${jobStats.total_applicants.toLocaleString()} applicants on record` : "Taking applications today"} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <NeedsAttention />
-        <ComingUp />
-      </div>
+      {(attention || isOn("interviews")) && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          {attention && <NeedsAttention />}
+          {isOn("interviews") && <ComingUp />}
+        </div>
+      )}
 
-      <TimePanel title="Tests taken." sub={label} measure="Tests" loading={trendsLoading}
-        data={(trends ?? []).map((t) => ({ label: t.month, value: t.assessments }))} />
+      {trended ? (
+        <TimePanel title="Tests taken." sub={label} measure="Tests" loading={trendsLoading}
+          data={(trends ?? []).map((t) => ({ label: t.month, value: t.assessments }))} />
+      ) : (
+        <BarsPanel title="Pass rate by department." sub={label} head="Department" measure="Pass rate" max={100} format={(v) => `${v}%`} loading={ratesLoading}
+          rows={(passRates ?? []).map((p) => ({ label: p.department_name, value: p.percentage ?? 0, note: `${p.total_passed.toLocaleString()} of ${p.total_people.toLocaleString()}` }))} />
+      )}
 
       <section className="space-y-4" aria-labelledby="recent-tests">
         <h2 id="recent-tests" className="font-display font-extrabold text-h3 tracking-display">Recent tests.</h2>

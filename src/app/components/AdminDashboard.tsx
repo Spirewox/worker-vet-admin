@@ -9,12 +9,13 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Logo, LogoMark } from './Logo';
 import { useAuth } from '../context/AuthContext';
 import { levelLabel, useAdminPermissions } from '../lib/adminLevel';
+import { isOn, type Feature } from '../lib/features';
 
 interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-const NAV: NavGroup[] = [
+const ALL_NAV: (Omit<NavGroup, 'items'> & { items: (NavGroup['items'][number] & { feature?: Feature })[] })[] = [
   {
     label: 'Overview',
     items: [
@@ -27,20 +28,24 @@ const NAV: NavGroup[] = [
     items: [
       { path: '/admin/users', label: 'Candidates', icon: 'team' },
       { path: '/admin/jobs', label: 'Jobs', icon: 'jobs' },
-      { path: '/admin/interviews', label: 'Interviews', icon: 'calendar' },
-      { path: '/admin/employees', label: 'Employees', icon: 'company' },
+      { path: '/admin/interviews', label: 'Interviews', icon: 'calendar', feature: 'interviews' },
+      { path: '/admin/employees', label: 'Employees', icon: 'company', feature: 'employees' },
       { path: '/admin/questions', label: 'Questions', icon: 'test' },
     ],
   },
   {
     label: 'Records',
     items: [
-      { path: '/admin/training', label: 'Training', icon: 'course' },
-      { path: '/admin/certificates', label: 'Certificates', icon: 'certificate' },
-      { path: '/admin/payments', label: 'Payments', icon: 'subscription' },
+      { path: '/admin/training', label: 'Training', icon: 'course', feature: 'training' },
+      { path: '/admin/certificates', label: 'Certificates', icon: 'certificate', feature: 'certificates' },
+      { path: '/admin/payments', label: 'Payments', icon: 'subscription', feature: 'payments' },
     ],
   },
 ];
+// Links to screens whose backend is not built yet are left out, and so is a group left empty.
+const NAV: NavGroup[] = ALL_NAV
+  .map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || isOn(i.feature)).map(({ feature: _feature, ...i }) => i) }))
+  .filter((g) => g.items.length);
 // Settings sits apart, at the foot of the column.
 const FOOT: NavGroup[] = [{ items: [{ path: '/admin/settings', label: 'Settings', icon: 'settings' }] }];
 
@@ -152,7 +157,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             <Outlet />
             <p className="mt-10 flex items-center justify-between gap-4 border-t border-border pt-3 text-label tracking-label uppercase font-semibold text-muted-foreground">
               <span>Workervet admin</span>
-              <span>Sample data</span>
+              {import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true' && <span>Sample data</span>}
             </p>
           </div>
         </main>

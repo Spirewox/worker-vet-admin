@@ -117,7 +117,7 @@ export const QuestionWriter = ({ question, department, departments, skills, onCl
     setSaving(true);
     try {
       if (question?._id) await axiosPatch(`questions/${question._id}`, { ...body, _id: question._id }, true);
-      else await axiosPost("question", body, true);
+      else await axiosPost("questions", body, true);
       toast.success(question ? "Changes saved." : "Question added to the bank.");
       onSaved();
       if (!another) return onClose();

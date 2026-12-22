@@ -17,6 +17,7 @@ import EmployeeRecord from './components/admin/EmployeeRecord';
 import SettingsModule from './components/admin/SettingsModule';
 import CertificatesModule from './components/admin/CertificatesModule';
 import PaymentsModule from './components/admin/PaymentsModule';
+import { isOn, type Feature } from './lib/features';
 
 // The course editor is large, so it is fetched when Training is opened.
 const TrainingModule = lazy(() => import('./components/admin/TrainingModule'));
@@ -36,6 +37,10 @@ const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) =>
 
   return children;
 };
+
+// A screen whose backend is not built yet: its address goes back to the dashboard.
+const Flagged = ({ feature, children }: { feature: Feature; children: React.ReactElement }) =>
+  isOn(feature) ? children : <Navigate to="/admin" replace />;
 
 function AppContent() {
   const { logout } = useAuth();
@@ -59,12 +64,12 @@ function AppContent() {
         <Route path="users" element={<UserManagementModule />} />
         <Route path="questions" element={<QuestionsModule />} />
         <Route path="jobs" element={<JobsModule />} />
-        <Route path="interviews" element={<InterviewsModule />} />
-        <Route path="employees" element={<EmployeesModule />} />
-        <Route path="employees/:id" element={<EmployeeRecord />} />
-        <Route path="training" element={<Suspense fallback={<Loader label="Opening training" />}><TrainingModule /></Suspense>} />
-        <Route path="certificates" element={<CertificatesModule />} />
-        <Route path="payments" element={<PaymentsModule />} />
+        <Route path="interviews" element={<Flagged feature="interviews"><InterviewsModule /></Flagged>} />
+        <Route path="employees" element={<Flagged feature="employees"><EmployeesModule /></Flagged>} />
+        <Route path="employees/:id" element={<Flagged feature="employees"><EmployeeRecord /></Flagged>} />
+        <Route path="training" element={<Flagged feature="training"><Suspense fallback={<Loader label="Opening training" />}><TrainingModule /></Suspense></Flagged>} />
+        <Route path="certificates" element={<Flagged feature="certificates"><CertificatesModule /></Flagged>} />
+        <Route path="payments" element={<Flagged feature="payments"><PaymentsModule /></Flagged>} />
         <Route path="settings" element={<SettingsModule />} />
       </Route>
 

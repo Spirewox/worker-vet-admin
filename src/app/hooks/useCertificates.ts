@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { axiosGet } from "../lib/api";
+import { isOn } from "../lib/features";
 
 export type CertificateType = "assessment" | "training";
 export type CertificateStatus = "issued" | "revoked";
@@ -26,7 +27,7 @@ const fetchCertificates = async () => {
 export const useCertificates = (enabled = true) => {
   return useQuery({
     queryKey: ["admin-certificates"],
-    enabled,
+    enabled: enabled && isOn("certificates"),
     queryFn: fetchCertificates,
     retry: false,
   });
