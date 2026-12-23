@@ -4,8 +4,12 @@ import { Icon } from "./icons";
 /** One thing a list is narrowed by. With `clear`, it can be taken off by itself. */
 export interface AppliedFilter { label: string; clear: () => void }
 
+/** On a phone the open panel hides the list, so there it always starts folded; elsewhere as it was left. */
 const remembered = (key: string) => {
-  try { return localStorage.getItem(key) === "open"; } catch { return false; }
+  try {
+    if (window.matchMedia?.("(max-width: 767px)").matches) return false;
+    return localStorage.getItem(key) === "open";
+  } catch { return false; }
 };
 
 /**

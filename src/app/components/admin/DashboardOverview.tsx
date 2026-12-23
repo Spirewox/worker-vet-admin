@@ -18,6 +18,7 @@ import { isOn } from "../../lib/features";
 import { formatDateTime } from "../../lib/format";
 import { BarsPanel, DatesIgnored, TimePanel, periodOf, pointsText } from "./charts";
 import { ComingUp, NeedsAttention } from "./DashboardHiring";
+import { formatPercent } from "../../lib/percent";
 
 const DashboardOverviewModule: React.FC = () => {
   const { user } = useAuth();
@@ -59,7 +60,7 @@ const DashboardOverviewModule: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
         <StatCard title={dated ? "New candidates" : "Total candidates"} value={(metric?.totalCandidates ?? 0).toLocaleString()} description="Registered" trend={joined} plate />
         <StatCard title="Tests taken" value={(metric?.assessmentsCompleted ?? 0).toLocaleString()} description={label} />
-        <StatCard title="Pass rate" value={`${metric?.passRate ?? 0}%`} description="Across all departments" trend={pointsText(dated ? metric?.before && metric.passRate - metric.before.passRate : metric?.passRateChange, dated)} />
+        <StatCard title="Pass rate" value={formatPercent(metric?.passRate ?? 0)} description="Across all departments" trend={pointsText(dated ? metric?.before && metric.passRate - metric.before.passRate : metric?.passRateChange, dated)} />
         <StatCard title="Open jobs" value={metric?.activeJobsCount ?? 0} description={jobStats ? `${jobStats.total_applicants.toLocaleString()} applicants on record` : "Taking applications today"} />
       </div>
 
@@ -74,7 +75,7 @@ const DashboardOverviewModule: React.FC = () => {
         <TimePanel title="Tests taken." sub={label} measure="Tests" loading={trendsLoading}
           data={(trends ?? []).map((t) => ({ label: t.month, value: t.assessments }))} />
       ) : (
-        <BarsPanel title="Pass rate by department." sub={label} head="Department" measure="Pass rate" max={100} format={(v) => `${v}%`} loading={ratesLoading}
+        <BarsPanel title="Pass rate by department." sub={label} head="Department" measure="Pass rate" max={100} format={(v) => formatPercent(v)} loading={ratesLoading}
           rows={(passRates ?? []).map((p) => ({ label: p.department_name, value: p.percentage ?? 0, note: `${p.total_passed.toLocaleString()} of ${p.total_people.toLocaleString()}` }))} />
       )}
 
@@ -97,7 +98,7 @@ const DashboardOverviewModule: React.FC = () => {
               { key: "department", head: "Department", cell: (r) => (
                 <span className="flex items-center gap-3"><FlatIcon name={departmentIcon(r.job_department)} className="w-10 h-10" /> {r.job_department}</span>
               ) },
-              { key: "score", head: "Score", num: true, cell: (r) => `${r.percentage}%` },
+              { key: "score", head: "Score", num: true, cell: (r) => formatPercent(r.percentage) },
               { key: "result", head: "Result", cell: (r) => <Badge variant={r.result === "pass" ? "success" : "destructive"}>{r.result === "pass" ? "Passed" : "Not passed"}</Badge> },
               { key: "when", head: "Submitted", cell: (r) => <span className="text-muted-foreground whitespace-nowrap">{formatDateTime(r.submitted_at)}</span> },
             ]}

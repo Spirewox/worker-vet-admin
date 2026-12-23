@@ -14,6 +14,11 @@ export interface CandidateProfile {
   education: StudyEntry[];
   cv?: { filename: string; url: string } | null;
   updated_at?: string;
+  /** Sign-up facts (spec 4), sent with the profile so a record opened from anywhere can show them. */
+  years_experience?: number | null;
+  highest_education?: string | null;
+  availability?: string | null;
+  expected_salary?: number | null;
 }
 
 export const emptyProfile = (): CandidateProfile => ({

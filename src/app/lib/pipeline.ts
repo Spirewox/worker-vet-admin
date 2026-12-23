@@ -16,7 +16,8 @@ export const MOVES: Record<PipelineStatus, PipelineStatus[]> = {
   rejected: ["applied", "shortlisted"],
 };
 
-export const percent = (value?: number | null) => (value == null ? "—" : `${Math.round(value * 10) / 10}%`);
+/** A score as a percentage (lib/percent.ts): one decimal at most, "—" when unknown. */
+export { formatPercent as percent } from "./percent.ts";
 
 export const duration = (seconds?: number | null) => {
   if (seconds == null) return "—";

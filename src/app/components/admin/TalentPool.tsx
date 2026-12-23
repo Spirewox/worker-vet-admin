@@ -26,6 +26,7 @@ import { useAdminPermissions } from "../../lib/adminLevel";
 import { InviteForm } from "./hiring/InviteForm";
 import { formatDate } from "../../lib/format";
 import { downloadCsv } from "../../lib/export";
+import { formatPercent, roundPercent } from "../../lib/percent";
 
 const deptId = (d?: string | Department) => (typeof d === "string" ? d : d?._id);
 const deptName = (d?: string | Department) => (typeof d === "string" ? d : d?.department_name);
@@ -95,7 +96,7 @@ const TalentPool = () => {
       talents.map((t) => ({
         name: t.full_name, email: t.email, phone: t.phone ?? "",
         certified_in: t.certified_departments.map((d) => d.department_name).join("; "),
-        avg_score: t.avg_score, pass_rate: t.pass_rate, assessments: t.assessments_taken,
+        avg_score: roundPercent(t.avg_score), pass_rate: roundPercent(t.pass_rate), assessments: t.assessments_taken,
         last_active: formatDate(t.last_active),
       }))
     );
@@ -109,10 +110,10 @@ const TalentPool = () => {
       columns={[
         { key: "who", head: "Candidate", cell: (t) => <Person t={t} /> },
         { key: "certified", head: "Certified in", cell: (t) => (
-          <ul className="space-y-1">{t.certified_departments.map((d) => <li key={d.department_name}>{d.department_name}, {d.score}%</li>)}</ul>
+          <ul className="space-y-1">{t.certified_departments.map((d) => <li key={d.department_name}>{d.department_name}, {formatPercent(d.score)}</li>)}</ul>
         ) },
-        { key: "score", head: "Average score", num: true, cell: (t) => <span className="font-semibold">{t.avg_score}%</span> },
-        { key: "pass", head: "Pass rate", num: true, cell: (t) => `${t.pass_rate}%` },
+        { key: "score", head: "Average score", num: true, cell: (t) => <span className="font-semibold">{formatPercent(t.avg_score)}</span> },
+        { key: "pass", head: "Pass rate", num: true, cell: (t) => formatPercent(t.pass_rate) },
         { key: "active", head: "Last test", cell: (t) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(t.last_active)}</span> },
         { key: "actions", head: "Actions", actions: true, cell: (t) => (
           <>
@@ -139,7 +140,7 @@ const TalentPool = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
         <StatCard title="In the pool" value={stats?.total ?? 0} description="Passed at least one test" plate />
         <StatCard title="Certificates" value={stats?.certified ?? 0} description="Earned by the pool" />
-        <StatCard title="Average score" value={`${stats?.avg_score ?? 0}%`} description="Across the pool" />
+        <StatCard title="Average score" value={formatPercent(stats?.avg_score ?? 0)} description="Across the pool" />
         <StatCard title="Top department" value={stats?.top_department ?? "—"} description="Most certified" />
       </div>
 
@@ -211,8 +212,8 @@ const TalentPool = () => {
               { key: "rank", head: "Rank", cell: (t) => <span className="font-display font-extrabold text-h4 tabular-nums">{t.rank}</span> },
               { key: "who", head: "Candidate", cell: (t) => <Person t={t} /> },
               { key: "certified", head: "Certified in", cell: (t) => t.certified_departments.map((d) => d.department_name).join(", ") || "—" },
-              { key: "pass", head: "Pass rate", num: true, cell: (t) => `${t.pass_rate}%` },
-              { key: "score", head: "Average score", num: true, cell: (t) => <span className="font-semibold">{t.avg_score}%</span> },
+              { key: "pass", head: "Pass rate", num: true, cell: (t) => formatPercent(t.pass_rate) },
+              { key: "score", head: "Average score", num: true, cell: (t) => <span className="font-semibold">{formatPercent(t.avg_score)}</span> },
               { key: "actions", head: "Actions", actions: true, cell: (t) => <Button size="sm" variant="outline" onClick={() => open(t)}>View record</Button> },
             ]}
             foot={<span>The top {talents.length}, by average score</span>}
@@ -298,7 +299,7 @@ const TalentCard = ({ talent: t, matchDept, onView, onCv, onStar, onInvite }: {
     </div>
 
     <dl className="grid grid-cols-3 gap-3 mt-5 border-y border-border py-4">
-      {([["Average", `${t.avg_score}%`], ["Pass rate", `${t.pass_rate}%`], ["Tests", t.assessments_taken]] as const).map(([k, v]) => (
+      {([["Average", formatPercent(t.avg_score)], ["Pass rate", formatPercent(t.pass_rate)], ["Tests", t.assessments_taken]] as const).map(([k, v]) => (
         <div key={k}>
           <dt className="text-sm text-muted-foreground">{k}</dt>
           <dd className="font-display font-extrabold text-h4 tracking-display tabular-nums mt-1">{v}</dd>
@@ -314,14 +315,14 @@ const TalentCard = ({ talent: t, matchDept, onView, onCv, onStar, onInvite }: {
             {d.department_name}
             {matchDept && d.department_id === matchDept && <span className="block text-sm text-muted-foreground">Covers this job</span>}
           </span>
-          <Badge variant="success" className="gap-1"><Award className="w-3 h-3" /> {d.score}%</Badge>
+          <Badge variant="success" className="gap-1"><Award className="w-3 h-3" /> {formatPercent(d.score)}</Badge>
         </li>
       ))}
     </ul>
 
     {!!t.top_skills?.length && (
       <p className="text-sm text-muted-foreground mt-4">
-        Strongest in {t.top_skills.slice(0, 3).map((k) => `${k.skill_name.toLowerCase()} ${k.percentage}%`).join(", ")}.
+        Strongest in {t.top_skills.slice(0, 3).map((k) => `${k.skill_name.toLowerCase()} ${formatPercent(k.percentage)}`).join(", ")}.
       </p>
     )}
 

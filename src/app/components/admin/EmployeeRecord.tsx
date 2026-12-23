@@ -14,6 +14,7 @@ import { CandidateRecord } from "./CandidateRecord";
 import { CorrectionForm, LeavingForm, PromotionForm, ReviewForm } from "./EmployeeForms";
 import { Rating, WorkStanding } from "./EmployeesModule";
 import { RatingList } from "./Form";
+import { formatPercent } from "../../lib/percent";
 
 type Adding = "review" | "promotion" | "leaving" | { correct: Entry };
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="font-display font-extrabold text-h4 tracking-display">{children}</h2>;
@@ -107,7 +108,7 @@ const Character = ({ of: e }: { of: Employee }) => {
                 return (
                   <tr key={trait}>
                     <td><span className="flex items-center gap-2 font-semibold"><FlatIcon name={traitIcon(trait)} className="w-6 h-6" /> {trait}</span></td>
-                    <td className="wv-num">{score == null ? "—" : `${Math.round(score)}%`}</td>
+                    <td className="wv-num">{formatPercent(score, 0)}</td>
                     <td>{!r ? <span className="text-muted-foreground">Not rated</span> : <><span className="font-semibold tabular-nums">{r.rating} of 5</span><span className="block text-sm text-muted-foreground">{RATING[r.rating - 1]}{r.before != null && r.before !== r.rating && <span className="whitespace-nowrap">, was {r.before}</span>}</span></>}</td>
                   </tr>
                 );

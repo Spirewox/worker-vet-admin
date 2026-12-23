@@ -12,7 +12,7 @@ export const FEATURES = {
   interviews: "interviews/*: the Interviews page, interview buttons and dashboard/analytics interview widgets",
   employees: "employees/*: the Employees page, employment records, hire and dismissal",
   training: "training/*: the Training page and course editor",
-  imageUpload: "uploads/image: images in course lessons",
+  imageUpload: "uploads/image: images in course lessons (the editor itself waits for training)",
   certificates: "certificates/*: the Certificates page",
   payments: "payments/*, settings/pricing: the Payments page, revenue analytics, pricing settings",
   auditLog: "audit-logs: the audit log in Settings",
@@ -24,7 +24,7 @@ export const FEATURES = {
   candidatePhoneEdit: "PATCH users/candidates/:id: HR adding or changing a candidate's phone",
   candidateRecord: "users/candidates/:id/profile, users/candidates/:id/history: professional profile and courses in a record",
   assessmentConfig: "settings/assessment-config: the global assessment config in Settings",
-  jobFields: "employer_name and icon on jobs (POST/PATCH jobs keeps neither yet): the Employer and Icon fields and the Employer filter",
+  jobFields: "employer_name and icon on jobs: the Employer and Icon fields and the Employer filter",
 } as const;
 
 export type Feature = keyof typeof FEATURES;
@@ -32,10 +32,15 @@ export type Feature = keyof typeof FEATURES;
 const isFeature = (name: string): name is Feature => Object.prototype.hasOwnProperty.call(FEATURES, name);
 
 /**
- * Flags whose backend has shipped (worker-vet-be, spec 7 S2): on in every build, so no deployment needs
- * VITE_FEATURES for them. Their flag and checks can be deleted later.
+ * Flags whose backend has shipped (worker-vet-be, spec 7 S2 and S3): on in every build, so no deployment
+ * needs VITE_FEATURES for them. Their flag and checks can be deleted later.
  */
-export const SHIPPED: readonly Feature[] = ["interviews", "employees", "candidatePhoneEdit", "auditLog"];
+export const SHIPPED: readonly Feature[] = [
+  // S2
+  "interviews", "employees", "candidatePhoneEdit", "auditLog",
+  // S3
+  "candidateRecord", "jobStats", "analytics", "talentPool", "assessmentConfig", "imageUpload", "jobFields",
+];
 
 /** The flags a VITE_FEATURES value turns on, plus the shipped ones. Unknown names are ignored. */
 export const parseFeatures = (raw: string | undefined, mocks = false): ReadonlySet<Feature> => {

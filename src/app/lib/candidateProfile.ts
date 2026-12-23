@@ -36,3 +36,28 @@ export const formatNaira = (amount?: number | null) =>
 
 /** Only http(s) links, so a stored value can never become a javascript: URL. */
 export const safeLinkedIn = (url?: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
+
+/** The sign-up facts as the profile endpoint sends them (`linkedin` there, `linkedin_url` on a row). */
+export interface ProfileResponseFacts {
+  location?: string | null;
+  years_experience?: number | null;
+  highest_education?: string | null;
+  availability?: string | null;
+  expected_salary?: number | null;
+  linkedin?: string | null;
+}
+
+const filled = <T,>(...xs: (T | null | undefined)[]) => xs.find((x) => x !== null && x !== undefined && x !== "") ?? null;
+
+/**
+ * The sign-up facts for a record: whichever of the row the record was opened from and the profile
+ * response has each one. A row from the talent pool or an interview carries none, so the profile fills them.
+ */
+export const mergeFacts = (row: CandidateProfileFacts, profile?: ProfileResponseFacts | null): CandidateProfileFacts => ({
+  location: filled(row.location, profile?.location),
+  years_experience: filled(row.years_experience, profile?.years_experience),
+  highest_education: filled(row.highest_education, profile?.highest_education),
+  availability: filled(row.availability, profile?.availability),
+  expected_salary: filled(row.expected_salary, profile?.expected_salary),
+  linkedin_url: filled(row.linkedin_url, profile?.linkedin),
+});

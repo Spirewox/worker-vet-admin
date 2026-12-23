@@ -14,10 +14,11 @@ import { isOn } from "../../lib/features";
 import { formatNaira } from "../../lib/format";
 import { BarsPanel, DatesIgnored, TimePanel, changeText, periodOf } from "./charts";
 import { HiringAnalytics } from "./HiringAnalytics";
+import { formatPercent } from "../../lib/percent";
 
 const shortNaira = (v: number) =>
   v >= 1_000_000 ? `₦${+(v / 1_000_000).toFixed(1)}m` : v >= 1_000 ? `₦${+(v / 1_000).toFixed(1)}k` : `₦${v}`;
-const percent = (v: number) => `${v}%`;
+const percent = (v: number) => formatPercent(v);
 
 const AnalyticsModule: React.FC = () => {
   const { user } = useAuth();
@@ -36,7 +37,8 @@ const AnalyticsModule: React.FC = () => {
   const exportTrends = () =>
     downloadCsv(
       `analytics-${dated ? `${range.from}-to-${range.to}` : "all-time"}`,
-      points.map((t) => ({ period: t.month, tests: t.assessments, passed: t.passed, pass_rate: t.pass_rate, revenue: t.revenue }))
+      // Revenue is only counted once payments exist.
+      points.map((t) => ({ period: t.month, tests: t.assessments, passed: t.passed, pass_rate: t.pass_rate, ...(isOn("payments") ? { revenue: t.revenue } : {}) }))
     );
 
   return (
@@ -45,7 +47,7 @@ const AnalyticsModule: React.FC = () => {
         icon="results"
         label="Overview"
         title="Analytics."
-        action={isOn("analytics") && <Button variant="outline" onClick={exportTrends} disabled={!points.length}><Download className="w-4 h-4" /> Export tests and revenue</Button>}
+        action={isOn("analytics") && <Button variant="outline" onClick={exportTrends} disabled={!points.length}><Download className="w-4 h-4" /> {isOn("payments") ? "Export tests and revenue" : "Export tests"}</Button>}
       >
         {isOn("interviews") || isOn("employees") ? "How candidates test, who gets hired, and how they behave at work." : "How candidates test, by department and by trait."}
       </PageHead>

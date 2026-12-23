@@ -5,6 +5,7 @@ import { LoadingTable } from "../brand/Loader";
 import type { Question } from "../../interface/question.interface";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { formatPercent } from "../../lib/percent";
 
 /** How many people get each question right, hardest first. Read only when it is opened. */
 export const QuestionStatsPanel = ({ departmentId, questions = [] }: { departmentId: string; questions?: Question[] }) => {
@@ -37,7 +38,7 @@ export const QuestionStatsPanel = ({ departmentId, questions = [] }: { departmen
             } },
             { key: "trait", head: "Trait", cell: (q) => q.skill_name ?? "—" },
             { key: "seen", head: "Seen by", num: true, cell: (q) => q.served },
-            { key: "right", head: "Got it right", num: true, cell: (q) => (q.percent_correct == null ? "—" : `${q.percent_correct}%`) },
+            { key: "right", head: "Got it right", num: true, cell: (q) => formatPercent(q.percent_correct) },
             { key: "time", head: "Average seconds", num: true, cell: (q) => (q.average_time_seconds == null ? "—" : Math.round(q.average_time_seconds)) },
           ]} />
         ))}

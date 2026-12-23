@@ -9,6 +9,7 @@ import { Textarea } from "../ui/textarea";
 import type { TraitRating } from "../../interface/hiring.interface";
 import { RATING } from "../../lib/hiring";
 import type { DraftRatings } from "./ratings";
+import { formatPercent } from "../../lib/percent";
 
 /** A label, its control, and what is wrong or what to know. */
 export const Field = ({ label, id, hint, problem, children }: { label: string; id: string; hint?: string; problem?: string; children: React.ReactNode }) => (
@@ -104,7 +105,7 @@ export const RatingFields = ({ traits, draft, onChange, problems, scores }: {
               <FlatIcon name={traitIcon(trait)} className="w-10 h-10" />
               <div className="min-w-0 flex-1 basis-32">
                 <p className="font-semibold">{trait}</p>
-                <p className="text-sm text-muted-foreground">{r ? RATING[r.rating - 1] : score != null ? `${score}% in the test` : "Not rated"}</p>
+                <p className="text-sm text-muted-foreground">{r ? RATING[r.rating - 1] : score != null ? `${formatPercent(score, 0)} in the test` : "Not rated"}</p>
               </div>
               <div role="group" aria-label={`Rating for ${trait}`} className="flex gap-1.5">
                 {RATING.map((word, i) => (

@@ -10,7 +10,7 @@ import { useCandidateAnalysis, useCandidateProfile } from "../../hooks/useCandid
 import type { AnalysisPoint, AnalysisSource, CandidateAnalysis } from "../../interface/ai.interface";
 import { formatDateTime } from "../../lib/format";
 import { useAdminPermissions } from "../../lib/adminLevel";
-import { AVAILABILITY_LABEL, EDUCATION_LABEL, formatExperience, formatNaira, safeLinkedIn, type CandidateProfileFacts } from "../../lib/candidateProfile";
+import { AVAILABILITY_LABEL, EDUCATION_LABEL, formatExperience, formatNaira, mergeFacts, safeLinkedIn, type CandidateProfileFacts } from "../../lib/candidateProfile";
 import { MOVES } from "../../lib/pipeline";
 import { useEmployees, useInterviews } from "../../hooks/useHiring";
 import { stageOf } from "../../lib/hiring";
@@ -242,20 +242,23 @@ const Profile = ({ id, facts }: { id: string; facts: CandidateProfileFacts }) =>
     return <div className="space-y-6"><Facts of={facts} />{!safeLinkedIn(facts.linkedin_url) ? null : <a href={safeLinkedIn(facts.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">LinkedIn</a>}{![facts.location, facts.years_experience, facts.highest_education, facts.availability, facts.expected_salary, facts.linkedin_url].some((v) => v != null && v !== "") && <p className="text-foreground-secondary">No profile details on record.</p>}</div>;
   }
   if (isLoading) return <LoadingBlock className="h-72 rounded-card" label="Loading the profile" />;
-  const linkedin = p?.linkedin || safeLinkedIn(facts.linkedin_url);
+  // The sign-up facts always show, from the row it was opened from or the profile, whichever has each.
+  const known = mergeFacts(facts, p);
+  const linkedin = p?.linkedin || safeLinkedIn(known.linkedin_url);
   const links = [linkedin ? { label: "LinkedIn", url: linkedin } : null, ...(p?.links ?? [])]
     .flatMap((l) => { const href = safeUrl(l?.url); return l && href ? [{ label: l.label || href, href }] : []; });
-  if (!p || !(p.headline || p.about || p.experience.length || p.education.length || links.length)) {
-    return <div className="space-y-6"><Facts of={facts} /><div className="space-y-2"><H>No profile yet.</H><p className="text-foreground-secondary">The candidate has not filled in their professional profile.</p></div></div>;
+  const linkList = !!links.length && <ul className="flex flex-wrap gap-x-5 gap-y-2">{links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">{l.label}</a></li>)}</ul>;
+  if (!p || !(p.headline || p.about || p.experience.length || p.education.length)) {
+    // "No profile yet" is about the professional profile only; what they gave at sign-up is above it.
+    return <div className="space-y-6"><Facts of={known} />{linkList}<div className="space-y-2"><H>No profile yet.</H><p className="text-foreground-secondary">The candidate has not written about their work yet.</p></div></div>;
   }
   return (
     <div className="space-y-8">
-      <Facts of={facts} />
+      <Facts of={known} />
       <div className="space-y-3">
         {p.headline && <H>{p.headline}</H>}
         {p.about && <p className="text-foreground-secondary leading-relaxed whitespace-pre-line">{p.about}</p>}
-        {p.location && !facts.location && <p className="text-sm text-muted-foreground">{p.location}</p>}
-        {!!links.length && <ul className="flex flex-wrap gap-x-5 gap-y-2">{links.map((l) => <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline underline-offset-4">{l.label}</a></li>)}</ul>}
+        {linkList}
       </div>
       {!!p.experience.length && (
         <section className="space-y-3"><H>Work.</H>

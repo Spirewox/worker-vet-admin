@@ -16,6 +16,7 @@ import { useCertificates } from "../../hooks/useCertificates";
 import type { AdminCertificate } from "../../hooks/useCertificates";
 import { formatDate } from "../../lib/format";
 import { downloadCsv } from "../../lib/export";
+import { formatPercent } from "../../lib/percent";
 
 const CertificatesModule = () => {
   const [view, setView] = useViewMode("certificates", "table");
@@ -50,7 +51,7 @@ const CertificatesModule = () => {
         email: c.candidate.email,
         type: c.type,
         title: c.title,
-        traits: (c.traits ?? []).map((t) => `${t.skill_name} ${t.percentage}%`).join("; "),
+        traits: (c.traits ?? []).map((t) => `${t.skill_name} ${formatPercent(t.percentage)}`).join("; "),
         score: c.score ?? "",
         status: c.status,
         issued_at: formatDate(c.issued_at),
@@ -91,7 +92,7 @@ const CertificatesModule = () => {
               ) },
               { key: "title", head: "Certificate", cell: (c) => <>{c.title}<span className="block text-sm text-muted-foreground">{TYPE[c.type]}</span></> },
               { key: "traits", head: "Traits bundled", cell: (c) => <Traits c={c} /> },
-              { key: "score", head: "Score", num: true, cell: (c) => (c.score != null ? `${c.score}%` : "—") },
+              { key: "score", head: "Score", num: true, cell: (c) => formatPercent(c.score) },
               { key: "standing", head: "Standing", cell: (c) => <CertStanding c={c} /> },
               { key: "issued", head: "Issued", cell: (c) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(c.issued_at)}</span> },
               { key: "actions", head: "Actions", actions: true, cell: (c) => c.status !== "revoked" && <RevokeButton onClick={() => revoke(c)} /> },
@@ -110,7 +111,7 @@ const CertificatesModule = () => {
                   </div>
                   <CertStanding c={c} />
                 </div>
-                <p className="font-display font-extrabold text-h3 tracking-display tabular-nums mt-5">{c.score != null ? `${c.score}%` : "—"}</p>
+                <p className="font-display font-extrabold text-h3 tracking-display tabular-nums mt-5">{formatPercent(c.score)}</p>
                 <div className="mt-4"><Traits c={c} /></div>
                 <p className="text-sm text-muted-foreground mt-4">{c.certificate_id}, issued {formatDate(c.issued_at)}</p>
                 {c.status !== "revoked" && <div className="mt-auto pt-5"><RevokeButton onClick={() => revoke(c)} className="w-full" /></div>}
@@ -134,7 +135,7 @@ const Traits = ({ c }: { c: AdminCertificate }) => !c.traits?.length ? <span cla
   <ul className="flex flex-wrap gap-x-4 gap-y-2">
     {c.traits.map((t) => (
       <li key={t.skill_name} className="flex items-center gap-1.5 text-sm whitespace-nowrap">
-        <FlatIcon name={traitIcon(t.skill_name)} className="w-5 h-5" /> {t.skill_name} <span className="text-muted-foreground tabular-nums">{t.percentage}%</span>
+        <FlatIcon name={traitIcon(t.skill_name)} className="w-5 h-5" /> {t.skill_name} <span className="text-muted-foreground tabular-nums">{formatPercent(t.percentage)}</span>
       </li>
     ))}
   </ul>

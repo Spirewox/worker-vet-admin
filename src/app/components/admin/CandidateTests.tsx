@@ -10,6 +10,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { H } from "./RecordParts";
+import { formatPercent } from "../../lib/percent";
 
 /** The tests a candidate took: how they did on each trait, each attempt, and the answers behind it. */
 export const CandidateTests = ({ id, attempt }: { id: string; attempt?: string | null }) => {
@@ -39,7 +40,7 @@ export const CandidateTests = ({ id, attempt }: { id: string; attempt?: string |
               <li key={p._id} className="py-3 flex items-center gap-3">
                 <FlatIcon name={traitIcon(p.trait)} className="w-10 h-10" />
                 <div className="flex-1"><p className="font-semibold">{p.title}</p><p className="text-sm text-muted-foreground">{p.trait}, {formatDate(p.completed_at)}</p></div>
-                <span className="font-semibold tabular-nums">{p.score}%</span>
+                <span className="font-semibold tabular-nums">{formatPercent(p.score)}</span>
               </li>
             ))}
           </ul>
@@ -57,7 +58,7 @@ const Figures = ({ of }: { of: [string, string | number][] }) => (
 
 const Meter = ({ label, value }: { label: string; value?: number }) => (
   <div>
-    <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-foreground-secondary">{value == null ? "Not tested" : `${Math.round(value)}%`}</span></div>
+    <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{label}</span><span className="tabular-nums text-foreground-secondary">{value == null ? "Not tested" : formatPercent(value, 0)}</span></div>
     <div className="h-2 mt-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${value ?? 0}%` }} /></div>
   </div>
 );
@@ -93,7 +94,7 @@ const Answers = ({ attempt, onBack }: { attempt: string; onBack: () => void }) =
         <Badge variant={t.result === "pass" ? "success" : "destructive"}>{t.result === "pass" ? "Passed" : "Not passed"}</Badge>
       </div>
       <Figures of={[["Score", percent(t.percentage)], ["Right", `${totals.correct} of ${totals.questions}`], ["Answered", totals.answered], ["Time taken", duration(t.time_taken_seconds)]]} />
-      {!!t.pass_mark && <p className="text-sm text-muted-foreground">The pass mark was {t.pass_mark}% when this was sent in.</p>}
+      {!!t.pass_mark && <p className="text-sm text-muted-foreground">The pass mark was {formatPercent(t.pass_mark)} when this was sent in.</p>}
       <Conduct of={t.integrity} />
       <label className="flex items-center gap-3 min-h-11 cursor-pointer"><Checkbox checked={wrongOnly} onCheckedChange={(v) => setWrongOnly(v === true)} /><span>Show only the wrong answers</span></label>
       {!shown.length ? <p className="text-foreground-secondary">No wrong answers.</p>
