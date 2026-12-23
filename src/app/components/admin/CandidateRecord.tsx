@@ -139,6 +139,8 @@ const readFrom = ({ read }: CandidateAnalysis) => {
 
 const Analysis = ({ id, job, hasCv }: { id: string; job?: RecordOf["job"]; hasCv: boolean }) => {
   const { saved, write } = useCandidateAnalysis(id, job?._id);
+  // Spec 7 S5: running the AI needs a recruiter or owner (the server checks too); viewers read what is saved.
+  const { canManageHiring: canRun } = useAdminPermissions();
   const a = saved.data;
   if (saved.isLoading) return <LoadingBlock className="h-72 rounded-card" label="Looking for an analysis" />;
   if (write.isPending) return <Loader label="Reading the record" hint="This can take a minute. You can go on reading the CV." />;
@@ -150,10 +152,10 @@ const Analysis = ({ id, job, hasCv }: { id: string; job?: RecordOf["job"]; hasCv
         <p className="text-foreground-secondary">
           The AI reads {hasCv ? "the CV, " : ""}the test results, past applications and courses, then says what they show and what to ask{job ? `, against the ${job.job_title} job` : ""}. It does not say who to hire.
         </p>
-        <p className="text-sm text-muted-foreground">This sends the record{hasCv ? " and the CV" : ""} to the AI service.</p>
+        {canRun && <p className="text-sm text-muted-foreground">This sends the test results, applications, courses and professional profile{hasCv ? " and the CV" : ""} to the AI service. Name, contact details, personal details and employment records are never sent.</p>}
         {saved.error && <p role="alert" className="text-destructive">The saved analysis did not load. {saved.error.message}</p>}
         {failed}
-        <Button variant="outline" onClick={() => write.mutate()}>Analyse this candidate</Button>
+        {canRun ? <Button variant="outline" onClick={() => write.mutate()}>Analyse this candidate</Button> : <p className="text-sm text-muted-foreground">A recruiter or an owner can ask for one.</p>}
       </div>
     );
   }
@@ -200,10 +202,12 @@ const Analysis = ({ id, job, hasCv }: { id: string; job?: RecordOf["job"]; hasCv
           </ul>
         </section>
       )}
-      <div className="border-t border-border pt-5 space-y-3">
-        {failed}
-        <Button variant="outline" onClick={() => write.mutate()}><RotateCcw className="w-4 h-4" /> Write it again</Button>
-      </div>
+      {canRun && (
+        <div className="border-t border-border pt-5 space-y-3">
+          {failed}
+          <Button variant="outline" onClick={() => write.mutate()}><RotateCcw className="w-4 h-4" /> Write it again</Button>
+        </div>
+      )}
     </div>
   );
 };

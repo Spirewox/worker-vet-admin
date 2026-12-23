@@ -44,3 +44,39 @@ export interface CourseDraft {
   quiz: { question: string; options: string[]; answer_index: number }[];
   sample?: boolean;
 }
+
+/** A lesson in the course editor's rich-content JSON, built on the server from a module's blocks. */
+export interface DraftLesson { type: "doc"; content?: unknown[] }
+/** What `POST ai/course-draft` returns: each module also carries its lesson in the editor format. */
+export type ServerCourseDraft = Omit<CourseDraft, "modules"> & { modules: (CourseDraft["modules"][number] & { content?: DraftLesson })[] };
+
+/** An AI-written question waiting for an owner (`ai/question-drafts`). Never shown to candidates. */
+export interface QuestionDraft {
+  _id: string;
+  department: string;
+  skill_category: string;
+  scenario: string;
+  question_text: string;
+  options: string[];
+  correct_option_index: number;
+  time_seconds: number;
+  /** The AI's reason for the right answer, for the reviewer. */
+  why: string;
+  /** The closest question already in the bank, when fairly similar. */
+  closest: { id?: string; similarity: number } | null;
+  status: "draft" | "approved" | "discarded";
+  created_at: string;
+}
+export interface QuestionDraftsWritten { data: QuestionDraft[]; duplicates_skipped: number; asked: number }
+
+export type AiProviderName = "gemini" | "openai" | "anthropic";
+/** `GET settings/ai` (owner). It never holds a key. */
+export interface AiSettings {
+  active: AiProviderName;
+  active_configured: boolean;
+  env_provider: AiProviderName;
+  fallback: AiProviderName | null;
+  fallback_configured: boolean;
+  providers: { name: AiProviderName; configured: boolean; model: string; active: boolean }[];
+  usage_30_days: { feature: string; provider: string; calls: number; failures: number; input_tokens: number; output_tokens: number; avg_latency_ms: number }[];
+}

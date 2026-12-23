@@ -24,6 +24,9 @@ import { axiosDelete, axiosPost } from '../../lib/api';
 import { toast } from 'react-toastify';
 import { useAdminPermissions } from '../../lib/adminLevel';
 import { QuestionStatsPanel } from './QuestionStatsPanel';
+import { AiQuestionDrafts } from './AiQuestionDrafts';
+import { isOn } from '../../lib/features';
+import { Assist } from '../brand/icons';
 import ExcelJS from "exceljs";
 
 
@@ -38,6 +41,8 @@ const QuestionsModule = () => {
   const [listView, setListView] = useViewMode("questions");
   // The question being written: "new", or the one being edited.
   const [writing, setWriting] = useState<Question | "new" | null>(null);
+  // Spec 7 S5: the AI question-draft panel for the open department.
+  const [drafting, setDrafting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -578,7 +583,7 @@ const QuestionsModule = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
-          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsImporting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="sm" onClick={() => { setSelectedDept(null); setIsImporting(false); setDrafting(false); }} className="-ml-2 text-muted-foreground hover:text-foreground">
              <ArrowLeft className="w-4 h-4 mr-1" /> Back to departments
            </Button>
            <h1 className="font-display font-extrabold text-h2 tracking-display leading-display text-foreground">{selectedDept.department_name} questions.</h1>
@@ -590,8 +595,17 @@ const QuestionsModule = () => {
              {isImporting ? 'Close' : 'Import'}
           </Button>
           <Button onClick={() => setWriting("new")}><Plus className="w-4 h-4" /> Write a question</Button>
+          {isOn("aiQuestionDrafts") && (
+            <Button variant="outline" aria-expanded={drafting} onClick={() => setDrafting(!drafting)}>
+              {drafting ? <X className="w-4 h-4" /> : <Assist className="w-4 h-4" />} {drafting ? "Close AI drafts" : "Draft with AI"}
+            </Button>
+          )}
         </div>}
       </div>
+
+      {drafting && canEdit && isOn("aiQuestionDrafts") && (
+        <AiQuestionDrafts department={selectedDept.department_id} departmentName={selectedDept.department_name} skills={skillsData ?? []} onAdded={refreshData} />
+      )}
 
       {isImporting && canEdit && (
           <Card className="border-border bg-background mb-6">

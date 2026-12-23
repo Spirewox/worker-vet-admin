@@ -21,6 +21,7 @@ export const FEATURES = {
   jobStats: "jobs/stats: applicant totals on Dashboard and Jobs",
   aiAnalysis: "ai/candidate-analysis: the Analysis pane of a candidate's record",
   aiCourseDraft: "ai/course-draft: AI drafts in the course editor",
+  aiQuestionDrafts: "ai/question-drafts: AI question drafts in the question bank, approved by an owner (and settings/ai)",
   candidatePhoneEdit: "PATCH users/candidates/:id: HR adding or changing a candidate's phone",
   candidateRecord: "users/candidates/:id/profile, users/candidates/:id/history: professional profile and courses in a record",
   assessmentConfig: "settings/assessment-config: the global assessment config in Settings",
@@ -32,7 +33,7 @@ export type Feature = keyof typeof FEATURES;
 const isFeature = (name: string): name is Feature => Object.prototype.hasOwnProperty.call(FEATURES, name);
 
 /**
- * Flags whose backend has shipped (worker-vet-be, spec 7 S2, S3 and S4): on in every build, so no deployment
+ * Flags whose backend has shipped (worker-vet-be, spec 7 S2, S3, S4 and S5): on in every build, so no deployment
  * needs VITE_FEATURES for them. Their flag and checks can be deleted later.
  */
 export const SHIPPED: readonly Feature[] = [
@@ -42,6 +43,8 @@ export const SHIPPED: readonly Feature[] = [
   "candidateRecord", "jobStats", "analytics", "talentPool", "assessmentConfig", "imageUpload", "jobFields",
   // S4 (payments stay off: no price is charged or shown)
   "training", "certificates",
+  // S5: the AI engine (candidate analysis, course drafts, question drafts, owner AI settings)
+  "aiAnalysis", "aiCourseDraft", "aiQuestionDrafts",
 ];
 
 /** The flags a VITE_FEATURES value turns on, plus the shipped ones. Unknown names are ignored. */

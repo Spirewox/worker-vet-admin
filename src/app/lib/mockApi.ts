@@ -4,7 +4,7 @@
 // main.tsx). Inert in production.
 import axios from "axios";
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
-import type { CandidateAnalysis, CandidateRecordInput, CourseDraft, CourseDraftInput } from "../interface/ai.interface";
+import type { AiSettings, CandidateAnalysis, CandidateRecordInput, CourseDraft, CourseDraftInput, QuestionDraft } from "../interface/ai.interface";
 import type { CandidateProfile } from "../interface/profile.interface";
 import type { RichNode } from "../components/brand/RichContent";
 import type { Employee, Interview } from "../interface/hiring.interface";
@@ -320,19 +320,22 @@ const sampleDraft = ({ trait, modules }: CourseDraftInput): CourseDraft => ({
   quiz: [{ question: "You find a mistake in a record that a colleague signed. What do you do first?", options: ["Correct it and say nothing", "Tell the colleague and follow the correction procedure", "Wait to see if anyone notices"], answer_index: 1 }],
 });
 
-/** With VITE_AI_LOCAL=true the sample data goes to the real AI, through the dev server. */
-const localAi = import.meta.env.VITE_AI_LOCAL === "true";
-const askLocalAi = async (path: string, input: object) => {
-  const res = await fetch(`/__ai/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
-  const data = await res.json();
-  if (!res.ok) throw { response: { status: res.status, data: { message: data.message } }, isAxiosError: true };
-  return data;
-};
-const base64 = async (url: string) => {
-  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  let text = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(text);
+// The sample layer never calls an AI service: the real AI runs in worker-vet-be (spec 7 S5).
+
+/** Sample AI question drafts, waiting for an owner. */
+let questionDrafts: QuestionDraft[] = [];
+const sampleQuestionDrafts = (department: string, skill: string, count: number): QuestionDraft[] =>
+  Array.from({ length: count }, (_, i) => ({
+    _id: `qd-${Date.now()}-${i}`, department, skill_category: skill, status: "draft", created_at: new Date().toISOString(), closest: null, time_seconds: 30,
+    scenario: [`A customer pays with a note that looks forged, and the queue is long.`, `A colleague asks you to sign for a delivery you did not check.`, `You find a mistake in a record you signed yesterday.`][i % 3] + (i >= 3 ? ` (sample ${i + 1})` : ""),
+    question_text: "What should you do first?",
+    options: ["Raise it now with the person in charge", "Carry on and mention it later", "Ask a colleague to deal with it", "Leave it, since nobody noticed"],
+    correct_option_index: 0, why: "Sample draft: raising it at once keeps the record honest.",
+  }));
+const aiSettings: AiSettings = {
+  active: "gemini", active_configured: true, env_provider: "gemini", fallback: null, fallback_configured: false,
+  providers: [{ name: "gemini", configured: true, model: "gemini-3.5-flash-lite", active: true }, { name: "openai", configured: false, model: "gpt-6.2-sol", active: false }, { name: "anthropic", configured: false, model: "claude-opus-5-6", active: false }],
+  usage_30_days: [],
 };
 
 const talents = [
@@ -487,20 +490,38 @@ const slow = async (config: InternalAxiosRequestConfig): Promise<unknown> => {
   const { method, path, params } = parse(config);
   const saved = path.match(/^ai\/candidate-analysis\/([^/]+)$/);
   if (method === "get" && saved) return analyses.get(`${saved[1]}|${params.get("job_id") ?? ""}`) ?? "";
+  if (method === "get" && path === "ai/question-drafts") return { data: questionDrafts.filter((d) => !params.get("department") || d.department === params.get("department")) };
+  if (method === "get" && path === "settings/ai") return aiSettings;
+  if (method === "patch" && path === "settings/ai") {
+    const provider = (read(config) as { provider: AiSettings["active"] }).provider;
+    aiSettings.active = provider;
+    aiSettings.providers = aiSettings.providers.map((p) => ({ ...p, active: p.name === provider }));
+    return aiSettings;
+  }
+  const decided = path.match(/^ai\/question-drafts\/([^/]+)(\/approve)?$/);
+  if (decided && (method === "delete" || (method === "post" && decided[2]))) {
+    questionDrafts = questionDrafts.filter((d) => d._id !== decided[1]);
+    return { draft_id: decided[1], status: method === "delete" ? "discarded" : "approved" };
+  }
   if (path === "users/candidates/export") return new Blob([recruiting().csv(params)], { type: "text/csv" });
   if (method !== "post") return undefined;
   if (path === "ai/candidate-analysis") {
     const { candidate_id, job_id } = read(config) as { candidate_id: string; job_id?: string };
-    const cv = hasPdf(candidate_id) ? candidates.find((c) => c._id === candidate_id)?.cv?.url : undefined;
-    const written = localAi
-      ? await askLocalAi("candidate-analysis", { record: recordFor(candidate_id, job_id), cv: cv && await base64(cv) }) as CandidateAnalysis
-      : (await pause(1800), sampleAnalysis(candidate_id, job_id));
+    await pause(1800);
+    const written = sampleAnalysis(candidate_id, job_id);
     analyses.set(`${candidate_id}|${job_id ?? ""}`, written);
     return written;
   }
   if (path === "ai/course-draft") {
     const input = read(config) as unknown as CourseDraftInput;
-    return localAi ? askLocalAi("course-draft", input) : (await pause(1800), sampleDraft(input));
+    return (await pause(1800), sampleDraft(input));
+  }
+  if (path === "ai/question-drafts") {
+    const { department, skill, count } = read(config) as { department: string; skill: string; count: number };
+    await pause(1500);
+    const written = sampleQuestionDrafts(department, skill, count);
+    questionDrafts = [...written, ...questionDrafts];
+    return { data: written, duplicates_skipped: 0, asked: count };
   }
   if (path === "uploads/image" && config.data instanceof FormData) {
     const file = config.data.get("file") as File;

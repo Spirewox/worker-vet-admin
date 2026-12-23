@@ -11,6 +11,7 @@ import AuditModule from "./AuditModule";
 import { useDepartments, useSkills } from "../../hooks/useSettings";
 import { usePricing } from "../../hooks/usePricing";
 import { useAssessmentConfig } from "../../hooks/useAssessmentConfig";
+import { AiSettingsCard } from "./AiSettingsCard";
 import { isOn } from "../../lib/features";
 import type { Department, Skill } from "../../interface/settings.interface";
 import { toast } from "react-toastify";
@@ -307,6 +308,9 @@ const SettingsModule = () => {
                     </form>
                 </CardContent>
             </Card>}
+
+            {/* Spec 7 S5: owners pick the AI service; keys stay on the server. */}
+            {(isOn("aiAnalysis") || isOn("aiCourseDraft") || isOn("aiQuestionDrafts")) && <AiSettingsCard />}
             </>}
 
             <Card>

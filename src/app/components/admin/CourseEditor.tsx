@@ -9,7 +9,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Dropdown } from "../brand/Dropdown";
 import { Textarea } from "../ui/textarea";
-import type { CourseDraft, CourseDraftInput } from "../../interface/ai.interface";
+import type { CourseDraft, CourseDraftInput, ServerCourseDraft } from "../../interface/ai.interface";
 import type { Skill } from "../../interface/settings.interface";
 import type { ResourceType, TrainingCourse, TrainingQuizQuestion, TrainingResourceItem, TrainingVideoModule } from "../../hooks/useTraining";
 import { axiosPost } from "../../lib/api";
@@ -98,8 +98,9 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
   const leave = async () => { if (!changed || await confirm({ title: "Leave without saving?", body: "Your changes to this course will be lost.", yes: "Leave", no: "Keep editing" })) onCancel(); };
 
   // A draft adds to the course. It never writes over what is already there.
-  const take = (draft: CourseDraft) => {
-    const added = draft.modules.map((m) => keyed({ title: m.title, description: m.description, durationLabel: m.minutes > 0 ? `${m.minutes} min` : "", content: lessonFromBlocks(m.blocks) }));
+  // Spec 7 S5: the server sends each module's lesson in the editor's format; older answers only have blocks.
+  const take = (draft: CourseDraft | ServerCourseDraft) => {
+    const added = draft.modules.map((m) => keyed({ title: m.title, description: m.description, durationLabel: m.minutes > 0 ? `${m.minutes} min` : "", content: "content" in m && m.content ? (m.content as ReturnType<typeof lessonFromBlocks>) : lessonFromBlocks(m.blocks) }));
     editModules((list) => [...list.filter((m) => !blankModule(m)), ...added]);
     setCourse((c) => ({
       ...c,
@@ -214,7 +215,7 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
 
 // ---- AI draft ----
 
-const DraftPanel = ({ trait, onDraft }: { trait?: string; onDraft: (draft: CourseDraft) => void }) => {
+const DraftPanel = ({ trait, onDraft }: { trait?: string; onDraft: (draft: CourseDraft | ServerCourseDraft) => void }) => {
   const [notes, setNotes] = useState("");
   const [count, setCount] = useState("3");
   const [busy, setBusy] = useState(false);
@@ -225,7 +226,7 @@ const DraftPanel = ({ trait, onDraft }: { trait?: string; onDraft: (draft: Cours
     setError("");
     try {
       const input: CourseDraftInput = { trait, notes: notes.trim(), modules: Number(count) };
-      onDraft((await axiosPost("ai/course-draft", input, true)) as CourseDraft);
+      onDraft((await axiosPost("ai/course-draft", input, true)) as ServerCourseDraft);
     } catch (e) { setError(e instanceof Error ? e.message : "The draft was not written. Try again."); } finally { setBusy(false); }
   };
   return (
