@@ -8,18 +8,18 @@ const ALL = Object.keys(FEATURES) as Feature[];
 const shipped = [...SHIPPED].sort();
 
 test("without VITE_FEATURES only the flags whose backend shipped are on", () => {
-  assert.deepEqual(shipped, ["analytics", "assessmentConfig", "auditLog", "candidatePhoneEdit", "candidateRecord", "employees", "imageUpload", "interviews", "jobFields", "jobStats", "talentPool"]);
+  assert.deepEqual(shipped, ["analytics", "assessmentConfig", "auditLog", "candidatePhoneEdit", "candidateRecord", "certificates", "employees", "imageUpload", "interviews", "jobFields", "jobStats", "talentPool", "training"]);
   assert.deepEqual([...parseFeatures(undefined)].sort(), shipped);
   assert.deepEqual([...parseFeatures("")].sort(), shipped);
   assert.deepEqual([...parseFeatures(" , ,")].sort(), shipped);
-  for (const off of ["training", "certificates", "payments", "aiAnalysis", "aiCourseDraft"] as Feature[]) {
+  for (const off of ["payments", "aiAnalysis", "aiCourseDraft"] as Feature[]) {
     assert.equal(parseFeatures(undefined).has(off), false, off);
   }
 });
 
 test("a comma list turns on just the flags it names, ignoring spaces and unknown names", () => {
-  const on = parseFeatures(" training, payments ,nonsense,TRAINING");
-  assert.deepEqual([...on].sort(), [...shipped, "payments", "training"].sort());
+  const on = parseFeatures(" aiAnalysis, payments ,nonsense,PAYMENTS");
+  assert.deepEqual([...on].sort(), [...shipped, "aiAnalysis", "payments"].sort());
 });
 
 test('"all" turns every flag on', () => {

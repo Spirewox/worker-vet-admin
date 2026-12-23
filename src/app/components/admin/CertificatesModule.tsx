@@ -55,6 +55,7 @@ const CertificatesModule = () => {
         score: c.score ?? "",
         status: c.status,
         issued_at: formatDate(c.issued_at),
+        valid_until: c.valid_until ? formatDate(c.valid_until) : "",
       }))
     );
 
@@ -76,7 +77,7 @@ const CertificatesModule = () => {
       {certsLoading ? <LoadingTable label="Loading certificates" /> : !filteredCerts.length ? (
           <EmptyState figure={search ? "searching" : "certified"} title={search ? "No certificates match." : "No certificates yet."}
             action={search && <Button variant="outline" onClick={() => setSearch("")}>Clear the search</Button>}>
-            {search ? "Try a name, a title or a certificate number." : "Each one is recorded here when a candidate passes and collects it."}
+            {search ? "Try a name, a title or a certificate number." : "One is issued when a candidate passes a department test."}
           </EmptyState>
         ) : view === "table" ? (
           <DataTable
@@ -94,8 +95,10 @@ const CertificatesModule = () => {
               { key: "traits", head: "Traits bundled", cell: (c) => <Traits c={c} /> },
               { key: "score", head: "Score", num: true, cell: (c) => formatPercent(c.score) },
               { key: "standing", head: "Standing", cell: (c) => <CertStanding c={c} /> },
-              { key: "issued", head: "Issued", cell: (c) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(c.issued_at)}</span> },
-              { key: "actions", head: "Actions", actions: true, cell: (c) => c.status !== "revoked" && <RevokeButton onClick={() => revoke(c)} /> },
+              { key: "issued", head: "Issued", cell: (c) => (
+                <span className="text-muted-foreground whitespace-nowrap">{formatDate(c.issued_at)}{validityNote(c) && <span className="block text-sm">{validityNote(c)}</span>}</span>
+              ) },
+              { key: "actions", head: "Actions", actions: true, cell: (c) => c.status !== "revoked" && <RevokeButton onClick={() => revoke(c)} label={`Revoke ${c.certificate_id}, held by ${c.candidate.full_name}`} /> },
             ]}
             foot={<span>{filteredCerts.length} certificate{filteredCerts.length === 1 ? "" : "s"} shown</span>}
           />
@@ -113,8 +116,8 @@ const CertificatesModule = () => {
                 </div>
                 <p className="font-display font-extrabold text-h3 tracking-display tabular-nums mt-5">{formatPercent(c.score)}</p>
                 <div className="mt-4"><Traits c={c} /></div>
-                <p className="text-sm text-muted-foreground mt-4">{c.certificate_id}, issued {formatDate(c.issued_at)}</p>
-                {c.status !== "revoked" && <div className="mt-auto pt-5"><RevokeButton onClick={() => revoke(c)} className="w-full" /></div>}
+                <p className="text-sm text-muted-foreground mt-4">{c.certificate_id}, issued {formatDate(c.issued_at)}{validityNote(c) ? `, ${validityNote(c)!.charAt(0).toLowerCase()}${validityNote(c)!.slice(1)}` : ""}</p>
+                {c.status !== "revoked" && <div className="mt-auto pt-5"><RevokeButton onClick={() => revoke(c)} className="w-full" label={`Revoke ${c.certificate_id}, held by ${c.candidate.full_name}`} /></div>}
               </article>
             ))}
           </div>
@@ -127,8 +130,9 @@ export default CertificatesModule;
 
 const TYPE: Record<AdminCertificate["type"], string> = { assessment: "Test", training: "Training" };
 
+const STANDING: Record<AdminCertificate["status"], string> = { issued: "Issued", revoked: "Revoked", expired: "Expired" };
 const CertStanding = ({ c }: { c: AdminCertificate }) => (
-  <Badge variant={c.status === "revoked" ? "outline" : "success"}>{c.status === "revoked" ? "Revoked" : "Issued"}</Badge>
+  <Badge variant={c.status === "issued" ? "success" : "outline"}>{STANDING[c.status] ?? "Issued"}</Badge>
 );
 
 const Traits = ({ c }: { c: AdminCertificate }) => !c.traits?.length ? <span className="text-muted-foreground">—</span> : (
@@ -141,10 +145,18 @@ const Traits = ({ c }: { c: AdminCertificate }) => !c.traits?.length ? <span cla
   </ul>
 );
 
-const RevokeButton = ({ onClick, className }: { onClick: () => void; className?: string }) => {
-  const { canManageHiring } = useAdminPermissions();
-  if (!canManageHiring) return null;
+/** "Valid until …" only while a certificate still counts; a revoked one says when it stopped counting instead. */
+const validityNote = (c: AdminCertificate): string | null => {
+  if (c.status === "revoked") return "No longer valid";
+  if (c.status === "expired") return c.valid_until ? `Expired ${formatDate(c.valid_until)}` : "Expired";
+  return c.valid_until ? `Valid until ${formatDate(c.valid_until)}` : null;
+};
+
+const RevokeButton = ({ onClick, className, label }: { onClick: () => void; className?: string; label: string }) => {
+  // Owners only: the server refuses anyone else (spec 7 S4).
+  const { canRevokeCertificates } = useAdminPermissions();
+  if (!canRevokeCertificates) return null;
   return (
-    <Button size="sm" variant="outline" onClick={onClick} className={className}><Ban className="w-4 h-4" /> Revoke</Button>
+    <Button size="sm" variant="outline" onClick={onClick} className={className} aria-label={label}><Ban className="w-4 h-4" /> Revoke</Button>
   );
 };

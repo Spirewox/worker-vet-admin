@@ -30,6 +30,8 @@ export interface AdminPermissions {
   canManageAdmins: boolean;
   /** Add, edit, import and delete questions, departments and skills. */
   canManageQuestionBank: boolean;
+  /** Revoke a certificate (spec 7 S4; the server allows owners only). */
+  canRevokeCertificates: boolean;
 }
 
 export const permissionsFor = (level?: string | null): AdminPermissions => {
@@ -39,6 +41,7 @@ export const permissionsFor = (level?: string | null): AdminPermissions => {
     canManageHiring: l !== 'viewer',
     canManageAdmins: l === 'owner',
     canManageQuestionBank: l === 'owner',
+    canRevokeCertificates: l === 'owner',
   };
 };
 

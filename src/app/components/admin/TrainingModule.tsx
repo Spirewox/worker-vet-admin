@@ -16,6 +16,7 @@ import type { TrainingCourse } from "../../hooks/useTraining";
 import { useSkills } from "../../hooks/useSettings";
 import type { Skill } from "../../interface/settings.interface";
 import { formatNaira } from "../../lib/format";
+import { isOn } from "../../lib/features";
 import { CourseEditor, emptyModule } from "./CourseEditor";
 
 const emptyCourse = (): TrainingCourse => ({
@@ -58,7 +59,7 @@ const TrainingModule = () => {
 
   const confirm = useConfirm();
   const remove = async (c: TrainingCourse) => {
-    if (!(await confirm({ title: "Delete this course?", body: `${c.title} and its lessons are removed for good. To take it off sale only, hide it instead.`, yes: "Delete the course" }))) return;
+    if (!(await confirm({ title: "Delete this course?", body: `${c.title} and its lessons are removed for good. To take it away from candidates for now, hide it instead.`, yes: "Delete the course" }))) return;
     try {
       await axiosDelete(`training/${c._id}`, true);
       toast.success("Course deleted.");
@@ -120,7 +121,8 @@ const TrainingModule = () => {
                   </div>
                 ) },
                 { key: "trait", head: "Trait", cell: (c) => traitName(c, traits) ?? "—" },
-                { key: "price", head: "Price", num: true, cell: (c) => formatNaira(c.price) },
+                // While payments are off every course is free, so no price is shown.
+                ...(isOn("payments") ? [{ key: "price", head: "Price", num: true, cell: (c: TrainingCourse) => formatNaira(c.price) }] : []),
                 { key: "enrolled", head: "Enrolled", num: true, cell: (c) => c.enrollments ?? 0 },
                 { key: "completed", head: "Completed", num: true, cell: (c) => c.completions ?? 0 },
                 { key: "standing", head: "Standing", cell: (c) => <CourseStanding c={c} /> },
@@ -142,8 +144,8 @@ const TrainingModule = () => {
                     </div>
                     <p className="text-sm text-foreground-secondary leading-relaxed line-clamp-2">{c.description}</p>
                     <p className="text-sm text-muted-foreground">{contents(c)}</p>
-                    <dl className="grid grid-cols-3 gap-3 border-y border-border py-4">
-                      {([["Price", formatNaira(c.price)], ["Enrolled", c.enrollments ?? 0], ["Completed", c.completions ?? 0]] as const).map(([k, v]) => (
+                    <dl className={`grid ${isOn("payments") ? "grid-cols-3" : "grid-cols-2"} gap-3 border-y border-border py-4`}>
+                      {([...(isOn("payments") ? [["Price", formatNaira(c.price)]] : []), ["Enrolled", c.enrollments ?? 0], ["Completed", c.completions ?? 0]] as [string, string | number][]).map(([k, v]) => (
                         <div key={k}>
                           <dt className="text-sm text-muted-foreground">{k}</dt>
                           <dd className="font-display font-extrabold text-h4 tracking-display tabular-nums mt-1">{v}</dd>

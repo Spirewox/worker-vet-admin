@@ -170,8 +170,8 @@ export const CourseEditor = ({ course: first, traits, isNew, saving, onCancel, o
                     </Field>
                   </div>
                   <Field label="Description">{(id) => <Textarea id={id} value={course.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
-                  <div className="grid grid-cols-2 gap-5 max-w-md">
-                    <Field label="Price (₦)">{(id) => <Input id={id} type="number" min={0} value={course.price ?? 0} onChange={(e) => set({ price: Math.max(0, Number(e.target.value)) })} />}</Field>
+                  <div className={`grid ${isOn("payments") ? "grid-cols-2" : "grid-cols-1"} gap-5 max-w-md`}>
+                    {isOn("payments") && <Field label="Price (₦)">{(id) => <Input id={id} type="number" min={0} value={course.price ?? 0} onChange={(e) => set({ price: Math.max(0, Number(e.target.value)) })} />}</Field>}
                     <Field label="Pass mark (%)">{(id) => <Input id={id} type="number" min={1} max={100} value={Math.round((course.passMark ?? 0.67) * 100)} onChange={(e) => set({ passMark: Math.min(100, Math.max(1, Number(e.target.value))) / 100 })} />}</Field>
                   </div>
                 </section>

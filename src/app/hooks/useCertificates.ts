@@ -3,7 +3,8 @@ import { axiosGet } from "../lib/api";
 import { isOn } from "../lib/features";
 
 export type CertificateType = "assessment" | "training";
-export type CertificateStatus = "issued" | "revoked";
+/** "expired": past its validity (settings/assessment-config validity_days), not revoked. */
+export type CertificateStatus = "issued" | "revoked" | "expired";
 
 export interface AdminCertificate {
   _id: string;
@@ -16,6 +17,8 @@ export interface AdminCertificate {
   traits?: { skill_name: string; percentage: number }[];
   status: CertificateStatus;
   issued_at: string;
+  /** Issue date + the certificate validity in Settings. */
+  valid_until?: string;
 }
 
 const fetchCertificates = async () => {

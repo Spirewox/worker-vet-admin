@@ -32,7 +32,7 @@ export type Feature = keyof typeof FEATURES;
 const isFeature = (name: string): name is Feature => Object.prototype.hasOwnProperty.call(FEATURES, name);
 
 /**
- * Flags whose backend has shipped (worker-vet-be, spec 7 S2 and S3): on in every build, so no deployment
+ * Flags whose backend has shipped (worker-vet-be, spec 7 S2, S3 and S4): on in every build, so no deployment
  * needs VITE_FEATURES for them. Their flag and checks can be deleted later.
  */
 export const SHIPPED: readonly Feature[] = [
@@ -40,6 +40,8 @@ export const SHIPPED: readonly Feature[] = [
   "interviews", "employees", "candidatePhoneEdit", "auditLog",
   // S3
   "candidateRecord", "jobStats", "analytics", "talentPool", "assessmentConfig", "imageUpload", "jobFields",
+  // S4 (payments stay off: no price is charged or shown)
+  "training", "certificates",
 ];
 
 /** The flags a VITE_FEATURES value turns on, plus the shipped ones. Unknown names are ignored. */
