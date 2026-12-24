@@ -92,3 +92,8 @@ test("each trait shows its latest rating and the one before", () => {
   assert.equal(overall(got), 4.5);
 });
 test("nobody rated is not a zero", () => { assert.equal(overall(atWork([])), null); });
+
+test("old 0803… and new +234… records call and message the same number (spec 7 S6 phone rule)", () => {
+  assert.equal(fullPhone("08030000001"), fullPhone("+2348030000001"));
+  assert.equal(whatsAppUrl("08030000001", "Hi"), whatsAppUrl("+2348030000001", "Hi"));
+});
