@@ -63,7 +63,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Nothing of this person is left for the next one who signs in here.
     await cache.cancelQueries();
     cache.setQueryData(["whoami"], null);
-    navigate("/admin/login");
+    navigate("/login");
     cache.removeQueries({ predicate: (q) => q.queryKey[0] !== "whoami" });
   };
 

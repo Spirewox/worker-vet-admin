@@ -18,7 +18,7 @@ export const AdminLogin: React.FC = () => {
   const location = useLocation();
   const { login } = useAuth();
   const locationState = location.state as { from?: string } | null;
-  const redirectTo = locationState?.from?.startsWith('/admin') && locationState.from !== '/admin/login'
+  const redirectTo = locationState?.from?.startsWith('/admin')
     ? locationState.from
     : '/admin';
 

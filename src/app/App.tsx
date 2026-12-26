@@ -32,7 +32,7 @@ const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) =>
     );
   }
   if (user?.role !== 'admin') {
-    return <Navigate to="/admin/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   return children;
@@ -49,7 +49,9 @@ function AppContent() {
     <Routes>
       <Route path="/" element={<Navigate to="/admin" replace />} />
       {/* Admin Routes */}
-      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/login" element={<AdminLogin />} />
+      {/* The old address, still in emails already sent. */}
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       <Route
         path="/admin"
         element={
