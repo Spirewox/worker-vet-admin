@@ -16,6 +16,7 @@ import type { IJob } from "../interface/job.interface";
 import { shortDescription } from "./adText";
 import { jobLink } from "./jobLink";
 import { requirementPoints } from "./requirements";
+import { salaryText } from "./salary";
 import { plainLink } from "./shortLink";
 
 export type AdLayout = "figure" | "requirements" | "description";
@@ -68,7 +69,7 @@ export const adFromJob = (job: Partial<IJob>): { words: AdWords; design: AdDesig
   return {
     words: {
       title: job.job_title?.trim() ?? "", employer: job.employer_name?.trim() ?? "", location: job.location?.trim() ?? "",
-      salary: (job.salary_range ?? "").replace(/\s*-\s*/, " to "), description: shortDescription(job.job_description), points, icon, link: jobLink(job._id),
+      salary: salaryText(job.salary_range).replace(/\s*-\s*/, " to "), description: shortDescription(job.job_description), points, icon, link: jobLink(job._id),
     },
     design: { layout: points.length >= 2 ? "requirements" : "figure", size: "portrait", figure: icon === "care" ? "woman-care" : "woman-manager", photo: icon === "computer" ? "laptop" : "interview" },
   };

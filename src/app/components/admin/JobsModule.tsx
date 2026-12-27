@@ -33,6 +33,8 @@ import { useDepartments } from "../../hooks/useSettings";
 import type { IJob } from "../../interface/job.interface";
 import { adFromJob } from "../../lib/jobAd";
 import { jobLink } from "../../lib/jobLink";
+import { plainJobText } from "../../lib/jobText";
+import { salaryText, salaryToSave } from "../../lib/salary";
 import { JobApplicants } from "./hiring/JobApplicants";
 import { JobRequirementsFields, skillId } from "./hiring/JobRequirementsFields";
 import { PageControls } from "./hiring/PageControls";
@@ -108,7 +110,7 @@ const JobsModule = () => {
             e.preventDefault();
             // A trait goes out as its id, and an empty minimum as none.
             const asks = { min_score: currentJob.min_score ?? null, required_skills: (currentJob.required_skills ?? []).map((r) => ({ skill: skillId(r), min_pct: r.min_pct })).filter((r) => r.skill) };
-            const salary = currentJob.salary_range ? formatNairaRange(currentJob.salary_range) ?? currentJob.salary_range : '';
+            const salary = salaryToSave(currentJob.salary_range);
             if (currentJob._id) {
                 await axiosPatch(`jobs/${currentJob._id}`, { ...currentJob, ...asks, salary_range: salary }, true)
                 toast.success("Job saved.")
@@ -141,16 +143,6 @@ const JobsModule = () => {
         }
     };
 
-
-    const formatNairaRange = (range: string) => {
-        if (!rangeRegex.test(range)) return;
-        const [min, max] = range.split("-").map(v => Number(v.trim()));
-
-        const format = (n: number) =>
-            `₦${(n / 1000).toFixed(0)}k`;
-
-        return max ? `${format(min)} - ${format(max)}` : format(min);
-    };
 
     const normalizeSalaryInput = (value: string): string => {
         // Split by hyphen
@@ -323,7 +315,7 @@ const JobsModule = () => {
                         </form>
                     </CardContent>
                 </Card>
-                <JobAdPreview job={{ ...currentJob, department: departmentsData?.find((d) => d._id === currentJob.department) ?? currentJob.department }} salary={currentJob.salary_range ? formatNairaRange(currentJob.salary_range) : undefined} />
+                <JobAdPreview job={{ ...currentJob, department: departmentsData?.find((d) => d._id === currentJob.department) ?? currentJob.department }} salary={salaryToSave(currentJob.salary_range)} />
                 </div>
             ) : (
               <>
@@ -381,7 +373,7 @@ const JobsModule = () => {
                         columns={[
                             { key: 'job', head: 'Job', cell: (job) => <JobName job={job} /> },
                             { key: 'location', head: 'Location', cell: (job) => job.location || '—' },
-                            { key: 'salary', head: 'Salary', cell: (job) => <span className="whitespace-nowrap tabular-nums">{job.salary_range || '—'}</span> },
+                            { key: 'salary', head: 'Salary', cell: (job) => <span className="whitespace-nowrap tabular-nums">{salaryText(job.salary_range) || '—'}</span> },
                             { key: 'applicants', head: 'Applicants', num: true, cell: (job) => <button type="button" onClick={() => setSelectedApplicantsJob(job)} aria-label={`${job.application_count === 1 ? "1 applicant" : `${job.application_count ?? 0} applicants`} for ${job.job_title}`} className="min-h-11 min-w-11 text-right font-semibold text-primary hover:underline underline-offset-4">{job.application_count ?? 0}</button> },
                             { key: 'standing', head: 'Standing', cell: (job) => <OpenSwitch job={job} onToggle={canManageHiring ? handleToggleActive : undefined} /> },
                             { key: 'actions', head: 'Actions', actions: true, cell: (job) => (
@@ -397,10 +389,10 @@ const JobsModule = () => {
                                     <JobName job={job} />
                                     <OpenSwitch job={job} onToggle={canManageHiring ? handleToggleActive : undefined} />
                                 </div>
-                                <p className="text-foreground-secondary line-clamp-2 mt-4">{job.job_description}</p>
+                                <p className="text-foreground-secondary line-clamp-2 mt-4">{plainJobText(job.job_description)}</p>
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-4">
                                     {job.location && <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {job.location}</span>}
-                                    {job.salary_range && <span className="tabular-nums">{job.salary_range}</span>}
+                                    {salaryText(job.salary_range) && <span className="tabular-nums">{salaryText(job.salary_range)}</span>}
                                 </div>
                                 <dl className="grid grid-cols-3 gap-3 mt-4 mb-5 border-y border-border py-4">
                                     {([['Applicants', job.application_count], ['Shortlisted', job.applicant_stats?.shortlisted], ['Hired', job.applicant_stats?.hired]] as const).map(([k, v]) => (
