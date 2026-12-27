@@ -3,6 +3,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { Download, FileText } from "../brand/icons";
 import { Loader } from "../brand/Loader";
 import { Button } from "../ui/button";
+import { isPdfCv } from "../../lib/cvFile";
 
 export interface CvFile { filename: string; url: string }
 
@@ -21,7 +22,7 @@ const MOST_PAGES = 20;
 /** The CV, open in the page. A PDF is drawn here; any other file is offered to download. */
 export const CvViewer = ({ cv, name }: { cv?: CvFile | null; name: string }) => {
   const url = cvUrl(cv?.url);
-  const pdf = !!url && /\.pdf$/i.test(cv!.filename || new URL(url).pathname);
+  const pdf = !!url && isPdfCv(url, cv?.filename);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(0);
