@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { Download, FileText } from "../brand/icons";
 import { Loader } from "../brand/Loader";
 import { Button } from "../ui/button";
-import { isPdfCv } from "../../lib/cvFile";
+import { cvKind } from "../../lib/cvFile";
+import { WordCv } from "./WordCv";
 
 export interface CvFile { filename: string; url: string }
 
@@ -19,15 +20,17 @@ export const cvUrl = (value?: string) => {
 const ZOOMS = [1, 1.25, 1.5, 2];
 const MOST_PAGES = 20;
 
-/** The CV, open in the page. A PDF is drawn here; any other file is offered to download. */
+/** The CV, open in the page. PDF and Word files are shown here; any other file is offered to download. */
 export const CvViewer = ({ cv, name }: { cv?: CvFile | null; name: string }) => {
   const url = cvUrl(cv?.url);
-  const pdf = !!url && isPdfCv(url, cv?.filename);
+  const kind = url ? cvKind(url, cv?.filename) : undefined;
+  const pdf = kind === "pdf";
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(0);
   const [width, setWidth] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
+  const onFail = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
     setDoc(null);
@@ -74,10 +77,12 @@ export const CvViewer = ({ cv, name }: { cv?: CvFile | null; name: string }) => 
       <div ref={frame} className="flex-1 min-h-0 overflow-auto bg-background p-4 sm:p-6 space-y-4" tabIndex={0}>
         {!url ? (
           <Say title="No CV yet.">{name} has not added a CV to their profile.</Say>
-        ) : !pdf ? (
-          <Say title="This file opens in Word.">Only a PDF can be shown here. Download it to read it, or ask the candidate for a PDF.</Say>
+        ) : kind === "other" ? (
+          <Say title="This file cannot be shown here.">Only PDF and Word files open in the page. Download it to read it, or ask the candidate for a PDF.</Say>
         ) : failed ? (
           <Say title="The CV did not open.">The file may have been moved or locked. Try to download it.</Say>
+        ) : kind === "word" ? (
+          <WordCv url={url} name={name} onFail={onFail} />
         ) : !doc || !width ? <Loader label="Opening the CV" /> : (
           <>
             {Array.from({ length: pages }, (_, i) => <Page key={i} doc={doc} n={i + 1} of={doc.numPages} width={width * ZOOMS[zoom]} />)}
