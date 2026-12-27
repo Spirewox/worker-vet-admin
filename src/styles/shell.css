@@ -11,6 +11,15 @@
   .wv-frame__main { padding-left: var(--nav-width); transition: padding-left var(--wv-duration-panel) var(--wv-ease-out); }
 }
 
+/* The links scroll on a short screen. The bar is slim and sits in the column's margin, in space kept
+   for it, so it never narrows the links or cuts the active plate (the folded column is 48px inside). */
+.wv-frame__links { min-height: 0; margin-right: -8px; padding-right: 4px; overflow: hidden auto; scrollbar-gutter: stable; }
+.wv-frame__links::-webkit-scrollbar { width: 4px; }
+.wv-frame__links::-webkit-scrollbar-track { background: transparent; }
+.wv-frame__links::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--wv-border); }
+.wv-frame__links:hover::-webkit-scrollbar-thumb { background: var(--wv-border-control); }
+@supports not selector(::-webkit-scrollbar) { .wv-frame__links { padding-right: 0; scrollbar-width: thin; scrollbar-color: var(--wv-border-control) transparent; } }
+
 .wv-navlist { position: relative; }
 .wv-navlist__group { display: flex; flex-direction: column; gap: 2px; }
 .wv-navlist__group + .wv-navlist__group { margin-top: var(--wv-space-3); }

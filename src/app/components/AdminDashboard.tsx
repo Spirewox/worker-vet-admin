@@ -85,7 +85,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="wv-frame__links flex-1">
         <NavList label="Admin" groups={NAV} active={active} collapsed={folded} onGo={go} away="down" />
       </div>
 

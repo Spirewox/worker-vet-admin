@@ -18,12 +18,14 @@ function TooltipProvider({
   );
 }
 
+// A label cannot be pointed at (.wv-tip ignores the pointer), so it closes as soon as the pointer
+// leaves its button. Otherwise Radix waits for the pointer to reach the label, and it stays open.
 function Tooltip({
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return (
     <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      <TooltipPrimitive.Root data-slot="tooltip" disableHoverableContent {...props} />
     </TooltipProvider>
   );
 }
